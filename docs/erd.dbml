@@ -1,0 +1,250 @@
+// ============================================
+// PLATAFORMA DE CUIDADO DE MASCOTAS
+// Modelo Entidad-Relación
+// ============================================
+ 
+// ============================================
+// MÓDULO 1: USUARIOS
+// ============================================
+ 
+Table usuarios {
+  id_usuario integer [primary key, increment]
+  nombre_completo varchar(100) [not null]
+  correo_electronico varchar(100) [not null, unique]
+  contrasena_hash varchar(255) [not null]
+  telefono varchar(20)
+  direccion text
+  fecha_registro timestamp [default: `now()`]
+  rol varchar(20) [default: 'cliente']
+  activo boolean [default: true]
+}
+ 
+// ============================================
+// MÓDULO 2: MASCOTAS
+// ============================================
+ 
+Table mascotas {
+  id_mascota integer [primary key, increment]
+  id_usuario integer [not null]
+  nombre varchar(50) [not null]
+  especie varchar(30) [not null]
+  raza varchar(50)
+  sexo varchar(10)
+  fecha_nacimiento date
+  peso_kg decimal(5,2)
+  color_mascota varchar(30)
+  numero_chip varchar(50) [unique]
+  foto_url text
+  alergias text
+  condiciones_medicas text
+  activo boolean [default: true]
+}
+ 
+// ============================================
+// MÓDULO 3: VETERINARIAS
+// ============================================
+ 
+Table veterinarias {
+  id_veterinaria integer [primary key, increment]
+  nombre_comercial varchar(100) [not null]
+  direccion text [not null]
+  telefono varchar(20) [not null]
+  correo_electronico varchar(100)
+  horario_atencion varchar(100)
+  latitud decimal(10,8)
+  longitud decimal(11,8)
+  calificacion_promedio decimal(3,2) [default: 0]
+  activo boolean [default: true]
+}
+ 
+Table profesionales {
+  id_profesional integer [primary key, increment]
+  id_veterinaria integer [not null]
+  nombre_completo varchar(100) [not null]
+  especialidad varchar(50)
+  numero_registro_profesional varchar(30)
+  telefono varchar(20)
+  correo_electronico varchar(100)
+  activo boolean [default: true]
+}
+ 
+Table citas_veterinarias {
+  id_cita integer [primary key, increment]
+  id_mascota integer [not null]
+  id_profesional integer [not null]
+  id_veterinaria integer [not null]
+  fecha_cita timestamp [not null]
+  motivo varchar(200) [not null]
+  estado varchar(20) [default: 'programada']
+  notas text
+  fecha_creacion timestamp [default: `now()`]
+}
+ 
+// ============================================
+// MÓDULO 4: RECORDATORIOS
+// ============================================
+ 
+Table recordatorios {
+  id_recordatorio integer [primary key, increment]
+  id_mascota integer [not null]
+  titulo varchar(100) [not null]
+  descripcion text
+  tipo varchar(30) [not null]
+  fecha_programada timestamp [not null]
+  frecuencia varchar(20)
+  notificado boolean [default: false]
+  fecha_notificacion timestamp
+  activo boolean [default: true]
+  fecha_creacion timestamp [default: `now()`]
+}
+ 
+Table medicamentos {
+  id_medicamento integer [primary key, increment]
+  id_mascota integer [not null]
+  id_recordatorio integer [null]
+  nombre_medicamento varchar(100) [not null]
+  dosis varchar(50)
+  unidad_medida varchar(20)
+  frecuencia_administracion varchar(50)
+  fecha_inicio date [not null]
+  fecha_fin date
+  observaciones text
+  activo boolean [default: true]
+}
+ 
+Table vacunas {
+  id_vacuna integer [primary key, increment]
+  id_mascota integer [not null]
+  id_recordatorio integer [null]
+  nombre_vacuna varchar(100) [not null]
+  fecha_aplicacion date [not null]
+  fecha_proxima_dosis date
+  numero_dosis integer [default: 1]
+  lote varchar(50)
+  veterinario_nombre varchar(100)
+  fecha_creacion timestamp [default: `now()`]
+}
+ 
+// ============================================
+// MÓDULO 5: PRODUCTOS Y COMPRAS
+// ============================================
+ 
+Table productos {
+  id_producto integer [primary key, increment]
+  id_veterinaria integer [not null]
+  nombre_producto varchar(100) [not null]
+  descripcion text
+  categoria varchar(30)
+  precio_compra decimal(10,2) [not null]
+  precio_venta decimal(10,2) [not null]
+  stock integer [not null, default: 0]
+  unidad_medida varchar(20)
+  imagen_url text
+  activo boolean [default: true]
+  fecha_creacion timestamp [default: `now()`]
+}
+ 
+Table carrito_compras {
+  id_carrito integer [primary key, increment]
+  id_usuario integer [not null]
+  fecha_creacion timestamp [default: `now()`]
+  estado varchar(20) [default: 'activo']
+}
+ 
+Table detalle_carrito {
+  id_detalle_carrito integer [primary key, increment]
+  id_carrito integer [not null]
+  id_producto integer [not null]
+  cantidad integer [not null, default: 1]
+  precio_unitario decimal(10,2) [not null]
+  subtotal decimal(10,2) [not null]
+}
+ 
+Table pedidos {
+  id_pedido integer [primary key, increment]
+  id_usuario integer [not null]
+  id_veterinaria integer [not null]
+  id_carrito integer [not null]
+  fecha_pedido timestamp [default: `now()`]
+  total decimal(10,2) [not null]
+  estado_pedido varchar(30) [default: 'pendiente']
+  metodo_pago varchar(30)
+  direccion_entrega text [not null]
+  notas text
+  fecha_entrega timestamp
+}
+ 
+// ============================================
+// MÓDULO 6: RESEÑAS
+// ============================================
+ 
+Table resenas {
+  id_resena integer [primary key, increment]
+  id_usuario integer [not null]
+  id_veterinaria integer [not null]
+  id_pedido integer [null]
+  calificacion integer [not null]
+  comentario text
+  fecha_creacion timestamp [default: `now()`]
+  activo boolean [default: true]
+}
+ 
+// ============================================
+// MÓDULO 7: MENSAJERÍA
+// ============================================
+ 
+Table mensajes {
+  id_mensaje integer [primary key, increment]
+  id_usuario_remitente integer [not null]
+  id_usuario_destinatario integer [not null]
+  id_veterinaria integer [null]
+  id_cita integer [null]
+  contenido text [not null]
+  leido boolean [default: false]
+  fecha_envio timestamp [default: `now()`]
+}
+ 
+// ============================================
+// RELACIONES (TODAS SIN COLOR)
+// ============================================
+ 
+// ---- Relaciones MÓDULO MASCOTAS ----
+Ref: mascotas.id_usuario > usuarios.id_usuario
+ 
+// ---- Relaciones MÓDULO VETERINARIAS ----
+Ref: profesionales.id_veterinaria > veterinarias.id_veterinaria
+Ref: citas_veterinarias.id_mascota > mascotas.id_mascota
+Ref: citas_veterinarias.id_profesional > profesionales.id_profesional
+Ref: citas_veterinarias.id_veterinaria > veterinarias.id_veterinaria
+ 
+// ---- Relaciones MÓDULO RECORDATORIOS ----
+Ref: recordatorios.id_mascota > mascotas.id_mascota
+Ref: medicamentos.id_mascota > mascotas.id_mascota
+Ref: medicamentos.id_recordatorio > recordatorios.id_recordatorio
+Ref: vacunas.id_mascota > mascotas.id_mascota
+Ref: vacunas.id_recordatorio > recordatorios.id_recordatorio
+ 
+// ---- Relaciones MÓDULO PRODUCTOS Y COMPRAS ----
+Ref: productos.id_veterinaria > veterinarias.id_veterinaria
+Ref: carrito_compras.id_usuario > usuarios.id_usuario
+Ref: detalle_carrito.id_carrito > carrito_compras.id_carrito
+Ref: detalle_carrito.id_producto > productos.id_producto
+Ref: pedidos.id_usuario > usuarios.id_usuario
+Ref: pedidos.id_veterinaria > veterinarias.id_veterinaria
+Ref: pedidos.id_carrito > carrito_compras.id_carrito
+ 
+// ---- Relaciones MÓDULO RESEÑAS ----
+Ref: resenas.id_usuario > usuarios.id_usuario
+Ref: resenas.id_veterinaria > veterinarias.id_veterinaria
+Ref: resenas.id_pedido > pedidos.id_pedido
+ 
+// ---- Relaciones MÓDULO MENSAJERÍA ----
+Ref: mensajes.id_usuario_remitente > usuarios.id_usuario
+Ref: mensajes.id_usuario_destinatario > usuarios.id_usuario
+Ref: mensajes.id_veterinaria > veterinarias.id_veterinaria
+Ref: mensajes.id_cita > citas_veterinarias.id_cita
+ 
+Ref: "pedidos"."id_carrito" <> "pedidos"."total"
+ 
+Ref: "profesionales"."id_profesional" ?<? "vacunas"."fecha_creacion"
+ 
