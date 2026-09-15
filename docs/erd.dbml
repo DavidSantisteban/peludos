@@ -28,12 +28,12 @@ Table mascotas {
   id_usuario integer [not null]
   nombre varchar(50) [not null]
   especie varchar(30) [not null]
-  raza varchar(50)
-  sexo varchar(10)
-  fecha_nacimiento date
-  peso_kg decimal(5,2)
-  color_mascota varchar(30)
-  numero_chip varchar(50) [unique]
+  raza varchar(50) [not null]
+  sexo varchar(10) [not null]
+  fecha_nacimiento date [not null]
+  peso_kg decimal(5,2) [not null]
+  color_mascota varchar(30) [not null]
+  numero_chip varchar(15) [unique]
   foto_url text
   alergias text
   condiciones_medicas text
