@@ -1,0 +1,138 @@
+from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from app.core.security import get_current_user, require_roles
+from app.crud.profesional import (
+    create_profesional,
+    desactivar_profesional,
+    get_profesionales_activos,
+    get_profesionales_activos_by_veterinaria,
+    update_profesional,
+)
+from app.crud.veterinaria import get_veterinaria_by_id
+from app.database import get_db
+from app.models.profesional import Profesional
+from app.models.usuario import Usuario
+from app.schemas.profesional import ProfesionalCreate, ProfesionalResponse, ProfesionalUpdate
+
+router = APIRouter(prefix="/profesionales", tags=["Profesionales"])
+
+ROLES_GESTION_PROFESIONALES = ("administrador",)
+
+
+def get_profesional_activo(db: Session, id_profesional: int) -> Profesional:
+    """Devuelve un profesional solo si está activo."""
+    profesional = (
+        db.query(Profesional).filter(Profesional.id_profesional == id_profesional).first()
+    )
+    if profesional is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Profesional no encontrado",
+        )
+    if not profesional.activo:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Profesional no encontrado",
+        )
+    return profesional
+
+
+def validar_veterinaria_activa(db: Session, id_veterinaria: int) -> None:
+    """Verifica que la veterinaria asociada exista y esté activa."""
+    veterinaria = get_veterinaria_by_id(db, id_veterinaria)
+    if veterinaria is None or not veterinaria.activo:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="La veterinaria indicada no existe o no está activa",
+        )
+
+
+@router.post("", response_model=ProfesionalResponse, status_code=status.HTTP_201_CREATED)
+def create_profesional_for_current_user(
+    profesional_data: ProfesionalCreate,
+    usuario_actual: Usuario = Depends(require_roles(*ROLES_GESTION_PROFESIONALES)),
+    db: Session = Depends(get_db),
+):
+    """Crea un profesional. Solo administradores pueden hacerlo."""
+    del usuario_actual
+    validar_veterinaria_activa(db, profesional_data.id_veterinaria)
+    try:
+        return create_profesional(db, profesional_data)
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="No se pudo crear el profesional",
+        )
+
+
+@router.get("", response_model=list[ProfesionalResponse])
+def list_active_profesionales(
+    usuario_actual: Usuario = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Lista los profesionales activos."""
+    del usuario_actual
+    return get_profesionales_activos(db)
+
+
+@router.get("/veterinaria/{id_veterinaria}", response_model=list[ProfesionalResponse])
+def list_active_profesionales_by_veterinaria(
+    id_veterinaria: int,
+    usuario_actual: Usuario = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Lista los profesionales activos de una veterinaria."""
+    del usuario_actual
+    validar_veterinaria_activa(db, id_veterinaria)
+    return get_profesionales_activos_by_veterinaria(db, id_veterinaria)
+
+
+@router.get("/{id_profesional}", response_model=ProfesionalResponse)
+def get_profesional_detail(
+    id_profesional: int,
+    usuario_actual: Usuario = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Devuelve el detalle de un profesional activo."""
+    del usuario_actual
+    return get_profesional_activo(db, id_profesional)
+
+
+@router.patch("/{id_profesional}", response_model=ProfesionalResponse)
+def update_profesional_detail(
+    id_profesional: int,
+    profesional_data: ProfesionalUpdate,
+    usuario_actual: Usuario = Depends(require_roles(*ROLES_GESTION_PROFESIONALES)),
+    db: Session = Depends(get_db),
+):
+    """Actualiza el profesional activo. Solo administradores pueden hacerlo."""
+    del usuario_actual
+    profesional = get_profesional_activo(db, id_profesional)
+    if profesional_data.id_veterinaria is not None:
+        validar_veterinaria_activa(db, profesional_data.id_veterinaria)
+    try:
+        return update_profesional(db, profesional, profesional_data)
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="No se pudo actualizar el profesional",
+        )
+
+
+@router.delete("/{id_profesional}", response_model=ProfesionalResponse)
+def deactivate_profesional_detail(
+    id_profesional: int,
+    usuario_actual: Usuario = Depends(require_roles(*ROLES_GESTION_PROFESIONALES)),
+    db: Session = Depends(get_db),
+):
+    """Desactiva un profesional sin borrarlo físicamente de la base de datos.
+
+    Solo administradores pueden hacerlo.
+    """
+    del usuario_actual
+    profesional = get_profesional_activo(db, id_profesional)
+    return desactivar_profesional(db, profesional)
