@@ -1,5 +1,5 @@
 from fastapi import FastAPI
-from app.routers import auth, mascotas, usuarios, veterinarias
+from app.routers import auth, mascotas, profesionales, usuarios, veterinarias
 
 app = FastAPI(
     title="PeludOS API",
@@ -11,6 +11,7 @@ app.include_router(auth.router)
 app.include_router(usuarios.router)
 app.include_router(mascotas.router)
 app.include_router(veterinarias.router)
+app.include_router(profesionales.router)
 
 @app.get("/health", tags=["Salud"])
 def health_check():

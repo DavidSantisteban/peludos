@@ -8,6 +8,7 @@ from app.database import Base
 
 # Importamos los modelos para que Alembic los detecte al autogenerar migraciones.
 from app.models.mascota import Mascota
+from app.models.profesional import Profesional
 from app.models.usuario import Usuario
 from app.models.veterinaria import Veterinaria
 
