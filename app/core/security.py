@@ -99,7 +99,7 @@ def get_current_user(
 def require_roles(*roles_permitidos: str):
     """Fábrica de dependencias: restringe un endpoint a los roles indicados.
 
-    Uso: Depends(require_roles("administrador", "veterinario")).
+    Uso: Depends(require_roles("administrador")).
     Siempre responde 403 (no 404) para no revelar si el recurso existe.
     """
 

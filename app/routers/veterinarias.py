@@ -16,7 +16,7 @@ from app.schemas.veterinaria import VeterinariaCreate, VeterinariaResponse, Vete
 
 router = APIRouter(prefix="/veterinarias", tags=["Veterinarias"])
 
-ROLES_GESTION_VETERINARIAS = ("veterinario", "administrador")
+ROLES_GESTION_VETERINARIAS = ("administrador",)
 
 
 def get_veterinaria_activa(db: Session, id_veterinaria: int) -> Veterinaria:
@@ -41,7 +41,7 @@ def create_veterinaria_for_current_user(
     usuario_actual: Usuario = Depends(require_roles(*ROLES_GESTION_VETERINARIAS)),
     db: Session = Depends(get_db),
 ):
-    """Crea una veterinaria. Solo veterinarios o administradores pueden hacerlo."""
+    """Crea una veterinaria. Solo administradores pueden hacerlo."""
     del usuario_actual
     return create_veterinaria(db, veterinaria_data)
 
@@ -74,7 +74,7 @@ def update_veterinaria_detail(
     usuario_actual: Usuario = Depends(require_roles(*ROLES_GESTION_VETERINARIAS)),
     db: Session = Depends(get_db),
 ):
-    """Actualiza la veterinaria activa. Solo veterinarios o administradores pueden hacerlo."""
+    """Actualiza la veterinaria activa. Solo administradores pueden hacerlo."""
     del usuario_actual
     veterinaria = get_veterinaria_activa(db, id_veterinaria)
     return update_veterinaria(db, veterinaria, veterinaria_data)
@@ -88,7 +88,7 @@ def deactivate_veterinaria_detail(
 ):
     """Desactiva una veterinaria sin borrarla físicamente de la base de datos.
 
-    Solo veterinarios o administradores pueden hacerlo.
+    Solo administradores pueden hacerlo.
     """
     del usuario_actual
     veterinaria = get_veterinaria_activa(db, id_veterinaria)
