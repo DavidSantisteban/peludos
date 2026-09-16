@@ -48,7 +48,7 @@ def reset_db():
     Base.metadata.create_all(bind=engine)
 
 
-def create_user_and_token(email: str = "dueno@test.com") -> tuple[Usuario, str]:
+def create_user_and_token(email: str = "dueno@test.com", rol: str = "cliente") -> tuple[Usuario, str]:
     db = TestingSessionLocal()
     usuario = create_usuario(
         db,
@@ -58,6 +58,10 @@ def create_user_and_token(email: str = "dueno@test.com") -> tuple[Usuario, str]:
             contrasena="secret123",
         ),
     )
+    if rol != "cliente":
+        usuario.rol = rol
+        db.commit()
+        db.refresh(usuario)
     token = create_access_token({"sub": str(usuario.id_usuario)})
     db.close()
     return usuario, token
@@ -80,7 +84,7 @@ def payload_veterinaria_valida(**kwargs) -> dict:
 
 def test_create_and_list_veterinarias_for_current_user():
     reset_db()
-    _, token = create_user_and_token()
+    _, token = create_user_and_token(rol="veterinario")
 
     response = client.post(
         "/veterinarias",
@@ -107,7 +111,7 @@ def test_create_and_list_veterinarias_for_current_user():
 
 def test_update_and_soft_delete_veterinaria():
     reset_db()
-    _, token = create_user_and_token()
+    _, token = create_user_and_token(rol="veterinario")
 
     response = client.post(
         "/veterinarias",
@@ -142,7 +146,7 @@ def test_update_and_soft_delete_veterinaria():
 
 def test_rechaza_campos_requeridos_faltantes():
     reset_db()
-    _, token = create_user_and_token()
+    _, token = create_user_and_token(rol="veterinario")
 
     campos_requeridos = ["nombre_comercial", "direccion", "telefono"]
     for campo in campos_requeridos:
@@ -158,7 +162,7 @@ def test_rechaza_campos_requeridos_faltantes():
 
 def test_rechaza_latitud_y_longitud_fuera_de_rango():
     reset_db()
-    _, token = create_user_and_token()
+    _, token = create_user_and_token(rol="veterinario")
 
     response = client.post(
         "/veterinarias",
@@ -177,7 +181,7 @@ def test_rechaza_latitud_y_longitud_fuera_de_rango():
 
 def test_rechaza_calificacion_fuera_de_rango():
     reset_db()
-    _, token = create_user_and_token()
+    _, token = create_user_and_token(rol="veterinario")
 
     response = client.post(
         "/veterinarias",
@@ -192,3 +196,80 @@ def test_rechaza_calificacion_fuera_de_rango():
         headers={"Authorization": f"Bearer {token}"},
     )
     assert response.status_code == 422
+
+
+def test_cliente_no_puede_crear_veterinaria():
+    reset_db()
+    _, token_cliente = create_user_and_token(rol="cliente")
+
+    response = client.post(
+        "/veterinarias",
+        json=payload_veterinaria_valida(),
+        headers={"Authorization": f"Bearer {token_cliente}"},
+    )
+    assert response.status_code == 403
+    assert response.json()["detail"] == "No tienes permisos para realizar esta acción"
+
+
+def test_administrador_puede_crear_veterinaria():
+    reset_db()
+    _, token_admin = create_user_and_token(rol="administrador")
+
+    response = client.post(
+        "/veterinarias",
+        json=payload_veterinaria_valida(),
+        headers={"Authorization": f"Bearer {token_admin}"},
+    )
+    assert response.status_code == 201
+
+
+def test_cliente_no_puede_actualizar_ni_desactivar_veterinaria():
+    reset_db()
+    _, token_veterinario = create_user_and_token("vet@test.com", rol="veterinario")
+    _, token_cliente = create_user_and_token("cliente@test.com", rol="cliente")
+
+    response = client.post(
+        "/veterinarias",
+        json=payload_veterinaria_valida(),
+        headers={"Authorization": f"Bearer {token_veterinario}"},
+    )
+    veterinaria_id = response.json()["id_veterinaria"]
+
+    response = client.patch(
+        f"/veterinarias/{veterinaria_id}",
+        json={"nombre_comercial": "otro nombre"},
+        headers={"Authorization": f"Bearer {token_cliente}"},
+    )
+    assert response.status_code == 403
+
+    response = client.delete(
+        f"/veterinarias/{veterinaria_id}",
+        headers={"Authorization": f"Bearer {token_cliente}"},
+    )
+    assert response.status_code == 403
+
+
+def test_cliente_si_puede_listar_y_ver_detalle_de_veterinaria():
+    reset_db()
+    _, token_veterinario = create_user_and_token("vet@test.com", rol="veterinario")
+    _, token_cliente = create_user_and_token("cliente@test.com", rol="cliente")
+
+    response = client.post(
+        "/veterinarias",
+        json=payload_veterinaria_valida(),
+        headers={"Authorization": f"Bearer {token_veterinario}"},
+    )
+    veterinaria_id = response.json()["id_veterinaria"]
+
+    listing = client.get(
+        "/veterinarias",
+        headers={"Authorization": f"Bearer {token_cliente}"},
+    )
+    assert listing.status_code == 200
+    assert len(listing.json()) == 1
+
+    detail = client.get(
+        f"/veterinarias/{veterinaria_id}",
+        headers={"Authorization": f"Bearer {token_cliente}"},
+    )
+    assert detail.status_code == 200

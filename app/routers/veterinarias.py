@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
-from app.core.security import get_current_user
+from app.core.security import get_current_user, require_roles
 from app.crud.veterinaria import (
     create_veterinaria,
     desactivar_veterinaria,
@@ -15,6 +15,8 @@ from app.models.veterinaria import Veterinaria
 from app.schemas.veterinaria import VeterinariaCreate, VeterinariaResponse, VeterinariaUpdate
 
 router = APIRouter(prefix="/veterinarias", tags=["Veterinarias"])
+
+ROLES_GESTION_VETERINARIAS = ("veterinario", "administrador")
 
 
 def get_veterinaria_activa(db: Session, id_veterinaria: int) -> Veterinaria:
@@ -36,10 +38,10 @@ def get_veterinaria_activa(db: Session, id_veterinaria: int) -> Veterinaria:
 @router.post("", response_model=VeterinariaResponse, status_code=status.HTTP_201_CREATED)
 def create_veterinaria_for_current_user(
     veterinaria_data: VeterinariaCreate,
-    usuario_actual: Usuario = Depends(get_current_user),
+    usuario_actual: Usuario = Depends(require_roles(*ROLES_GESTION_VETERINARIAS)),
     db: Session = Depends(get_db),
 ):
-    """Crea una veterinaria asociada al usuario autenticado."""
+    """Crea una veterinaria. Solo veterinarios o administradores pueden hacerlo."""
     del usuario_actual
     return create_veterinaria(db, veterinaria_data)
 
@@ -69,10 +71,10 @@ def get_veterinaria_detail(
 def update_veterinaria_detail(
     id_veterinaria: int,
     veterinaria_data: VeterinariaUpdate,
-    usuario_actual: Usuario = Depends(get_current_user),
+    usuario_actual: Usuario = Depends(require_roles(*ROLES_GESTION_VETERINARIAS)),
     db: Session = Depends(get_db),
 ):
-    """Actualiza la veterinaria activa."""
+    """Actualiza la veterinaria activa. Solo veterinarios o administradores pueden hacerlo."""
     del usuario_actual
     veterinaria = get_veterinaria_activa(db, id_veterinaria)
     return update_veterinaria(db, veterinaria, veterinaria_data)
@@ -81,10 +83,13 @@ def update_veterinaria_detail(
 @router.delete("/{id_veterinaria}", response_model=VeterinariaResponse)
 def deactivate_veterinaria_detail(
     id_veterinaria: int,
-    usuario_actual: Usuario = Depends(get_current_user),
+    usuario_actual: Usuario = Depends(require_roles(*ROLES_GESTION_VETERINARIAS)),
     db: Session = Depends(get_db),
 ):
-    """Desactiva una veterinaria sin borrarla físicamente de la base de datos."""
+    """Desactiva una veterinaria sin borrarla físicamente de la base de datos.
+
+    Solo veterinarios o administradores pueden hacerlo.
+    """
     del usuario_actual
     veterinaria = get_veterinaria_activa(db, id_veterinaria)
     return desactivar_veterinaria(db, veterinaria)

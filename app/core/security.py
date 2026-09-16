@@ -94,3 +94,23 @@ def get_current_user(
         )
 
     return usuario
+
+
+def require_roles(*roles_permitidos: str):
+    """Fábrica de dependencias: restringe un endpoint a los roles indicados.
+
+    Uso: Depends(require_roles("administrador", "veterinario")).
+    Siempre responde 403 (no 404) para no revelar si el recurso existe.
+    """
+
+    def verificar_rol(
+        usuario_actual: Usuario = Depends(get_current_user),
+    ) -> Usuario:
+        if usuario_actual.rol not in roles_permitidos:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="No tienes permisos para realizar esta acción",
+            )
+        return usuario_actual
+
+    return verificar_rol
