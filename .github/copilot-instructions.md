@@ -170,6 +170,7 @@ Para comandos que necesiten `sudo`: nunca los corras tú mismo. Lístalos para q
 
 ## Safety
 
+-Nunca agregues "Co-authored-by: Copilot" ni ningún trailer de coautoría en los mensajes de commit. Los commits son de david únicamente.
 - Nunca commitees secretos. Si se toca `.env`, verifica `.gitignore` antes de cualquier commit.
 - Nunca corras `rm -rf`, `git reset --hard`, `git push --force`, `DROP TABLE`, u operaciones destructivas similares sin confirmación explícita. Un solo carve-out, definido en "Ramas": `git push --force-with-lease --force-if-includes` sobre tu propia rama después de un rebase. Ambas flags son obligatorias: `--force-with-lease` solo es derrotado por el `git fetch` que precede al rebase, y destruiría un commit sin avisar. Nunca sobre `main`.
 - Nunca te saltes pre-commit hooks con `--no-verify`. Si un hook falla, arregla el problema de fondo.
