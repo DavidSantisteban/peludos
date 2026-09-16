@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Optional
 
-from pydantic import BaseModel, EmailStr, ConfigDict
+from pydantic import BaseModel, EmailStr, ConfigDict, field_validator
 
 
 class UsuarioBase(BaseModel):
@@ -35,6 +35,24 @@ class UsuarioResponse(UsuarioBase):
     rol: str
     activo: bool
     fecha_registro: datetime
+
+
+ROLES_VALIDOS = ("cliente", "administrador")
+
+
+class UsuarioRolUpdate(BaseModel):
+    """Lo que se recibe al cambiar el rol de un usuario (solo administrador)."""
+
+    rol: str
+
+    @field_validator("rol")
+    @classmethod
+    def validar_rol(cls, valor: str) -> str:
+        if valor not in ROLES_VALIDOS:
+            raise ValueError(
+                f"Rol inválido. Los roles válidos son: {', '.join(ROLES_VALIDOS)}"
+            )
+        return valor
 
 
 class UsuarioLogin(BaseModel):

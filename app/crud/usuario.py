@@ -3,7 +3,7 @@ from typing import Optional
 from sqlalchemy.orm import Session
 
 from app.models.usuario import Usuario
-from app.schemas.usuario import UsuarioCreate, UsuarioUpdate
+from app.schemas.usuario import UsuarioCreate, UsuarioUpdate, UsuarioRolUpdate
 from app.core.security import hash_password
 
 
@@ -50,6 +50,17 @@ def update_usuario(
 def desactivar_usuario(db: Session, usuario: Usuario) -> Usuario:
     """Soft delete: marca el usuario como inactivo en vez de borrarlo físicamente."""
     usuario.activo = False
+    db.commit()
+    db.refresh(usuario)
+    return usuario
+
+
+def actualizar_rol_usuario(
+    db: Session, usuario: Usuario, rol_data: UsuarioRolUpdate
+) -> Usuario:
+    """Cambia el rol de un usuario. Solo debe invocarse desde un endpoint
+    protegido con require_roles("administrador")."""
+    usuario.rol = rol_data.rol
     db.commit()
     db.refresh(usuario)
     return usuario

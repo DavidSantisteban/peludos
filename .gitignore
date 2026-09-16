@@ -29,4 +29,5 @@ Thumbs.db
 
 # Alembic (dejamos las migraciones versionadas, pero ignoramos temporales si los hay)
 
-
+#dbdiagram
+*erd.dbdiagram
