@@ -67,7 +67,7 @@ def payload_mascota_valida(**kwargs) -> dict:
         "fecha_nacimiento": "2020-01-15",
         "peso_kg": "18.50",
         "color_mascota": "dorado",
-        "numero_chip": "CHIP-0012345",
+        "numero_chip": "123456789012345",
     }
     datos.update(kwargs)
     return datos
@@ -90,7 +90,7 @@ def test_create_and_list_mascotas_for_current_user():
     assert payload["raza"] == "Labrador Retriever"
     assert payload["sexo"] == "hembra"
     assert payload["color_mascota"] == "Dorado"
-    assert payload["numero_chip"] == "CHIP-0012345"
+    assert payload["numero_chip"] == "123456789012345"
     assert payload["id_usuario"] > 0
 
     listing = client.get(
@@ -280,6 +280,7 @@ def test_valida_longitud_numero_chip():
     reset_db()
     _, token = create_user_and_token()
 
+    # Exactamente 15 caracteres: válido
     chip_15 = "123456789012345"
     response = client.post(
         "/mascotas",
@@ -289,6 +290,16 @@ def test_valida_longitud_numero_chip():
     assert response.status_code == 201
     assert response.json()["numero_chip"] == chip_15
 
+    # Menos de 15 caracteres: rechazado
+    for chip_corto in ("1234", "12345678901234", "CHIP-01"):
+        response = client.post(
+            "/mascotas",
+            json=payload_mascota_valida(numero_chip=chip_corto),
+            headers={"Authorization": f"Bearer {token}"},
+        )
+        assert response.status_code == 422
+
+    # Más de 15 caracteres: rechazado
     chip_16 = "1234567890123456"
     response = client.post(
         "/mascotas",
@@ -312,7 +323,7 @@ def test_normalizacion_de_mayusculas_y_espacios():
             "fecha_nacimiento": "2022-03-01",
             "peso_kg": "  3.75  ",
             "color_mascota": "  blanco con gris  ",
-            "numero_chip": "  CHIP123  ",
+            "numero_chip": "  123456789012345  ",
         },
         headers={"Authorization": f"Bearer {token}"},
     )
@@ -323,7 +334,7 @@ def test_normalizacion_de_mayusculas_y_espacios():
     assert payload["raza"] == "Angora Turco"
     assert payload["sexo"] == "hembra"
     assert payload["color_mascota"] == "Blanco con gris"
-    assert payload["numero_chip"] == "CHIP123"
+    assert payload["numero_chip"] == "123456789012345"
     assert payload["peso_kg"] == "3.75"
 
 
@@ -365,6 +376,13 @@ def test_update_valida_y_normaliza_campos():
     response = client.patch(
         f"/mascotas/{mascota_id}",
         json={"peso_kg": "-5"},
+        headers={"Authorization": f"Bearer {token}"},
+    )
+    assert response.status_code == 422
+
+    response = client.patch(
+        f"/mascotas/{mascota_id}",
+        json={"numero_chip": "123"},
         headers={"Authorization": f"Bearer {token}"},
     )
     assert response.status_code == 422

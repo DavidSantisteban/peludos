@@ -60,8 +60,8 @@ def _validar_numero_chip(valor: Optional[str]) -> Optional[str]:
     valor = valor.strip()
     if not valor:
         raise ValueError("no puede ser una cadena vacía o solo espacios; omite el campo en su lugar")
-    if len(valor) > 15:
-        raise ValueError("el número de chip no puede superar los 15 caracteres")
+    if len(valor) != 15:
+        raise ValueError("el número de chip debe tener exactamente 15 caracteres")
     return valor
 
 
