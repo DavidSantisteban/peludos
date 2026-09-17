@@ -11,6 +11,7 @@ from app.crud.usuario import create_usuario
 from app.database import Base, get_db
 from app.main import app
 from app.models.mascota import Mascota
+from app.models.recordatorio import Recordatorio
 from app.models.usuario import Usuario
 from app.schemas.usuario import UsuarioCreate
 
@@ -215,3 +216,81 @@ def test_rechaza_textos_invalidos():
             headers={"Authorization": f"Bearer {token}"},
         )
         assert response.status_code == 422
+
+
+def test_rechaza_fecha_programada_en_el_pasado():
+    reset_db()
+    id_mascota, token = create_pet_context()
+
+    response = client.post(
+        "/recordatorios",
+        json=reminder_payload(
+            id_mascota,
+            fecha_programada=(datetime.now() - timedelta(days=1)).isoformat(),
+        ),
+        headers={"Authorization": f"Bearer {token}"},
+    )
+
+    assert response.status_code == 422
+
+
+def test_rechaza_actualizar_fecha_programada_al_pasado():
+    reset_db()
+    id_mascota, token = create_pet_context()
+    response = client.post(
+        "/recordatorios",
+        json=reminder_payload(id_mascota),
+        headers={"Authorization": f"Bearer {token}"},
+    )
+    id_recordatorio = response.json()["id_recordatorio"]
+
+    response = client.patch(
+        f"/recordatorios/{id_recordatorio}",
+        json={
+            "fecha_programada": (
+                datetime.now() - timedelta(minutes=1)
+            ).isoformat()
+        },
+        headers={"Authorization": f"Bearer {token}"},
+    )
+
+    assert response.status_code == 422
+
+
+def test_rechaza_fecha_notificacion_en_el_futuro():
+    reset_db()
+    id_mascota, token = create_pet_context()
+
+    response = client.post(
+        "/recordatorios",
+        json=reminder_payload(
+            id_mascota,
+            fecha_notificacion=(datetime.now() + timedelta(days=1)).isoformat(),
+        ),
+        headers={"Authorization": f"Bearer {token}"},
+    )
+
+    assert response.status_code == 422
+
+
+def test_lista_recordatorio_existente_con_fecha_programada_pasada():
+    reset_db()
+    id_mascota, token = create_pet_context()
+    db = TestingSessionLocal()
+    recordatorio = Recordatorio(
+        id_mascota=id_mascota,
+        titulo="Control vencido",
+        tipo="control",
+        fecha_programada=datetime.now() - timedelta(days=1),
+    )
+    db.add(recordatorio)
+    db.commit()
+    db.close()
+
+    response = client.get(
+        "/recordatorios",
+        headers={"Authorization": f"Bearer {token}"},
+    )
+
+    assert response.status_code == 200
+    assert response.json()[0]["titulo"] == "Control vencido"

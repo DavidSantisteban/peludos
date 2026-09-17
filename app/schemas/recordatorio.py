@@ -28,6 +28,24 @@ def _validar_texto_opcional(
     return valor
 
 
+def _ahora_para(valor: datetime) -> datetime:
+    if valor.tzinfo is not None and valor.utcoffset() is not None:
+        return datetime.now(valor.tzinfo)
+    return datetime.now()
+
+
+def _validar_fecha_programada(valor: datetime) -> datetime:
+    if valor < _ahora_para(valor):
+        raise ValueError("no puede estar en el pasado")
+    return valor
+
+
+def _validar_fecha_notificacion(valor: Optional[datetime]) -> Optional[datetime]:
+    if valor is not None and valor > _ahora_para(valor):
+        raise ValueError("no puede estar en el futuro")
+    return valor
+
+
 class RecordatorioBase(BaseModel):
     """Campos compartidos entre creación y lectura."""
 
@@ -64,7 +82,15 @@ class RecordatorioBase(BaseModel):
 class RecordatorioCreate(RecordatorioBase):
     """Lo que recibe el backend al crear un recordatorio."""
 
-    pass
+    @field_validator("fecha_programada")
+    @classmethod
+    def validar_fecha_programada(cls, valor: datetime) -> datetime:
+        return _validar_fecha_programada(valor)
+
+    @field_validator("fecha_notificacion")
+    @classmethod
+    def validar_fecha_notificacion(cls, valor: Optional[datetime]) -> Optional[datetime]:
+        return _validar_fecha_notificacion(valor)
 
 
 class RecordatorioUpdate(BaseModel):
@@ -98,6 +124,16 @@ class RecordatorioUpdate(BaseModel):
     @classmethod
     def validar_frecuencia(cls, valor: Optional[str]) -> Optional[str]:
         return _validar_texto_opcional(valor, 20)
+
+    @field_validator("fecha_programada")
+    @classmethod
+    def validar_fecha_programada(cls, valor: Optional[datetime]) -> Optional[datetime]:
+        return _validar_fecha_programada(valor) if valor is not None else valor
+
+    @field_validator("fecha_notificacion")
+    @classmethod
+    def validar_fecha_notificacion(cls, valor: Optional[datetime]) -> Optional[datetime]:
+        return _validar_fecha_notificacion(valor)
 
 
 class RecordatorioResponse(RecordatorioBase):
