@@ -1,0 +1,110 @@
+from datetime import datetime
+from typing import Optional
+
+from pydantic import BaseModel, ConfigDict, field_validator
+
+
+def _validar_texto_obligatorio(valor: str, longitud_maxima: int) -> str:
+    valor = valor.strip()
+    if not valor:
+        raise ValueError("no puede estar vacío ni contener solo espacios")
+    if len(valor) > longitud_maxima:
+        raise ValueError(f"no puede superar los {longitud_maxima} caracteres")
+    return valor
+
+
+def _validar_texto_opcional(
+    valor: Optional[str], longitud_maxima: Optional[int] = None
+) -> Optional[str]:
+    if valor is None:
+        return valor
+    valor = valor.strip()
+    if not valor:
+        raise ValueError(
+            "no puede ser una cadena vacía o solo espacios; omite el campo en su lugar"
+        )
+    if longitud_maxima is not None and len(valor) > longitud_maxima:
+        raise ValueError(f"no puede superar los {longitud_maxima} caracteres")
+    return valor
+
+
+class RecordatorioBase(BaseModel):
+    """Campos compartidos entre creación y lectura."""
+
+    id_mascota: int
+    titulo: str
+    descripcion: Optional[str] = None
+    tipo: str
+    fecha_programada: datetime
+    frecuencia: Optional[str] = None
+    notificado: bool = False
+    fecha_notificacion: Optional[datetime] = None
+
+    @field_validator("titulo")
+    @classmethod
+    def validar_titulo(cls, valor: str) -> str:
+        return _validar_texto_obligatorio(valor, 100)
+
+    @field_validator("tipo")
+    @classmethod
+    def validar_tipo(cls, valor: str) -> str:
+        return _validar_texto_obligatorio(valor, 30).lower()
+
+    @field_validator("descripcion")
+    @classmethod
+    def validar_descripcion(cls, valor: Optional[str]) -> Optional[str]:
+        return _validar_texto_opcional(valor)
+
+    @field_validator("frecuencia")
+    @classmethod
+    def validar_frecuencia(cls, valor: Optional[str]) -> Optional[str]:
+        return _validar_texto_opcional(valor, 20)
+
+
+class RecordatorioCreate(RecordatorioBase):
+    """Lo que recibe el backend al crear un recordatorio."""
+
+    pass
+
+
+class RecordatorioUpdate(BaseModel):
+    """Campos que se pueden actualizar en un recordatorio."""
+
+    id_mascota: Optional[int] = None
+    titulo: Optional[str] = None
+    descripcion: Optional[str] = None
+    tipo: Optional[str] = None
+    fecha_programada: Optional[datetime] = None
+    frecuencia: Optional[str] = None
+    notificado: Optional[bool] = None
+    fecha_notificacion: Optional[datetime] = None
+
+    @field_validator("titulo")
+    @classmethod
+    def validar_titulo(cls, valor: Optional[str]) -> Optional[str]:
+        return _validar_texto_obligatorio(valor, 100) if valor is not None else valor
+
+    @field_validator("tipo")
+    @classmethod
+    def validar_tipo(cls, valor: Optional[str]) -> Optional[str]:
+        return _validar_texto_obligatorio(valor, 30).lower() if valor is not None else valor
+
+    @field_validator("descripcion")
+    @classmethod
+    def validar_descripcion(cls, valor: Optional[str]) -> Optional[str]:
+        return _validar_texto_opcional(valor)
+
+    @field_validator("frecuencia")
+    @classmethod
+    def validar_frecuencia(cls, valor: Optional[str]) -> Optional[str]:
+        return _validar_texto_opcional(valor, 20)
+
+
+class RecordatorioResponse(RecordatorioBase):
+    """Lo que se devuelve al cliente."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id_recordatorio: int
+    activo: bool
+    fecha_creacion: datetime

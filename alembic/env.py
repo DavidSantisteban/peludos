@@ -12,6 +12,7 @@ from app.models.profesional import Profesional
 from app.models.usuario import Usuario
 from app.models.veterinaria import Veterinaria
 from app.models.cita_veterinaria import CitaVeterinaria
+from app.models.recordatorio import Recordatorio
 
 # Configuración de logging de Alembic
 config = context.config
