@@ -2,6 +2,7 @@ from fastapi import FastAPI
 from app.routers import (
     auth,
     citas_veterinarias,
+    medicamentos,
     mascotas,
     profesionales,
     recordatorios,
@@ -21,6 +22,7 @@ app.include_router(mascotas.router)
 app.include_router(veterinarias.router)
 app.include_router(profesionales.router)
 app.include_router(citas_veterinarias.router)
+app.include_router(medicamentos.router)
 app.include_router(recordatorios.router)
 
 @app.get("/health", tags=["Salud"])
