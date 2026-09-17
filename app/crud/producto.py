@@ -1,0 +1,39 @@
+from typing import Optional
+
+from sqlalchemy.orm import Session
+
+from app.models.producto import Producto
+from app.schemas.producto import ProductoCreate, ProductoUpdate
+
+
+def get_producto_by_id(db: Session, id_producto: int) -> Optional[Producto]:
+    return db.query(Producto).filter(Producto.id_producto == id_producto).first()
+
+
+def get_productos_activos(db: Session) -> list[Producto]:
+    return db.query(Producto).filter(Producto.activo.is_(True)).all()
+
+
+def create_producto(db: Session, producto_data: ProductoCreate) -> Producto:
+    nuevo_producto = Producto(**producto_data.model_dump())
+    db.add(nuevo_producto)
+    db.commit()
+    db.refresh(nuevo_producto)
+    return nuevo_producto
+
+
+def update_producto(
+    db: Session, producto: Producto, producto_data: ProductoUpdate
+) -> Producto:
+    for campo, valor in producto_data.model_dump(exclude_unset=True).items():
+        setattr(producto, campo, valor)
+    db.commit()
+    db.refresh(producto)
+    return producto
+
+
+def desactivar_producto(db: Session, producto: Producto) -> Producto:
+    producto.activo = False
+    db.commit()
+    db.refresh(producto)
+    return producto

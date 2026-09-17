@@ -5,6 +5,7 @@ from app.routers import (
     medicamentos,
     mascotas,
     profesionales,
+    productos,
     recordatorios,
     usuarios,
     vacunas,
@@ -26,6 +27,7 @@ app.include_router(citas_veterinarias.router)
 app.include_router(medicamentos.router)
 app.include_router(recordatorios.router)
 app.include_router(vacunas.router)
+app.include_router(productos.router)
 
 @app.get("/health", tags=["Salud"])
 def health_check():

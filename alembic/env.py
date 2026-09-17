@@ -15,6 +15,7 @@ from app.models.cita_veterinaria import CitaVeterinaria
 from app.models.recordatorio import Recordatorio
 from app.models.medicamento import Medicamento
 from app.models.vacuna import Vacuna
+from app.models.producto import Producto
 
 # Configuración de logging de Alembic
 config = context.config
