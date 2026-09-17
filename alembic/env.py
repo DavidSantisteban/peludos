@@ -16,6 +16,8 @@ from app.models.recordatorio import Recordatorio
 from app.models.medicamento import Medicamento
 from app.models.vacuna import Vacuna
 from app.models.producto import Producto
+from app.models.carrito_compra import CarritoCompra
+from app.models.detalle_carrito import DetalleCarrito
 
 # Configuración de logging de Alembic
 config = context.config
