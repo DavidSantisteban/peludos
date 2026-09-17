@@ -1,0 +1,104 @@
+from datetime import datetime
+from typing import Optional
+
+from pydantic import BaseModel, ConfigDict, field_validator
+
+
+ESTADOS_CITA = ("programada", "confirmada", "completada", "cancelada")
+
+
+def _validar_motivo(valor: str) -> str:
+    valor = valor.strip()
+    if not valor:
+        raise ValueError("no puede estar vacío ni contener solo espacios")
+    if len(valor) > 200:
+        raise ValueError("no puede superar los 200 caracteres")
+    return valor
+
+
+def _validar_estado(valor: str) -> str:
+    valor = valor.strip().lower()
+    if valor not in ESTADOS_CITA:
+        raise ValueError(
+            "el estado solo puede ser 'programada', 'confirmada', "
+            "'completada' o 'cancelada'"
+        )
+    return valor
+
+
+def _validar_notas(valor: Optional[str]) -> Optional[str]:
+    if valor is None:
+        return valor
+    valor = valor.strip()
+    if not valor:
+        raise ValueError("no puede ser una cadena vacía o solo espacios; omite el campo en su lugar")
+    return valor
+
+
+class CitaVeterinariaBase(BaseModel):
+    """Campos compartidos entre creación y lectura."""
+
+    id_mascota: int
+    id_profesional: int
+    id_veterinaria: int
+    fecha_cita: datetime
+    motivo: str
+    estado: str = "programada"
+    notas: Optional[str] = None
+
+    @field_validator("motivo")
+    @classmethod
+    def validar_motivo(cls, valor: str) -> str:
+        return _validar_motivo(valor)
+
+    @field_validator("estado")
+    @classmethod
+    def validar_estado(cls, valor: str) -> str:
+        return _validar_estado(valor)
+
+    @field_validator("notas")
+    @classmethod
+    def validar_notas(cls, valor: Optional[str]) -> Optional[str]:
+        return _validar_notas(valor)
+
+
+class CitaVeterinariaCreate(CitaVeterinariaBase):
+    """Lo que recibe el backend al crear una cita."""
+
+    pass
+
+
+class CitaVeterinariaUpdate(BaseModel):
+    """Campos que se pueden actualizar en una cita."""
+
+    id_mascota: Optional[int] = None
+    id_profesional: Optional[int] = None
+    id_veterinaria: Optional[int] = None
+    fecha_cita: Optional[datetime] = None
+    motivo: Optional[str] = None
+    estado: Optional[str] = None
+    notas: Optional[str] = None
+
+    @field_validator("motivo")
+    @classmethod
+    def validar_motivo(cls, valor: Optional[str]) -> Optional[str]:
+        return _validar_motivo(valor) if valor is not None else valor
+
+    @field_validator("estado")
+    @classmethod
+    def validar_estado(cls, valor: Optional[str]) -> Optional[str]:
+        return _validar_estado(valor) if valor is not None else valor
+
+    @field_validator("notas")
+    @classmethod
+    def validar_notas(cls, valor: Optional[str]) -> Optional[str]:
+        return _validar_notas(valor)
+
+
+class CitaVeterinariaResponse(CitaVeterinariaBase):
+    """Lo que se devuelve al cliente."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id_cita: int
+    fecha_creacion: datetime
