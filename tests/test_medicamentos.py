@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
@@ -210,7 +210,7 @@ def test_recordatorio_opcional_debe_corresponder_a_la_mascota():
             id_mascota=id_mascota,
             titulo="Dar medicamento",
             tipo="medicamento",
-            fecha_programada=date(2026, 9, 18),
+            fecha_programada=date.today() + timedelta(days=1),
         ),
     )
     db.close()
