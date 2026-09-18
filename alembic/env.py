@@ -18,6 +18,7 @@ from app.models.vacuna import Vacuna
 from app.models.producto import Producto
 from app.models.carrito_compra import CarritoCompra
 from app.models.detalle_carrito import DetalleCarrito
+from app.models.pedido import Pedido
 
 # Configuración de logging de Alembic
 config = context.config
