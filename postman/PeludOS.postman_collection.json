@@ -2751,6 +2751,23 @@
 											"cookie": [],
 											"body": "[\n  {\n    \"nombre\": \"string\",\n    \"especie\": \"string\",\n    \"raza\": \"string\",\n    \"sexo\": \"string\",\n    \"fecha_nacimiento\": \"1988-04-05\",\n    \"peso_kg\": \"string\",\n    \"color_mascota\": \"string\",\n    \"id_mascota\": 5071,\n    \"id_usuario\": 5446,\n    \"activo\": true,\n    \"numero_chip\": \"string\",\n    \"foto_url\": \"string\",\n    \"alergias\": \"string\",\n    \"condiciones_medicas\": \"string\"\n  },\n  {\n    \"nombre\": \"string\",\n    \"especie\": \"string\",\n    \"raza\": \"string\",\n    \"sexo\": \"string\",\n    \"fecha_nacimiento\": \"1947-11-19\",\n    \"peso_kg\": \"string\",\n    \"color_mascota\": \"string\",\n    \"id_mascota\": 4153,\n    \"id_usuario\": 4086,\n    \"activo\": false,\n    \"numero_chip\": \"string\",\n    \"foto_url\": \"string\",\n    \"alergias\": \"string\",\n    \"condiciones_medicas\": \"string\"\n  }\n]"
 										}
+									],
+									"event": [
+										{
+											"listen": "test",
+											"script": {
+												"type": "text/javascript",
+												"exec": [
+													"pm.test(\"Lista incluye la mascota creada en esta iteracion\", () => {",
+													"  const json = pm.response.json();",
+													"  pm.expect(json).to.be.an(\"array\");",
+													"  pm.expect(json.length).to.be.above(0);",
+													"  const ids = json.map((item) => item.id_mascota);",
+													"  pm.expect(ids).to.include(Number(pm.environment.get(\"id_mascota\")));",
+													"});"
+												]
+											}
+										}
 									]
 								}
 							]
@@ -3826,6 +3843,23 @@
 									"cookie": [],
 									"body": "[\n  {\n    \"id_veterinaria\": 764,\n    \"nombre_completo\": \"string\",\n    \"especialidad\": \"string\",\n    \"numero_registro_profesional\": \"string\",\n    \"id_profesional\": 666,\n    \"activo\": true,\n    \"telefono\": \"string\",\n    \"correo_electronico\": \"string\"\n  },\n  {\n    \"id_veterinaria\": 5227,\n    \"nombre_completo\": \"string\",\n    \"especialidad\": \"string\",\n    \"numero_registro_profesional\": \"string\",\n    \"id_profesional\": 7452,\n    \"activo\": false,\n    \"telefono\": \"string\",\n    \"correo_electronico\": \"string\"\n  }\n]"
 								}
+							],
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test(\"Lista incluye el profesional compartido de Setup Admin\", () => {",
+											"  const json = pm.response.json();",
+											"  pm.expect(json).to.be.an(\"array\");",
+											"  pm.expect(json.length).to.be.above(0);",
+											"  const ids = json.map((item) => item.id_profesional);",
+											"  pm.expect(ids).to.include(Number(pm.environment.get(\"id_profesional\")));",
+											"});"
+										]
+									}
+								}
 							]
 						}
 					],
@@ -4078,6 +4112,23 @@
 									],
 									"cookie": [],
 									"body": "[\n  {\n    \"id_mascota\": 2951,\n    \"id_profesional\": 9963,\n    \"id_veterinaria\": 6747,\n    \"fecha_cita\": \"2014-01-14T09:00:46.888Z\",\n    \"motivo\": \"string\",\n    \"id_cita\": 1320,\n    \"fecha_creacion\": \"1949-12-10T05:48:29.793Z\",\n    \"estado\": \"programada\",\n    \"notas\": \"string\"\n  },\n  {\n    \"id_mascota\": 8068,\n    \"id_profesional\": 1156,\n    \"id_veterinaria\": 7891,\n    \"fecha_cita\": \"1952-08-01T14:35:44.260Z\",\n    \"motivo\": \"string\",\n    \"id_cita\": 5598,\n    \"fecha_creacion\": \"1958-05-28T19:50:14.458Z\",\n    \"estado\": \"programada\",\n    \"notas\": \"string\"\n  }\n]"
+								}
+							],
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test(\"Lista incluye la cita creada en esta iteracion\", () => {",
+											"  const json = pm.response.json();",
+											"  pm.expect(json).to.be.an(\"array\");",
+											"  pm.expect(json.length).to.be.above(0);",
+											"  const ids = json.map((item) => item.id_cita);",
+											"  pm.expect(ids).to.include(Number(pm.environment.get(\"id_cita\")));",
+											"});"
+										]
+									}
 								}
 							]
 						},
@@ -4757,6 +4808,23 @@
 									],
 									"cookie": [],
 									"body": "[\n  {\n    \"id_carrito\": 7902,\n    \"id_usuario\": 2105,\n    \"fecha_creacion\": \"2023-07-02T05:45:53.701Z\",\n    \"estado\": \"string\"\n  },\n  {\n    \"id_carrito\": 8491,\n    \"id_usuario\": 4700,\n    \"fecha_creacion\": \"1964-01-27T15:29:35.958Z\",\n    \"estado\": \"string\"\n  }\n]"
+								}
+							],
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test(\"Lista incluye el carrito creado en esta iteracion\", () => {",
+											"  const json = pm.response.json();",
+											"  pm.expect(json).to.be.an(\"array\");",
+											"  pm.expect(json.length).to.be.above(0);",
+											"  const ids = json.map((item) => item.id_carrito);",
+											"  pm.expect(ids).to.include(Number(pm.environment.get(\"id_carrito\")));",
+											"});"
+										]
+									}
 								}
 							]
 						},
@@ -5931,6 +5999,23 @@
 									"cookie": [],
 									"body": "[\n  {\n    \"id_mascota\": 2627,\n    \"titulo\": \"string\",\n    \"tipo\": \"string\",\n    \"fecha_programada\": \"1987-11-02T18:34:23.242Z\",\n    \"id_recordatorio\": 4878,\n    \"activo\": true,\n    \"fecha_creacion\": \"2024-07-10T05:46:31.847Z\",\n    \"descripcion\": \"string\",\n    \"frecuencia\": \"string\",\n    \"notificado\": false,\n    \"fecha_notificacion\": \"1956-09-29T07:39:15.792Z\"\n  },\n  {\n    \"id_mascota\": 5706,\n    \"titulo\": \"string\",\n    \"tipo\": \"string\",\n    \"fecha_programada\": \"1998-06-08T20:20:19.580Z\",\n    \"id_recordatorio\": 9145,\n    \"activo\": false,\n    \"fecha_creacion\": \"1967-06-28T06:24:39.327Z\",\n    \"descripcion\": \"string\",\n    \"frecuencia\": \"string\",\n    \"notificado\": false,\n    \"fecha_notificacion\": \"1947-02-08T10:29:58.556Z\"\n  }\n]"
 								}
+							],
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test(\"Lista incluye el recordatorio creado en esta iteracion\", () => {",
+											"  const json = pm.response.json();",
+											"  pm.expect(json).to.be.an(\"array\");",
+											"  pm.expect(json.length).to.be.above(0);",
+											"  const ids = json.map((item) => item.id_recordatorio);",
+											"  pm.expect(ids).to.include(Number(pm.environment.get(\"id_recordatorio\")));",
+											"});"
+										]
+									}
+								}
 							]
 						},
 						{
@@ -6610,6 +6695,23 @@
 									],
 									"cookie": [],
 									"body": "[\n  {\n    \"id_mascota\": 1331,\n    \"nombre_medicamento\": \"string\",\n    \"fecha_inicio\": \"2021-08-21\",\n    \"id_medicamento\": 7259,\n    \"activo\": true,\n    \"id_recordatorio\": 1331,\n    \"dosis\": \"string\",\n    \"unidad_medida\": \"string\",\n    \"frecuencia_administracion\": \"string\",\n    \"fecha_fin\": \"2000-02-17\",\n    \"observaciones\": \"string\"\n  },\n  {\n    \"id_mascota\": 2677,\n    \"nombre_medicamento\": \"string\",\n    \"fecha_inicio\": \"1958-05-06\",\n    \"id_medicamento\": 7130,\n    \"activo\": false,\n    \"id_recordatorio\": 6854,\n    \"dosis\": \"string\",\n    \"unidad_medida\": \"string\",\n    \"frecuencia_administracion\": \"string\",\n    \"fecha_fin\": \"1968-04-23\",\n    \"observaciones\": \"string\"\n  }\n]"
+								}
+							],
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test(\"Lista incluye el medicamento creado en esta iteracion\", () => {",
+											"  const json = pm.response.json();",
+											"  pm.expect(json).to.be.an(\"array\");",
+											"  pm.expect(json.length).to.be.above(0);",
+											"  const ids = json.map((item) => item.id_medicamento);",
+											"  pm.expect(ids).to.include(Number(pm.environment.get(\"id_medicamento\")));",
+											"});"
+										]
+									}
 								}
 							]
 						},
@@ -7291,6 +7393,23 @@
 									"cookie": [],
 									"body": "[\n  {\n    \"id_mascota\": 4994,\n    \"nombre_vacuna\": \"string\",\n    \"fecha_aplicacion\": \"1968-09-10\",\n    \"id_vacuna\": 1845,\n    \"fecha_creacion\": \"2017-09-09T02:54:44.733Z\",\n    \"id_recordatorio\": 6990,\n    \"fecha_proxima_dosis\": \"1954-01-14\",\n    \"numero_dosis\": 1,\n    \"lote\": \"string\",\n    \"veterinario_nombre\": \"string\"\n  },\n  {\n    \"id_mascota\": 3844,\n    \"nombre_vacuna\": \"string\",\n    \"fecha_aplicacion\": \"1953-12-08\",\n    \"id_vacuna\": 5574,\n    \"fecha_creacion\": \"1977-11-16T18:29:50.581Z\",\n    \"id_recordatorio\": 9254,\n    \"fecha_proxima_dosis\": \"1973-06-06\",\n    \"numero_dosis\": 1,\n    \"lote\": \"string\",\n    \"veterinario_nombre\": \"string\"\n  }\n]"
 								}
+							],
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test(\"Lista incluye la vacuna creada en esta iteracion\", () => {",
+											"  const json = pm.response.json();",
+											"  pm.expect(json).to.be.an(\"array\");",
+											"  pm.expect(json.length).to.be.above(0);",
+											"  const ids = json.map((item) => item.id_vacuna);",
+											"  pm.expect(ids).to.include(Number(pm.environment.get(\"id_vacuna\")));",
+											"});"
+										]
+									}
+								}
 							]
 						},
 						{
@@ -7931,6 +8050,23 @@
 									"cookie": [],
 									"body": "[\n  {\n    \"id_veterinaria\": 2319,\n    \"nombre_producto\": \"string\",\n    \"precio_compra\": \"string\",\n    \"precio_venta\": \"string\",\n    \"id_producto\": 1817,\n    \"activo\": false,\n    \"fecha_creacion\": \"2015-06-25T12:09:37.168Z\",\n    \"descripcion\": \"string\",\n    \"categoria\": \"string\",\n    \"stock\": 0,\n    \"unidad_medida\": \"string\",\n    \"imagen_url\": \"string\"\n  },\n  {\n    \"id_veterinaria\": 1626,\n    \"nombre_producto\": \"string\",\n    \"precio_compra\": \"string\",\n    \"precio_venta\": \"string\",\n    \"id_producto\": 410,\n    \"activo\": false,\n    \"fecha_creacion\": \"2024-05-13T19:27:57.499Z\",\n    \"descripcion\": \"string\",\n    \"categoria\": \"string\",\n    \"stock\": 0,\n    \"unidad_medida\": \"string\",\n    \"imagen_url\": \"string\"\n  }\n]"
 								}
+							],
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test(\"Lista incluye el producto compartido de Setup Admin\", () => {",
+											"  const json = pm.response.json();",
+											"  pm.expect(json).to.be.an(\"array\");",
+											"  pm.expect(json.length).to.be.above(0);",
+											"  const ids = json.map((item) => item.id_producto);",
+											"  pm.expect(ids).to.include(Number(pm.environment.get(\"id_producto\")));",
+											"});"
+										]
+									}
+								}
 							]
 						}
 					],
@@ -8181,6 +8317,23 @@
 									],
 									"cookie": [],
 									"body": "[\n  {\n    \"id_pedido\": 8905,\n    \"id_usuario\": 1225,\n    \"id_veterinaria\": 4799,\n    \"id_carrito\": 3000,\n    \"fecha_pedido\": \"1968-01-05T09:41:02.834Z\",\n    \"total\": \"string\",\n    \"estado_pedido\": \"string\",\n    \"metodo_pago\": \"string\",\n    \"direccion_entrega\": \"string\",\n    \"notas\": \"string\",\n    \"fecha_entrega\": \"1987-11-17T06:25:17.116Z\"\n  },\n  {\n    \"id_pedido\": 5011,\n    \"id_usuario\": 1969,\n    \"id_veterinaria\": 9985,\n    \"id_carrito\": 241,\n    \"fecha_pedido\": \"2024-11-13T19:52:12.418Z\",\n    \"total\": \"string\",\n    \"estado_pedido\": \"string\",\n    \"metodo_pago\": \"string\",\n    \"direccion_entrega\": \"string\",\n    \"notas\": \"string\",\n    \"fecha_entrega\": \"1947-10-28T00:29:10.154Z\"\n  }\n]"
+								}
+							],
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test(\"Lista incluye el pedido creado en esta iteracion\", () => {",
+											"  const json = pm.response.json();",
+											"  pm.expect(json).to.be.an(\"array\");",
+											"  pm.expect(json.length).to.be.above(0);",
+											"  const ids = json.map((item) => item.id_pedido);",
+											"  pm.expect(ids).to.include(Number(pm.environment.get(\"id_pedido\")));",
+											"});"
+										]
+									}
 								}
 							]
 						},
@@ -9355,6 +9508,23 @@
 									],
 									"cookie": [],
 									"body": "[\n  {\n    \"id_usuario_destinatario\": 5738,\n    \"contenido\": \"string\",\n    \"id_mensaje\": 4361,\n    \"id_usuario_remitente\": 4680,\n    \"leido\": false,\n    \"fecha_envio\": \"1973-01-29T05:54:54.285Z\",\n    \"id_veterinaria\": 1382,\n    \"id_cita\": 6098\n  },\n  {\n    \"id_usuario_destinatario\": 1591,\n    \"contenido\": \"string\",\n    \"id_mensaje\": 1057,\n    \"id_usuario_remitente\": 6568,\n    \"leido\": true,\n    \"fecha_envio\": \"2008-08-22T20:41:33.205Z\",\n    \"id_veterinaria\": 7434,\n    \"id_cita\": 5339\n  }\n]"
+								}
+							],
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test(\"Lista incluye el mensaje enviado en esta iteracion\", () => {",
+											"  const json = pm.response.json();",
+											"  pm.expect(json).to.be.an(\"array\");",
+											"  pm.expect(json.length).to.be.above(0);",
+											"  const ids = json.map((item) => item.id_mensaje);",
+											"  pm.expect(ids).to.include(Number(pm.environment.get(\"id_mensaje\")));",
+											"});"
+										]
+									}
 								}
 							]
 						},

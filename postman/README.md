@@ -6,7 +6,7 @@ punta: mascota, cita, carrito, pedido, reseña, mensaje).
 
 Verificado de punta a punta con base de datos limpia:
 `00 - Setup Admin` **8/8 requests, 0 fallos** · `01 - Flujo Cliente`
-**204/204 requests, 560/560 aserciones, 0 fallos, exit code 0** (4
+**204/204 requests, 600/600 aserciones, 0 fallos, exit code 0** (4
 iteraciones del CSV, sin desactivar ningún dato — ver punto 8). Cada request
 de cada entidad tiene una aserción real de status code (no solo "no es error
 de servidor"). Además se verificó con `GET` real contra la API (no solo el
@@ -309,6 +309,21 @@ Reglas si agregas filas:
   los IDs reales de esa misma iteración al llegar a `Send Mensaje`.
   Verificado con `psql` que `mensajes.id_veterinaria` e `id_cita` quedan
   poblados, no `NULL`.
+- **10 requests `List` solo tenían las 2 aserciones genéricas del folder**
+  (`No es error de servidor`, `Content-Type es JSON`), sin ninguna aserción
+  propia sobre el contenido: `List My Active Pets`, `List Active
+  Profesionales`, `List My Citas`, `List My Carritos`, `List My
+  Recordatorios`, `List My Medicamentos`, `List My Vacunas`, `List Active
+  Productos`, `List My Pedidos`, `List My Mensajes`. Un endpoint que
+  devolviera `[]` (por un filtro roto, por ejemplo) habría pasado igual.
+  Se les agregó una aserción de contenido a cada una: la respuesta debe ser
+  un array no vacío, y debe incluir el ID de la entidad creada en esa misma
+  iteración (`{{id_mascota}}`, `{{id_cita}}`, `{{id_carrito}}`, etc.) — o,
+  para `List Active Profesionales`/`List Active Productos` (entidades
+  compartidas creadas una sola vez en `Setup Admin`, no por cliente), el ID
+  compartido (`{{id_profesional}}` / `{{id_producto}}`). Esto sube el total
+  de `01 - Flujo Cliente` de 560 a 600 aserciones (40 nuevas = 10 requests
+  × 1 aserción × 4 iteraciones).
 
 ## 9. Reiniciar entre corridas
 
