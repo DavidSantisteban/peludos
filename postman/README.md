@@ -4,8 +4,11 @@ Este directorio corre **toda la API en dos pasadas encadenadas**, con datos
 distintos por iteración (data-driven, un CSV = varios usuarios de punta a
 punta: mascota, cita, carrito, pedido, reseña, mensaje).
 
-Verificado de punta a punta el 23/09 con base de datos limpia:
-**500/500 aserciones, 0 fallos, exit code 0.**
+Verificado de punta a punta con base de datos limpia:
+`00 - Setup Admin` **8/8 requests, 0 fallos** · `01 - Flujo Cliente`
+**224/224 requests, 620/620 aserciones, 0 fallos, exit code 0** (4
+iteraciones del CSV). Cada request de cada entidad tiene una aserción real de
+status code (no solo "no es error de servidor") — ver punto 8.
 
 ## Por qué dos pasadas y no una sola
 
@@ -210,6 +213,39 @@ Reglas si agregas filas:
   ellos). Si de verdad ya no los necesitas para nada más, quita el guard de
   esa request puntual y corre solo esa carpeta a mano — no antes de
   `Flujo Cliente`.
+- **Orden `Create -> List -> Update -> Deactivate` en las 14 carpetas de
+  entidad de `Flujo Cliente`** (mascotas, veterinarias/profesionales/
+  productos, citas-veterinarias, carritos, detalles, medicamentos,
+  recordatorios, vacunas, pedidos, resenas, mensajes): mismo bug que en
+  Setup Admin, generado por Postman al importar el OpenAPI — `Update`/`Get`/
+  `Deactivate` quedaban antes que su `Create` y apuntaban a un ID de ejemplo
+  fijo en vez de `{{id_x}}`. Ya reordenado y con URLs corregidas en las 14
+  carpetas. Además, el test a nivel de carpeta (`pm.response.to.not.be.
+  serverError`) es una **propiedad** de Chai, no un método — nunca lleva
+  paréntesis (`serverError()` rompe con `TypeError: is not a function`), y
+  de todas formas solo descarta errores 5xx, nunca detecta un 404/422/400.
+  Por eso cada request ahora tiene además su propia aserción de status code
+  exacto.
+- **`Update Pet Detail` usa un `numero_chip` generado por `pre-request`**
+  (`{{chip_generado}}` = `"985" + id_mascota`, con padding a 15 caracteres
+  exactos, que exige `app/schemas/mascota.py`). El valor original era un
+  literal fijo (`985112345678901`) igual en las 4 iteraciones — la 1ra
+  pasaba, las siguientes daban `400` por violar el `UNIQUE` de
+  `numero_chip`.
+- **`Mark Mensaje As Read` espera `403`, no `200`**: en el CSV el cliente
+  siempre es el remitente del mensaje (`Send Mensaje` lo dirige a
+  `{{id_usuario_destinatario}}`, el usuario de la iteración anterior o el
+  admin). `app/routers/mensajes.py` solo permite marcar como leído al
+  destinatario — un test negativo legítimo, igual que `Update User Role`
+  (punto siguiente).
+- **`Update User Role` espera `403`** siempre: `require_roles("administrador")`
+  se resuelve como dependencia de FastAPI antes de buscar el `id_usuario` del
+  path, así que un cliente recibe `403` sin importar el ID — no depende de
+  datos, es estable.
+- **Status codes de `DELETE` verificados en el código, no asumidos**: la
+  mayoría de los soft-delete devuelven `200 OK` con el objeto actualizado.
+  Excepciones con `204 No Content` explícito: `DELETE /vacunas/{id}` y
+  `DELETE /carritos/{id}/detalles/{id_detalle}`.
 
 ## 9. Reiniciar entre corridas
 
