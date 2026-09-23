@@ -751,6 +751,9 @@
 									"  const ids = JSON.parse(pm.environment.get(\"ids_profesional\") || \"[]\");",
 									"  ids.push(json.id_profesional);",
 									"  pm.environment.set(\"ids_profesional\", JSON.stringify(ids));",
+									"  const nombres = JSON.parse(pm.environment.get(\"nombres_profesional\") || \"[]\");",
+									"  nombres.push(json.nombre_completo);",
+									"  pm.environment.set(\"nombres_profesional\", JSON.stringify(nombres));",
 									"}"
 								]
 							}
@@ -1639,7 +1642,8 @@
 													"",
 													"seleccionarPorIndice(\"ids_veterinaria\", \"id_veterinaria\");",
 													"seleccionarPorIndice(\"ids_profesional\", \"id_profesional\");",
-													"seleccionarPorIndice(\"ids_producto\", \"id_producto\");"
+													"seleccionarPorIndice(\"ids_producto\", \"id_producto\");",
+													"seleccionarPorIndice(\"nombres_profesional\", \"nombre_profesional\");"
 												]
 											}
 										},
@@ -7501,7 +7505,7 @@
 										],
 										"body": {
 											"mode": "raw",
-											"raw": "{\n  \"id_mascota\": {{id_mascota}},\n  \"id_recordatorio\": {{id_recordatorio}},\n  \"nombre_vacuna\": \"{{nombre_vacuna}}\",\n  \"fecha_aplicacion\": \"2026-09-23\",\n  \"fecha_proxima_dosis\": \"2027-09-23\",\n  \"numero_dosis\": 1,\n  \"lote\": \"RAB-2026-0045\",\n  \"veterinario_nombre\": \"Dr. Carlos Mendoza Ríos\"\n}",
+											"raw": "{\n  \"id_mascota\": {{id_mascota}},\n  \"id_recordatorio\": {{id_recordatorio}},\n  \"nombre_vacuna\": \"{{nombre_vacuna}}\",\n  \"fecha_aplicacion\": \"2026-09-23\",\n  \"fecha_proxima_dosis\": \"2027-09-23\",\n  \"numero_dosis\": 1,\n  \"lote\": \"RAB-2026-0045\",\n  \"veterinario_nombre\": \"{{nombre_profesional}}\"\n}",
 											"options": {
 												"raw": {
 													"language": "json"
@@ -8882,7 +8886,7 @@
 										],
 										"body": {
 											"mode": "raw",
-											"raw": "{\n  \"calificacion\": 4,\n  \"comentario\": \"{{comentario_resena}} (editado tras la atencion)\"\n}",
+											"raw": "{\n  \"calificacion\": {{calificacion_resena}},\n  \"comentario\": \"{{comentario_resena}} (editado tras la atencion)\"\n}",
 											"options": {
 												"raw": {
 													"language": "json"
