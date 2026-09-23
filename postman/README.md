@@ -65,57 +65,15 @@ docker compose exec api python -m scripts.create_admin \
 `Login Admin` (dentro de `00 - Setup Admin`) usa exactamente estas
 credenciales. Si las cambias, edítalas también en esa request.
 
-## 3. Cómo ejecutar Newman
-
-### 3a. Sin Newman instalado: usa el contenedor oficial de Node
-
-No hace falta instalar nada en el host. Cada comando de abajo levanta un
-contenedor efímero con Node 22 y ejecuta Newman dentro:
-
-```bash
-docker run --rm --network host -v "$PWD":/work -w /work node:22-alpine \
-  npx --yes newman run <args...>
-```
-
-### 3b. Con Newman instalado directo (nativo, sin Docker)
-
-Si ya tienes Newman instalado globalmente:
+## 3. Instalar Newman (una sola vez)
 
 ```bash
 npm install -g newman
 ```
 
-Corre los comandos tal cual aparecen en los pasos 4 y 5, sin el prefijo
-`docker run ...`. Por ejemplo, el Paso 1 (Setup Admin) queda:
-
-```bash
-newman run postman/PeludOS.postman_collection.json \
-  -e postman/PeludOS.postman_environment.json \
-  --folder "00 - Setup Admin" \
-  -d postman/data/setup_admin.csv \
-  --export-environment postman/env_runtime.json
-```
-
-Y el Paso 2 (Flujo Cliente):
-
-```bash
-newman run postman/PeludOS.postman_collection.json \
-  -e postman/env_runtime.json \
-  -d postman/data/casos_e2e.csv \
-  --folder "01 - Flujo Cliente" \
-  --reporters cli,json \
-  --reporter-json-export postman/resultados.json
-```
-
-Es exactamente el mismo comando que con Docker, solo sin el wrapper
-`docker run --rm --network host -v "$PWD":/work -w /work node:22-alpine
-npx --yes`. Correlo desde la raíz del repo (`pet-care-backend/`) para que las
-rutas relativas a `postman/` coincidan.
-
-**Nota sobre `--network host`:** ese flag existe solo para que el contenedor
-de Docker pueda alcanzar `localhost:8000` (donde corre `api` vía
-`docker-compose.yml`). Con Newman nativo no aplica — tu `localhost:8000` ya
-apunta directo al puerto publicado por Docker Compose, sin nada que
+Corre todos los comandos desde la raíz del repo (`pet-care-backend/`) para
+que las rutas relativas a `postman/` coincidan. `localhost:8000` ya apunta
+directo al puerto publicado por `docker-compose.yml`, sin nada que
 configurar.
 
 ## 4. Paso 1 — Setup Admin (con `-d`, una iteración por cluster)
@@ -124,12 +82,11 @@ configurar.
 veterinaria+profesional+producto) y `--export-environment` para guardar los
 arrays de IDs que genera (`ids_veterinaria`, `ids_profesional`,
 `ids_producto`) en un archivo. Sin `-d`, solo se crearía 1 cluster. Sin
-`--export-environment`, el Paso 2 —que corre en un proceso Docker
-separado— no vería esos valores y fallaría con variables vacías.
+`--export-environment`, el Paso 2 —que corre en otro proceso Newman— no
+vería esos valores y fallaría con variables vacías.
 
 ```bash
-docker run --rm --network host -v "$PWD":/work -w /work node:22-alpine \
-  npx --yes newman run postman/PeludOS.postman_collection.json \
+newman run postman/PeludOS.postman_collection.json \
   -e postman/PeludOS.postman_environment.json \
   --folder "00 - Setup Admin" \
   -d postman/data/setup_admin.csv \
@@ -153,8 +110,7 @@ Usa el environment **exportado** en el paso anterior (`env_runtime.json`),
 no el original:
 
 ```bash
-docker run --rm --network host -v "$PWD":/work -w /work node:22-alpine \
-  npx --yes newman run postman/PeludOS.postman_collection.json \
+newman run postman/PeludOS.postman_collection.json \
   -e postman/env_runtime.json \
   -d postman/data/casos_e2e.csv \
   --folder "01 - Flujo Cliente" \
@@ -166,7 +122,7 @@ Revisa `postman/resultados.json` para ver, por iteración y por request, el
 body exacto que se envió y la respuesta completa si algo falla.
 
 `env_runtime.json` y `resultados.json` son artefactos de una corrida — no se
-versionan (agrégalos a `.gitignore` si aún no están).
+versionan (ya están en `.gitignore`).
 
 ## 6. En la UI de Postman (Collection Runner)
 
