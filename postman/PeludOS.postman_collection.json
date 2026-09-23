@@ -2727,6 +2727,62 @@
 							]
 						},
 						{
+							"name": "Create Mascota Peso Negativo (Debe Fallar)",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									},
+									{
+										"key": "Accept",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"nombre\": \"{{nombre_mascota}}\",\n  \"especie\": \"{{especie}}\",\n  \"raza\": \"{{raza}}\",\n  \"sexo\": \"{{sexo}}\",\n  \"fecha_nacimiento\": \"{{fecha_nacimiento}}\",\n  \"peso_kg\": -5,\n  \"color_mascota\": \"{{color_mascota}}\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{baseUrl}}/mascotas",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"mascotas"
+									]
+								},
+								"description": "Caso negativo: peso_kg negativo debe ser rechazado por el backend con 422. No crea mascota, no setea variables de entorno."
+							},
+							"response": [],
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"exec": [
+											"pm.test(\"Peso negativo es rechazado con 422\", () => {",
+											"  pm.response.to.have.status(422);",
+											"});",
+											"pm.test(\"Mensaje de error menciona el peso invalido\", () => {",
+											"  const json = pm.response.json();",
+											"  const errores = JSON.stringify(json.detail);",
+											"  pm.expect(errores).to.include(\"mayor a 0\");",
+											"});"
+										],
+										"type": "text/javascript",
+										"packages": {},
+										"requests": {}
+									}
+								}
+							]
+						},
+						{
 							"name": "me",
 							"item": [
 								{
