@@ -6,9 +6,13 @@ punta: mascota, cita, carrito, pedido, reseña, mensaje).
 
 Verificado de punta a punta con base de datos limpia:
 `00 - Setup Admin` **8/8 requests, 0 fallos** · `01 - Flujo Cliente`
-**224/224 requests, 620/620 aserciones, 0 fallos, exit code 0** (4
-iteraciones del CSV). Cada request de cada entidad tiene una aserción real de
-status code (no solo "no es error de servidor") — ver punto 8.
+**204/204 requests, 560/560 aserciones, 0 fallos, exit code 0** (4
+iteraciones del CSV, sin desactivar ningún dato — ver punto 8). Cada request
+de cada entidad tiene una aserción real de status code (no solo "no es error
+de servidor"). Además se verificó con `GET` real contra la API (no solo el
+reporte de Newman) que las 4 mascotas, citas, carritos, medicamentos,
+recordatorios, vacunas, pedidos y mensajes de cada cliente quedan **activos
+y con datos propios de su fila del CSV**, sin colisionar entre iteraciones.
 
 ## Por qué dos pasadas y no una sola
 
@@ -246,6 +250,31 @@ Reglas si agregas filas:
   mayoría de los soft-delete devuelven `200 OK` con el objeto actualizado.
   Excepciones con `204 No Content` explícito: `DELETE /vacunas/{id}` y
   `DELETE /carritos/{id}/detalles/{id_detalle}`.
+- **Todos los `Deactivate`/`Delete`/`Cancel` de `Flujo Cliente` están
+  saltados (`skipRequest()`)**, no solo los 2 que ya lo tenían
+  (`Deactivate Current User`, `Deactivate Pet`, `Remove My Carrito Detail`).
+  Se agregó el mismo guard a `Cancel Cita`, `Deactivate Medicamento`,
+  `Deactivate Recordatorio`, `Delete Vacuna Detail` y `Deactivate My Resena`,
+  para poder inspeccionar con `GET` el estado final de cada entidad sin que
+  la propia corrida la borre/desactive. Si necesitas probar el borrado real
+  de una entidad puntual, quita el guard solo de esa request y corre solo esa
+  carpeta a mano.
+- **Bodies de `Update` con literales fijos de ejemplo (bug distinto al de
+  las URLs) corregidos para usar los datos de cada fila del CSV**: como
+  ahora los `Update` ya no van seguidos de un `Deactivate` (siempre se
+  saltan), sus efectos quedan visibles al hacer `GET`. Se detectó que varios
+  `Update` tenían el body 100% literal copiado del ejemplo de OpenAPI, lo que
+  colapsaba las 4 iteraciones en el mismo valor (ej. las 4 mascotas
+  terminaban llamándose "Luna", y `Update Recordatorio Detail` decía
+  literalmente "de Luna" en el título sin importar la mascota real).
+  Corregidos para usar variables del CSV: `Update Pet Detail`
+  (`{{nombre_mascota}} (Actualizada)`, peso +0.5 vía pre-request,
+  `numero_chip` generado con `{{id_mascota}}` para no violar el `UNIQUE`),
+  `Update Current User`, `Update Cita Detail` (`motivo`), `Update Medicamento
+  Detail` (`nombre_medicamento`), `Update Recordatorio Detail` (`titulo`),
+  `Update Vacuna Detail` (`nombre_vacuna`), `Update My Pedido`
+  (`direccion_entrega`). Verificado con `GET` real que cada cliente conserva
+  su propio nombre/dato tras el `Update`, no uno compartido.
 
 ## 9. Reiniciar entre corridas
 

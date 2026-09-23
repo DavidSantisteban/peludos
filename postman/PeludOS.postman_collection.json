@@ -2172,7 +2172,7 @@
 										],
 										"body": {
 											"mode": "raw",
-											"raw": "{\n  \"nombre_completo\": \"Admin Patch\",\n  \"telefono\": \"+51987654321\",\n  \"direccion\": \"Av. Los Pinos 342, Miraflores, Lima\"\n}",
+											"raw": "{\n  \"nombre_completo\": \"{{nombre_completo}} (Actualizado)\",\n  \"telefono\": \"{{telefono}}\",\n  \"direccion\": \"{{direccion}}\"\n}",
 											"options": {
 												"raw": {
 													"language": "json"
@@ -2898,7 +2898,7 @@
 										],
 										"body": {
 											"mode": "raw",
-											"raw": "{\n  \"nombre\": \"Luna\",\n  \"especie\": \"perro\",\n  \"raza\": \"Golden Retriever\",\n  \"sexo\": \"hembra\",\n  \"fecha_nacimiento\": \"2020-03-15\",\n  \"peso_kg\": \"29.0\",\n  \"color_mascota\": \"dorado\",\n  \"numero_chip\": \"{{chip_generado}}\",\n  \"foto_url\": \"https://example.com/fotos/luna_updated.jpg\",\n  \"alergias\": \"Polen\",\n  \"condiciones_medicas\": \"Displasia de cadera leve\"\n}",
+											"raw": "{\n  \"nombre\": \"{{nombre_mascota_actualizado}}\",\n  \"especie\": \"{{especie}}\",\n  \"raza\": \"{{raza}}\",\n  \"sexo\": \"{{sexo}}\",\n  \"fecha_nacimiento\": \"{{fecha_nacimiento}}\",\n  \"peso_kg\": {{peso_kg_actualizado}},\n  \"color_mascota\": \"{{color_mascota}}\",\n  \"numero_chip\": \"{{chip_generado}}\",\n  \"foto_url\": \"https://example.com/fotos/{{nombre_mascota}}_actualizada.jpg\",\n  \"alergias\": \"Ninguna conocida\",\n  \"condiciones_medicas\": \"Sin condiciones registradas\"\n}",
 											"options": {
 												"raw": {
 													"language": "json"
@@ -3041,10 +3041,18 @@
 											"script": {
 												"type": "text/javascript",
 												"exec": [
-													"// Genera un numero de chip unico de exactamente 15 caracteres, basado en id_mascota",
+													"// Genera un numero de chip unico de 15 caracteres y datos de actualizacion",
+													"// derivados de los valores originales del CSV (no literales fijos), para",
+													"// que cada iteracion actualice su propia mascota con datos distintos.",
 													"const idMascota = pm.environment.get('id_mascota') || '0';",
 													"const chip = ('985' + idMascota).padEnd(15, '0').slice(0, 15);",
-													"pm.environment.set('chip_generado', chip);"
+													"pm.environment.set('chip_generado', chip);",
+													"",
+													"const nombreMascota = pm.variables.get('nombre_mascota') || 'Mascota';",
+													"pm.environment.set('nombre_mascota_actualizado', nombreMascota + ' (Actualizada)');",
+													"",
+													"const pesoOriginal = parseFloat(pm.variables.get('peso_kg')) || 0;",
+													"pm.environment.set('peso_kg_actualizado', (pesoOriginal + 0.5).toFixed(1));"
 												]
 											}
 										},
@@ -4215,7 +4223,7 @@
 										],
 										"body": {
 											"mode": "raw",
-											"raw": "{\n  \"id_mascota\": {{id_mascota}},\n  \"id_profesional\": {{id_profesional}},\n  \"id_veterinaria\": {{id_veterinaria}},\n  \"fecha_cita\": \"2026-10-16T11:00:00.000Z\",\n  \"motivo\": \"Control anual y vacunación (reprogramada)\",\n  \"estado\": \"programada\",\n  \"notas\": \"Reprogramada por solicitud del dueño\"\n}",
+											"raw": "{\n  \"id_mascota\": {{id_mascota}},\n  \"id_profesional\": {{id_profesional}},\n  \"id_veterinaria\": {{id_veterinaria}},\n  \"fecha_cita\": \"2026-10-16T11:00:00.000Z\",\n  \"motivo\": \"{{motivo_cita}} (reprogramada)\",\n  \"estado\": \"programada\",\n  \"notas\": \"Reprogramada por solicitud del dueño\"\n}",
 											"options": {
 												"raw": {
 													"language": "json"
@@ -4477,6 +4485,16 @@
 										}
 									],
 									"event": [
+										{
+											"listen": "prerequest",
+											"script": {
+												"type": "text/javascript",
+												"exec": [
+													"// Se salta para conservar el dato activo y poder verificarlo despues con GET.",
+													"pm.execution.skipRequest();"
+												]
+											}
+										},
 										{
 											"listen": "test",
 											"script": {
@@ -6057,7 +6075,7 @@
 										],
 										"body": {
 											"mode": "raw",
-											"raw": "{\n  \"id_mascota\": {{id_mascota}},\n  \"id_recordatorio\": null,\n  \"nombre_medicamento\": \"Amoxicilina 250mg\",\n  \"dosis\": \"250mg\",\n  \"unidad_medida\": \"mg\",\n  \"frecuencia_administracion\": \"cada 8 horas\",\n  \"fecha_inicio\": \"2026-09-23\",\n  \"fecha_fin\": \"2026-10-10\",\n  \"observaciones\": \"Dosis ajustada por el veterinario\"\n}",
+											"raw": "{\n  \"id_mascota\": {{id_mascota}},\n  \"id_recordatorio\": null,\n  \"nombre_medicamento\": \"{{nombre_medicamento}}\",\n  \"dosis\": \"250mg\",\n  \"unidad_medida\": \"mg\",\n  \"frecuencia_administracion\": \"cada 8 horas\",\n  \"fecha_inicio\": \"2026-09-23\",\n  \"fecha_fin\": \"2026-10-10\",\n  \"observaciones\": \"Dosis ajustada por el veterinario\"\n}",
 											"options": {
 												"raw": {
 													"language": "json"
@@ -6319,6 +6337,16 @@
 										}
 									],
 									"event": [
+										{
+											"listen": "prerequest",
+											"script": {
+												"type": "text/javascript",
+												"exec": [
+													"// Se salta para conservar el dato activo y poder verificarlo despues con GET.",
+													"pm.execution.skipRequest();"
+												]
+											}
+										},
 										{
 											"listen": "test",
 											"script": {
@@ -6727,7 +6755,7 @@
 										],
 										"body": {
 											"mode": "raw",
-											"raw": "{\n  \"id_mascota\": {{id_mascota}},\n  \"titulo\": \"Vacuna antirrábica anual de Luna (actualizado)\",\n  \"descripcion\": \"Recordatorio actualizado para la vacuna antirrábica\",\n  \"tipo\": \"vacuna\",\n  \"fecha_programada\": \"2026-10-16T09:00:00.000Z\",\n  \"frecuencia\": \"anual\",\n  \"notificado\": false,\n  \"fecha_notificacion\": \"2025-01-01T08:00:00.000Z\"\n}",
+											"raw": "{\n  \"id_mascota\": {{id_mascota}},\n  \"titulo\": \"{{titulo_recordatorio}} (actualizado)\",\n  \"descripcion\": \"Recordatorio actualizado para {{nombre_mascota}}\",\n  \"tipo\": \"vacuna\",\n  \"fecha_programada\": \"2026-10-16T09:00:00.000Z\",\n  \"frecuencia\": \"anual\",\n  \"notificado\": false,\n  \"fecha_notificacion\": \"2025-01-01T08:00:00.000Z\"\n}",
 											"options": {
 												"raw": {
 													"language": "json"
@@ -6989,6 +7017,16 @@
 										}
 									],
 									"event": [
+										{
+											"listen": "prerequest",
+											"script": {
+												"type": "text/javascript",
+												"exec": [
+													"// Se salta para conservar el dato activo y poder verificarlo despues con GET.",
+													"pm.execution.skipRequest();"
+												]
+											}
+										},
 										{
 											"listen": "test",
 											"script": {
@@ -7397,7 +7435,7 @@
 										],
 										"body": {
 											"mode": "raw",
-											"raw": "{\n  \"id_mascota\": {{id_mascota}},\n  \"id_recordatorio\": null,\n  \"nombre_vacuna\": \"Vacuna antirrábica\",\n  \"fecha_aplicacion\": \"2026-09-23\",\n  \"fecha_proxima_dosis\": \"2027-09-23\",\n  \"numero_dosis\": 1,\n  \"lote\": \"RAB-2026-0045\",\n  \"veterinario_nombre\": \"Dr. Carlos Mendoza Ríos\"\n}",
+											"raw": "{\n  \"id_mascota\": {{id_mascota}},\n  \"id_recordatorio\": null,\n  \"nombre_vacuna\": \"{{nombre_vacuna}}\",\n  \"fecha_aplicacion\": \"2026-09-23\",\n  \"fecha_proxima_dosis\": \"2027-09-23\",\n  \"numero_dosis\": 1,\n  \"lote\": \"RAB-2026-0045\",\n  \"veterinario_nombre\": \"Dr. Carlos Mendoza Ríos\"\n}",
 											"options": {
 												"raw": {
 													"language": "json"
@@ -7650,6 +7688,16 @@
 										}
 									],
 									"event": [
+										{
+											"listen": "prerequest",
+											"script": {
+												"type": "text/javascript",
+												"exec": [
+													"// Se salta para conservar el dato activo y poder verificarlo despues con GET.",
+													"pm.execution.skipRequest();"
+												]
+											}
+										},
 										{
 											"listen": "test",
 											"script": {
@@ -8278,7 +8326,7 @@
 										],
 										"body": {
 											"mode": "raw",
-											"raw": "{\n  \"estado_pedido\": \"procesando\",\n  \"metodo_pago\": \"tarjeta_credito\",\n  \"direccion_entrega\": \"Av. Los Pinos 342, Miraflores, Lima\",\n  \"notas\": \"Llamar antes de entregar\",\n  \"fecha_entrega\": \"2026-10-20T14:00:00.000Z\"\n}",
+											"raw": "{\n  \"estado_pedido\": \"procesando\",\n  \"metodo_pago\": \"tarjeta_credito\",\n  \"direccion_entrega\": \"{{direccion_entrega}}\",\n  \"notas\": \"Llamar antes de entregar\",\n  \"fecha_entrega\": \"2026-10-20T14:00:00.000Z\"\n}",
 											"options": {
 												"raw": {
 													"language": "json"
@@ -9034,6 +9082,16 @@
 										}
 									],
 									"event": [
+										{
+											"listen": "prerequest",
+											"script": {
+												"type": "text/javascript",
+												"exec": [
+													"// Se salta para conservar el dato activo y poder verificarlo despues con GET.",
+													"pm.execution.skipRequest();"
+												]
+											}
+										},
 										{
 											"listen": "test",
 											"script": {
