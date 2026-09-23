@@ -121,7 +121,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"nombre_comercial\": \"Clínica Veterinaria PeludOS\",\n  \"direccion\": \"Calle Las Flores 890, San Isidro, Lima\",\n  \"telefono\": \"+51012345678\",\n  \"correo_electronico\": \"contacto@veterinariapeludos.com\",\n  \"horario_atencion\": \"Lunes a Sábado 8:00 - 20:00\",\n  \"latitud\": \"-12.0931\",\n  \"longitud\": \"-77.0465\",\n  \"calificacion_promedio\": 4.8\n}",
+							"raw": "{\n  \"nombre_comercial\": \"{{nombre_comercial}}\",\n  \"direccion\": \"{{direccion}}\",\n  \"telefono\": \"{{telefono}}\",\n  \"correo_electronico\": \"{{correo_electronico}}\",\n  \"horario_atencion\": \"{{horario_atencion}}\",\n  \"latitud\": \"{{latitud}}\",\n  \"longitud\": \"{{longitud}}\",\n  \"calificacion_promedio\": {{calificacion_promedio}}\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -257,6 +257,7 @@
 						{
 							"listen": "test",
 							"script": {
+								"type": "text/javascript",
 								"exec": [
 									"pm.test(\"Veterinaria creada\", () => {",
 									"  pm.response.to.have.status(201);",
@@ -264,11 +265,11 @@
 									"if (pm.response.code === 201) {",
 									"  const json = pm.response.json();",
 									"  pm.environment.set(\"id_veterinaria\", json.id_veterinaria);",
+									"  const ids = JSON.parse(pm.environment.get(\"ids_veterinaria\") || \"[]\");",
+									"  ids.push(json.id_veterinaria);",
+									"  pm.environment.set(\"ids_veterinaria\", JSON.stringify(ids));",
 									"}"
-								],
-								"type": "text/javascript",
-								"packages": {},
-								"requests": {}
+								]
 							}
 						}
 					]
@@ -289,7 +290,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"nombre_comercial\": \"Clínica Veterinaria PeludOS Premium\",\n  \"direccion\": \"Calle Las Flores 890, San Isidro, Lima\",\n  \"telefono\": \"+51012345679\",\n  \"correo_electronico\": \"info@veterinariapeludos.com\",\n  \"horario_atencion\": \"Lunes a Domingo 8:00 - 22:00\",\n  \"latitud\": \"-12.0931\",\n  \"longitud\": \"-77.0465\",\n  \"calificacion_promedio\": 4.9\n}",
+							"raw": "{\n  \"nombre_comercial\": \"{{nombre_comercial}} (actualizado)\",\n  \"direccion\": \"{{direccion}}\",\n  \"telefono\": \"{{telefono}}\",\n  \"correo_electronico\": \"{{correo_electronico}}\",\n  \"horario_atencion\": \"{{horario_atencion}}\",\n  \"latitud\": \"{{latitud}}\",\n  \"longitud\": \"{{longitud}}\",\n  \"calificacion_promedio\": {{calificacion_promedio}}\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -434,6 +435,19 @@
 							],
 							"cookie": [],
 							"body": "{\n  \"detail\": [\n    {\n      \"loc\": [\n        1288,\n        6943\n      ],\n      \"msg\": \"string\",\n      \"type\": \"string\"\n    },\n    {\n      \"loc\": [\n        2656,\n        \"string\"\n      ],\n      \"msg\": \"string\",\n      \"type\": \"string\"\n    }\n  ]\n}"
+						}
+					],
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Veterinaria actualizada\", () => {",
+									"  pm.response.to.have.status(200);",
+									"});"
+								]
+							}
 						}
 					]
 				},
@@ -590,7 +604,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"id_veterinaria\": {{id_veterinaria}},\n  \"nombre_completo\": \"Dr. Carlos Mendoza Ríos\",\n  \"especialidad\": \"Medicina interna y cirugía\",\n  \"numero_registro_profesional\": \"CMP-45678\",\n  \"telefono\": \"+51956789012\",\n  \"correo_electronico\": \"dr.mendoza@veterinariapeludos.com\"\n}",
+							"raw": "{\n  \"id_veterinaria\": {{id_veterinaria}},\n  \"nombre_completo\": \"{{nombre_profesional}}\",\n  \"especialidad\": \"{{especialidad}}\",\n  \"numero_registro_profesional\": \"{{numero_registro}}\",\n  \"telefono\": \"{{telefono_profesional}}\",\n  \"correo_electronico\": \"{{correo_profesional}}\"\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -726,6 +740,7 @@
 						{
 							"listen": "test",
 							"script": {
+								"type": "text/javascript",
 								"exec": [
 									"pm.test(\"Profesional creado\", () => {",
 									"  pm.response.to.have.status(201);",
@@ -733,11 +748,11 @@
 									"if (pm.response.code === 201) {",
 									"  const json = pm.response.json();",
 									"  pm.environment.set(\"id_profesional\", json.id_profesional);",
+									"  const ids = JSON.parse(pm.environment.get(\"ids_profesional\") || \"[]\");",
+									"  ids.push(json.id_profesional);",
+									"  pm.environment.set(\"ids_profesional\", JSON.stringify(ids));",
 									"}"
-								],
-								"type": "text/javascript",
-								"packages": {},
-								"requests": {}
+								]
 							}
 						}
 					]
@@ -758,7 +773,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"id_veterinaria\": {{id_veterinaria}},\n  \"nombre_completo\": \"Dr. Carlos Mendoza Ríos\",\n  \"especialidad\": \"Medicina interna, cirugía y dermatología\",\n  \"numero_registro_profesional\": \"CMP-45678\",\n  \"telefono\": \"+51956789013\",\n  \"correo_electronico\": \"dr.mendoza@veterinariapeludos.com\"\n}",
+							"raw": "{\n  \"id_veterinaria\": {{id_veterinaria}},\n  \"nombre_completo\": \"{{nombre_profesional}}\",\n  \"especialidad\": \"{{especialidad}} (actualizado)\",\n  \"numero_registro_profesional\": \"{{numero_registro}}\",\n  \"telefono\": \"{{telefono_profesional}}\",\n  \"correo_electronico\": \"{{correo_profesional}}\"\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -903,6 +918,19 @@
 							],
 							"cookie": [],
 							"body": "{\n  \"detail\": [\n    {\n      \"loc\": [\n        1288,\n        6943\n      ],\n      \"msg\": \"string\",\n      \"type\": \"string\"\n    },\n    {\n      \"loc\": [\n        2656,\n        \"string\"\n      ],\n      \"msg\": \"string\",\n      \"type\": \"string\"\n    }\n  ]\n}"
+						}
+					],
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Profesional actualizado\", () => {",
+									"  pm.response.to.have.status(200);",
+									"});"
+								]
+							}
 						}
 					]
 				},
@@ -1059,7 +1087,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"id_veterinaria\": {{id_veterinaria}},\n  \"nombre_producto\": \"Alimento Premium para Perros Adultos\",\n  \"precio_compra\": 45.00,\n  \"precio_venta\": 75.00,\n  \"descripcion\": \"Alimento balanceado para perros adultos de razas medianas y grandes, rico en proteínas\",\n  \"categoria\": \"Alimentos\",\n  \"stock\": 50,\n  \"unidad_medida\": \"bolsa 15kg\",\n  \"imagen_url\": \"https://example.com/productos/alimento-premium.jpg\"\n}",
+							"raw": "{\n  \"id_veterinaria\": {{id_veterinaria}},\n  \"nombre_producto\": \"{{nombre_producto}}\",\n  \"precio_compra\": {{precio_compra}},\n  \"precio_venta\": {{precio_venta}},\n  \"descripcion\": \"{{descripcion_producto}}\",\n  \"categoria\": \"{{categoria_producto}}\",\n  \"stock\": {{stock}},\n  \"unidad_medida\": \"{{unidad_medida}}\",\n  \"imagen_url\": \"https://example.com/productos/imagen.jpg\"\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -1194,6 +1222,7 @@
 						{
 							"listen": "test",
 							"script": {
+								"type": "text/javascript",
 								"exec": [
 									"pm.test(\"Producto creado\", () => {",
 									"  pm.response.to.have.status(201);",
@@ -1201,11 +1230,11 @@
 									"if (pm.response.code === 201) {",
 									"  const json = pm.response.json();",
 									"  pm.environment.set(\"id_producto\", json.id_producto);",
+									"  const ids = JSON.parse(pm.environment.get(\"ids_producto\") || \"[]\");",
+									"  ids.push(json.id_producto);",
+									"  pm.environment.set(\"ids_producto\", JSON.stringify(ids));",
 									"}"
-								],
-								"type": "text/javascript",
-								"packages": {},
-								"requests": {}
+								]
 							}
 						}
 					]
@@ -1226,7 +1255,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"id_veterinaria\": {{id_veterinaria}},\n  \"nombre_producto\": \"Alimento Premium para Perros Adultos\",\n  \"descripcion\": \"Alimento balanceado para perros adultos, fórmula mejorada con omega-3\",\n  \"categoria\": \"Alimentos\",\n  \"precio_compra\": 47.00,\n  \"precio_venta\": 79.00,\n  \"stock\": 45,\n  \"unidad_medida\": \"bolsa 15kg\",\n  \"imagen_url\": \"https://example.com/productos/alimento-premium-v2.jpg\"\n}",
+							"raw": "{\n  \"id_veterinaria\": {{id_veterinaria}},\n  \"nombre_producto\": \"{{nombre_producto}}\",\n  \"descripcion\": \"{{descripcion_producto}} (actualizado)\",\n  \"categoria\": \"{{categoria_producto}}\",\n  \"precio_compra\": {{precio_compra}},\n  \"precio_venta\": {{precio_venta}},\n  \"stock\": {{stock}},\n  \"unidad_medida\": \"{{unidad_medida}}\",\n  \"imagen_url\": \"https://example.com/productos/imagen-v2.jpg\"\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -1370,6 +1399,19 @@
 							],
 							"cookie": [],
 							"body": "{\n  \"detail\": [\n    {\n      \"loc\": [\n        1288,\n        6943\n      ],\n      \"msg\": \"string\",\n      \"type\": \"string\"\n    },\n    {\n      \"loc\": [\n        2656,\n        \"string\"\n      ],\n      \"msg\": \"string\",\n      \"type\": \"string\"\n    }\n  ]\n}"
+						}
+					],
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Producto actualizado\", () => {",
+									"  pm.response.to.have.status(200);",
+									"});"
+								]
+							}
 						}
 					]
 				},
@@ -1576,6 +1618,31 @@
 								{
 									"name": "Register",
 									"event": [
+										{
+											"listen": "prerequest",
+											"script": {
+												"type": "text/javascript",
+												"exec": [
+													"// Selecciona la veterinaria/profesional/producto de este cliente por indice de iteracion.",
+													"// Cada iteracion de '00 - Setup Admin' (misma cantidad de filas que casos_e2e.csv) crea un",
+													"// cluster distinto y los guarda en arrays serializados; aqui se elige el que le toca a este",
+													"// cliente para que el resto de requests de 'Flujo Cliente' usen las variables escalares tal cual.",
+													"const idx = pm.info.iteration;",
+													"",
+													"function seleccionarPorIndice(nombreArray, nombreEscalar) {",
+													"  const ids = JSON.parse(pm.environment.get(nombreArray) || \"[]\");",
+													"  if (ids.length === 0) {",
+													"    return;",
+													"  }",
+													"  pm.environment.set(nombreEscalar, ids[idx % ids.length]);",
+													"}",
+													"",
+													"seleccionarPorIndice(\"ids_veterinaria\", \"id_veterinaria\");",
+													"seleccionarPorIndice(\"ids_profesional\", \"id_profesional\");",
+													"seleccionarPorIndice(\"ids_producto\", \"id_producto\");"
+												]
+											}
+										},
 										{
 											"listen": "test",
 											"script": {

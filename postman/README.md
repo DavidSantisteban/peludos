@@ -5,15 +5,18 @@ distintos por iteración (data-driven, un CSV = varios usuarios de punta a
 punta: mascota, cita, carrito, pedido, reseña, mensaje).
 
 Verificado de punta a punta con base de datos limpia:
-`00 - Setup Admin` **8/8 requests, 0 fallos** · `01 - Flujo Cliente`
+`00 - Setup Admin` **32/32 requests, 0 fallos** (4 iteraciones, una
+veterinaria/profesional/producto por cliente) · `01 - Flujo Cliente`
 **204/204 requests, 252/252 aserciones, 0 fallos, exit code 0** (4
 iteraciones del CSV, sin desactivar ningún dato — ver punto 8). Cada request
 de cada entidad tiene su propia aserción real de status code exacto (no un
 chequeo genérico de carpeta que solo descarta 5xx). Además se verificó con
-`GET` real contra la API (no solo el reporte de Newman) que las 4 mascotas,
-citas, carritos, medicamentos, recordatorios, vacunas, pedidos y mensajes de
-cada cliente quedan **activos y con datos propios de su fila del CSV**, sin
-colisionar entre iteraciones.
+`GET`/`psql` real contra la API y la base (no solo el reporte de Newman) que
+las 4 mascotas, citas, carritos, medicamentos, recordatorios, vacunas,
+pedidos y mensajes de cada cliente quedan **activos y con datos propios de
+su fila del CSV**, sin colisionar entre iteraciones, y que **cada cliente
+queda ligado a una veterinaria/profesional/producto distinto** (cliente 1 →
+cluster 1, cliente 2 → cluster 2, y así 1:1, sin cruces entre clientes).
 
 ## Por qué dos pasadas y no una sola
 
@@ -25,14 +28,24 @@ forma de que un usuario del CSV cree una veterinaria.
 
 Por eso la Collection tiene **2 carpetas top-level**:
 
-- **`00 - Setup Admin`**: se corre **una sola vez**, sin CSV. Loguea con un
-  admin fijo y crea 1 veterinaria, 1 profesional y 1 producto compartidos.
-  Guarda sus IDs (`id_veterinaria`, `id_profesional`, `id_producto`,
-  `id_usuario_admin`) en el Environment.
-- **`01 - Flujo Cliente`**: se corre con el CSV (una iteración por fila).
-  Cada iteración registra un cliente nuevo, crea su mascota, agenda cita con
-  el profesional/veterinaria de Setup Admin, compra un producto, hace un
-  pedido, deja una reseña y envía un mensaje.
+- **`00 - Setup Admin`**: se corre con su propio CSV
+  (`postman/data/setup_admin.csv`, ver punto 7b), **una iteración por
+  cluster**. Loguea con un admin fijo y en cada iteración crea 1 veterinaria
+  + 1 profesional de esa veterinaria + 1 producto de esa veterinaria (un
+  cluster completo, aislado del resto). Guarda los IDs de **todos** los
+  clusters en arrays serializados del Environment (`ids_veterinaria`,
+  `ids_profesional`, `ids_producto`), además de las variables escalares de
+  "el último creado" (`id_veterinaria`, `id_profesional`, `id_producto`) que
+  usan `Update`/`Deactivate` de esa misma carpeta.
+- **`01 - Flujo Cliente`**: se corre con el CSV de clientes (una iteración
+  por fila). Al arrancar cada iteración, un `pre-request` en `Register` lee
+  `pm.info.iteration` y selecciona del array el cluster que le toca a **esa
+  fila** (módulo la cantidad de clusters, para no romper si algún día el
+  número de filas no coincide), sobrescribiendo las variables escalares
+  `id_veterinaria`/`id_profesional`/`id_producto` que el resto de requests
+  de la iteración ya consumían sin cambios. Así cada cliente agenda cita,
+  compra y reseña una veterinaria **distinta**, en vez de compartir siempre
+  la misma — ver punto 7c para el detalle técnico.
 
 ## 1. Base de datos limpia (recomendado antes de cada corrida completa)
 
@@ -79,6 +92,7 @@ Corre los comandos tal cual aparecen en los pasos 4 y 5, sin el prefijo
 newman run postman/PeludOS.postman_collection.json \
   -e postman/PeludOS.postman_environment.json \
   --folder "00 - Setup Admin" \
+  -d postman/data/setup_admin.csv \
   --export-environment postman/env_runtime.json
 ```
 
@@ -104,25 +118,34 @@ de Docker pueda alcanzar `localhost:8000` (donde corre `api` vía
 apunta directo al puerto publicado por Docker Compose, sin nada que
 configurar.
 
-## 4. Paso 1 — Setup Admin (una sola corrida, sin `-d`)
+## 4. Paso 1 — Setup Admin (con `-d`, una iteración por cluster)
 
-**Importante:** usa `--export-environment` para guardar los IDs que genera
-(`id_veterinaria`, etc.) en un archivo. Sin esto, el Paso 2 —que corre en un
-proceso Docker separado— no vería esos valores y fallaría con variables
-vacías.
+**Importante:** usa `-d postman/data/setup_admin.csv` (una fila = un cluster
+veterinaria+profesional+producto) y `--export-environment` para guardar los
+arrays de IDs que genera (`ids_veterinaria`, `ids_profesional`,
+`ids_producto`) en un archivo. Sin `-d`, solo se crearía 1 cluster. Sin
+`--export-environment`, el Paso 2 —que corre en un proceso Docker
+separado— no vería esos valores y fallaría con variables vacías.
 
 ```bash
 docker run --rm --network host -v "$PWD":/work -w /work node:22-alpine \
   npx --yes newman run postman/PeludOS.postman_collection.json \
   -e postman/PeludOS.postman_environment.json \
   --folder "00 - Setup Admin" \
+  -d postman/data/setup_admin.csv \
   --export-environment postman/env_runtime.json
 ```
 
-Debe terminar en `8 requests, 0 failed` (las 3 `Deactivate` de veterinaria/
-profesional/producto se saltan por diseño — ver punto 8 — así que no cuentan
-como request ejecutada). `Update Veterinaria/Profesional/Producto Detail`
-deben salir `200 OK`, ya contra el ID real recién creado.
+Debe terminar en `32 requests, 0 failed` (4 iteraciones × 8 requests; las 3
+`Deactivate` por iteración se saltan por diseño — ver punto 8 — así que no
+cuentan como request ejecutada). `Update Veterinaria/Profesional/Producto
+Detail` deben salir `200 OK`, ya contra el ID real recién creado en esa
+misma iteración. Si `setup_admin.csv` tiene menos o más filas que
+`casos_e2e.csv`, la Collection no falla — el pre-request de `Register` en
+`Flujo Cliente` asigna clusters por módulo (`indice % cantidad_clusters`),
+repitiendo clusters si hay menos clientes que clusters o menos clusters que
+clientes — pero lo correcto para "1 cluster por cliente" es mantener ambos
+CSV con la misma cantidad de filas.
 
 ## 5. Paso 2 — Flujo Cliente (una iteración por fila del CSV)
 
@@ -149,8 +172,9 @@ versionan (agrégalos a `.gitignore` si aún no están).
 
 1. Importa `PeludOS.postman_collection.json` y `PeludOS.postman_environment.json`.
 2. Selecciona el Environment importado (arriba a la derecha).
-3. Corre primero la carpeta `00 - Setup Admin` sola (Runner → selecciona solo
-   esa carpeta, sin Data file).
+3. Corre primero la carpeta `00 - Setup Admin` con **Data file** =
+   `postman/data/setup_admin.csv` (Iterations se ajusta solo a 4 — una por
+   cluster).
 4. Corre luego `01 - Flujo Cliente` con **Data file** =
    `postman/data/casos_e2e.csv` (Iterations se ajusta solo a 4).
 
@@ -158,22 +182,74 @@ A diferencia de Newman, la UI comparte el Environment en memoria entre
 corridas dentro de la misma sesión — no hace falta exportar/reimportar nada
 si usas siempre el mismo Environment seleccionado.
 
-## 7. Datos: `data/casos_e2e.csv`
+## 7. Datos: `data/casos_e2e.csv` y `data/setup_admin.csv`
+
+### 7a. `data/casos_e2e.csv` (Flujo Cliente)
 
 Una fila = un cliente nuevo con su mascota, cita, compra, pedido, reseña y
-mensaje. Columnas activas: `nombre_completo`, `correo_electronico`,
+mensaje. Columnas: `nombre_completo`, `correo_electronico`,
 `telefono`, `direccion`, `contrasena`, `nombre_mascota`, `especie`, `raza`,
 `sexo`, `fecha_nacimiento`, `peso_kg`, `color_mascota`, `fecha_cita`,
 `motivo_cita`, `cantidad_carrito`, `direccion_entrega`, `calificacion_resena`,
-`comentario_resena`, `titulo_recordatorio`, `tipo_recordatorio`,
-`fecha_programada`, `nombre_vacuna`, `fecha_aplicacion`,
+`comentario_resena`, `contenido_mensaje`, `titulo_recordatorio`,
+`tipo_recordatorio`, `fecha_programada`, `nombre_vacuna`, `fecha_aplicacion`,
 `nombre_medicamento`, `fecha_inicio_medicamento`.
 
-Las columnas `nombre_comercial`, `direccion_vet`, `telefono_vet`,
-`nombre_profesional`, `especialidad`, `numero_registro`, `precio_compra`,
-`precio_venta`, `stock` quedaron huérfanas (la veterinaria/profesional/
-producto ahora se crean una sola vez en Setup Admin, no por fila). Postman
-las ignora; no rompen nada si las dejas o las borras del CSV.
+Las columnas huérfanas de veterinaria/profesional/producto que traía este
+CSV (`nombre_comercial`, `direccion_vet`, `telefono_vet`,
+`nombre_profesional`, `especialidad`, `numero_registro`, `nombre_producto`,
+`precio_compra`, `precio_venta`, `stock`) se **eliminaron**: nunca se usaron
+en ninguna request (Setup Admin usaba literales fijos) y ahora esos mismos
+datos viven de verdad en `setup_admin.csv` (punto 7b) — dejarlas aquí solo
+iba a confundir sobre cuál CSV alimenta a cuál carpeta.
+
+### 7b. `data/setup_admin.csv` (Setup Admin)
+
+Una fila = un cluster veterinaria + profesional + producto completo,
+aislado del resto. Columnas: `nombre_comercial`, `direccion`, `telefono`,
+`correo_electronico`, `horario_atencion`, `latitud`, `longitud`,
+`calificacion_promedio` (veterinaria), `nombre_profesional`, `especialidad`,
+`numero_registro`, `telefono_profesional`, `correo_profesional`
+(profesional), `nombre_producto`, `descripcion_producto`,
+`categoria_producto`, `precio_compra`, `precio_venta`, `stock`,
+`unidad_medida` (producto).
+
+**Debe tener la misma cantidad de filas que `casos_e2e.csv`** para que el
+mapeo 1:1 cliente↔cluster sea exacto (fila 1 de clientes usa el cluster de
+la fila 1 de `setup_admin.csv`, y así sucesivamente). Si agregas un cliente
+nuevo a `casos_e2e.csv`, agrega también su cluster en `setup_admin.csv` (ver
+punto 7c si prefieres que varios clientes compartan cluster a propósito).
+
+Reglas si agregas filas a cualquiera de los dos CSV:
+- `correo_electronico` / `correo_profesional`: no hay `UNIQUE` a nivel de
+  base para estos dos (a diferencia del `correo_electronico` de
+  `usuarios`), pero igual usa valores realistas y distintos por fila.
+- `precio_compra`, `precio_venta`: punto decimal, nunca coma;
+  `precio_venta` > `precio_compra` (sin validación de negocio que lo exija,
+  pero para que los datos de prueba tengan sentido).
+- `stock`: entero, sin decimales.
+
+### 7c. Cómo se asigna cada cluster a cada cliente
+
+`Create Veterinaria/Profesional/Producto For Current User` (en
+`00 - Setup Admin`) guardan el ID recién creado en dos lugares: la variable
+escalar de siempre (`id_veterinaria`, etc. — la usan `Update`/`Deactivate`
+de esa misma carpeta, sin cambios) y además lo agregan a un array
+serializado en JSON (`ids_veterinaria`, `ids_profesional`, `ids_producto`).
+Al terminar las 4 iteraciones de Setup Admin, esos 3 arrays quedan con 4
+IDs cada uno (`[1,2,3,4]`).
+
+El pre-request de `Register` (primera request de cada iteración de
+`01 - Flujo Cliente`) lee `pm.info.iteration` (0, 1, 2, 3 en las 4
+iteraciones) y hace `ids[iteracion % ids.length]` sobre cada uno de los 3
+arrays, sobrescribiendo las variables escalares `id_veterinaria`/
+`id_profesional`/`id_producto` **antes** de que el resto de requests de esa
+iteración las consuman. Ninguna otra request de `Flujo Cliente` cambia —
+todas seguían usando (y siguen usando) las mismas variables escalares, solo
+que ahora apuntan a un cluster distinto por cliente en vez de siempre al
+mismo. Verificado con `psql` real: cliente 1 → veterinaria/profesional/
+producto 1, cliente 2 → veterinaria/profesional/producto 2, y así 1:1, sin
+que ningún cliente termine compartiendo cluster con otro.
 
 Reglas si agregas filas:
 - `correo_electronico`: único (usa un sufijo `.qaN@test.com` nuevo en cada
@@ -213,11 +289,29 @@ Reglas si agregas filas:
   default fijo de Postman.
 - **`Deactivate Veterinaria/Profesional/Producto Detail` están saltadas por
   diseño** (mismo guard `skipRequest()` que `Deactivate Current User`):
-  `Flujo Cliente` necesita esa veterinaria/profesional/producto **activos**
-  durante toda la corrida (mascotas, citas, productos, pedidos dependen de
-  ellos). Si de verdad ya no los necesitas para nada más, quita el guard de
-  esa request puntual y corre solo esa carpeta a mano — no antes de
-  `Flujo Cliente`.
+  `Flujo Cliente` necesita **todas** las veterinarias/profesionales/
+  productos de `Setup Admin` **activos** durante toda la corrida (cada
+  cliente usa un cluster distinto — punto 7c — así que desactivar uno solo
+  rompería a ese cliente puntual, no solo al último). Si de verdad ya no
+  necesitas un cluster para nada más, quita el guard de esa request puntual
+  y corre solo esa carpeta a mano — no antes de `Flujo Cliente`.
+- **`Setup Admin` crea un cluster (veterinaria + profesional + producto)
+  por fila de `setup_admin.csv`, no uno solo compartido**: antes corría sin
+  `-d`, con bodies 100% literales, y las 6 columnas de veterinaria/
+  profesional/producto que traía `casos_e2e.csv` (`nombre_comercial`,
+  `direccion_vet`, etc.) nunca se conectaron a ninguna request — quedaban
+  huérfanas. Ahora `Create Veterinaria/Profesional/Producto For Current
+  User` usan variables de `setup_admin.csv` (CSV nuevo y dedicado, ver
+  punto 7b) y sus test-scripts guardan el ID en un array serializado
+  (`ids_veterinaria`, `ids_profesional`, `ids_producto`) además del escalar
+  de siempre. `Flujo Cliente` selecciona el cluster que le toca a cada
+  cliente por índice de iteración en el pre-request de `Register` (punto
+  7c). `Update Veterinaria/Profesional/Producto Detail` no tenían ningún
+  `test` asignado (bug preexistente, sin relación con esta feature pero
+  descubierto al tocar estas 3 requests) — se les agregó
+  `pm.response.to.have.status(200)` y se cambiaron sus bodies de literales
+  fijos a datos de la fila con sufijo `"(actualizado)"`, mismo patrón que el
+  resto de `Update` de la Collection.
 - **Orden `Create -> List -> Update -> Deactivate` en las 14 carpetas de
   entidad de `Flujo Cliente`** (mascotas, veterinarias/profesionales/
   productos, citas-veterinarias, carritos, detalles, recordatorios,
@@ -335,10 +429,11 @@ Reglas si agregas filas:
   have.status(200)` explícito más una aserción de contenido: la respuesta
   debe ser un array no vacío que incluya el ID de la entidad creada en esa
   misma iteración (`{{id_mascota}}`, `{{id_cita}}`, `{{id_carrito}}`, etc.)
-  — o, para las entidades compartidas creadas una sola vez en
-  `Setup Admin` (`List Active Profesionales`, `List Active Productos`,
-  `List Active Veterinarias`), el ID compartido (`{{id_profesional}}` /
-  `{{id_producto}}` / `{{id_veterinaria}}`).
+  — o, para las entidades creadas en `Setup Admin` (`List Active
+  Profesionales`, `List Active Productos`, `List Active Veterinarias`), el
+  ID del cluster que le tocó a esta iteración tras la selección del punto
+  7c (`{{id_profesional}}` / `{{id_producto}}` / `{{id_veterinaria}}`, ya
+  reasignados por cliente, no un valor único compartido).
 
 ## 9. Reiniciar entre corridas
 
