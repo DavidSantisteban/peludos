@@ -44,7 +44,9 @@ docker compose exec api python -m scripts.create_admin \
 `Login Admin` (dentro de `00 - Setup Admin`) usa exactamente estas
 credenciales. Si las cambias, edítalas también en esa request.
 
-## 3. Sin Newman instalado: usa el contenedor oficial de Node
+## 3. Cómo ejecutar Newman
+
+### 3a. Sin Newman instalado: usa el contenedor oficial de Node
 
 No hace falta instalar nada en el host. Cada comando de abajo levanta un
 contenedor efímero con Node 22 y ejecuta Newman dentro:
@@ -53,6 +55,46 @@ contenedor efímero con Node 22 y ejecuta Newman dentro:
 docker run --rm --network host -v "$PWD":/work -w /work node:22-alpine \
   npx --yes newman run <args...>
 ```
+
+### 3b. Con Newman instalado directo (nativo, sin Docker)
+
+Si ya tienes Newman instalado globalmente:
+
+```bash
+npm install -g newman
+```
+
+Corre los comandos tal cual aparecen en los pasos 4 y 5, sin el prefijo
+`docker run ...`. Por ejemplo, el Paso 1 (Setup Admin) queda:
+
+```bash
+newman run postman/PeludOS.postman_collection.json \
+  -e postman/PeludOS.postman_environment.json \
+  --folder "00 - Setup Admin" \
+  --export-environment postman/env_runtime.json
+```
+
+Y el Paso 2 (Flujo Cliente):
+
+```bash
+newman run postman/PeludOS.postman_collection.json \
+  -e postman/env_runtime.json \
+  -d postman/data/casos_e2e.csv \
+  --folder "01 - Flujo Cliente" \
+  --reporters cli,json \
+  --reporter-json-export postman/resultados.json
+```
+
+Es exactamente el mismo comando que con Docker, solo sin el wrapper
+`docker run --rm --network host -v "$PWD":/work -w /work node:22-alpine
+npx --yes`. Correlo desde la raíz del repo (`pet-care-backend/`) para que las
+rutas relativas a `postman/` coincidan.
+
+**Nota sobre `--network host`:** ese flag existe solo para que el contenedor
+de Docker pueda alcanzar `localhost:8000` (donde corre `api` vía
+`docker-compose.yml`). Con Newman nativo no aplica — tu `localhost:8000` ya
+apunta directo al puerto publicado por Docker Compose, sin nada que
+configurar.
 
 ## 4. Paso 1 — Setup Admin (una sola corrida, sin `-d`)
 
