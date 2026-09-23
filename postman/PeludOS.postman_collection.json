@@ -6278,7 +6278,11 @@
 											"script": {
 												"type": "text/javascript",
 												"exec": [
-													"pm.test(\"Recordatorio actualizado\", () => { pm.response.to.have.status(200); });"
+													"pm.test(\"Recordatorio actualizado\", () => { pm.response.to.have.status(200); });",
+													"pm.test(\"Tipo persistido coincide con el del cliente\", () => {",
+													"  const json = pm.response.json();",
+													"  pm.expect(json.tipo).to.eql(pm.variables.get(\"tipo_recordatorio\"));",
+													"});"
 												]
 											}
 										}
@@ -7648,7 +7652,11 @@
 											"script": {
 												"type": "text/javascript",
 												"exec": [
-													"pm.test(\"Vacuna actualizada\", () => { pm.response.to.have.status(200); });"
+													"pm.test(\"Vacuna actualizada\", () => { pm.response.to.have.status(200); });",
+													"pm.test(\"Veterinario persistido coincide con el profesional del cliente\", () => {",
+													"  const json = pm.response.json();",
+													"  pm.expect(json.veterinario_nombre).to.eql(pm.environment.get(\"nombre_profesional\"));",
+													"});"
 												]
 											}
 										}
@@ -9028,7 +9036,11 @@
 											"script": {
 												"type": "text/javascript",
 												"exec": [
-													"pm.test(\"Resena actualizada\", () => { pm.response.to.have.status(200); });"
+													"pm.test(\"Resena actualizada\", () => { pm.response.to.have.status(200); });",
+													"pm.test(\"Calificacion persistida coincide con la del cliente\", () => {",
+													"  const json = pm.response.json();",
+													"  pm.expect(json.calificacion).to.eql(Number(pm.variables.get(\"calificacion_resena\")));",
+													"});"
 												]
 											}
 										}
