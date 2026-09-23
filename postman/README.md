@@ -111,9 +111,10 @@ docker run --rm --network host -v "$PWD":/work -w /work node:22-alpine \
   --export-environment postman/env_runtime.json
 ```
 
-Debe terminar en `11 requests, 0 failed`. Los 404 en `Update/Deactivate
-Veterinaria/Profesional/Producto Detail` son normales (esas requests usan un
-ID de ejemplo del OpenAPI que aún no existe) y no cuentan como fallo.
+Debe terminar en `8 requests, 0 failed` (las 3 `Deactivate` de veterinaria/
+profesional/producto se saltan por diseño — ver punto 8 — así que no cuentan
+como request ejecutada). `Update Veterinaria/Profesional/Producto Detail`
+deben salir `200 OK`, ya contra el ID real recién creado.
 
 ## 5. Paso 2 — Flujo Cliente (una iteración por fila del CSV)
 
@@ -194,6 +195,21 @@ Reglas si agregas filas:
   Postman, la carpeta `detalles` (Add Detail To My Carrito) quedaba antes que
   `carritos` (Create My Carrito), así que cada iteración intentaba agregar un
   producto a un carrito que aún no existía. Ya está reordenado en el JSON.
+- **Orden `Create -> Update -> Deactivate` en `00 - Setup Admin`**: Postman
+  generó originalmente `Update`/`Deactivate` **antes** que su `Create`
+  correspondiente para veterinaria, profesional y producto, apuntando además
+  a un ID de ejemplo fijo (`1`, `7162`, `4420`) en vez del ID real recién
+  creado — daban `404`. Ya está reordenado (`Create` primero, `Update`
+  después) y las URLs de `Update`/`Deactivate` usan `{{id_veterinaria}}` /
+  `{{id_profesional}}` / `{{id_producto}}` literal, no el "path variable" con
+  default fijo de Postman.
+- **`Deactivate Veterinaria/Profesional/Producto Detail` están saltadas por
+  diseño** (mismo guard `skipRequest()` que `Deactivate Current User`):
+  `Flujo Cliente` necesita esa veterinaria/profesional/producto **activos**
+  durante toda la corrida (mascotas, citas, productos, pedidos dependen de
+  ellos). Si de verdad ya no los necesitas para nada más, quita el guard de
+  esa request puntual y corre solo esa carpeta a mano — no antes de
+  `Flujo Cliente`.
 
 ## 9. Reiniciar entre corridas
 

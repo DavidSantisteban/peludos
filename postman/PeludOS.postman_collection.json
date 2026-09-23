@@ -106,305 +106,6 @@
 					}
 				},
 				{
-					"name": "Update Veterinaria Detail",
-					"request": {
-						"method": "PATCH",
-						"header": [
-							{
-								"key": "Content-Type",
-								"value": "application/json"
-							},
-							{
-								"key": "Accept",
-								"value": "application/json"
-							}
-						],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n  \"nombre_comercial\": \"Clínica Veterinaria PeludOS Premium\",\n  \"direccion\": \"Calle Las Flores 890, San Isidro, Lima\",\n  \"telefono\": \"+51012345679\",\n  \"correo_electronico\": \"info@veterinariapeludos.com\",\n  \"horario_atencion\": \"Lunes a Domingo 8:00 - 22:00\",\n  \"latitud\": \"-12.0931\",\n  \"longitud\": \"-77.0465\",\n  \"calificacion_promedio\": 4.9\n}",
-							"options": {
-								"raw": {
-									"language": "json"
-								}
-							}
-						},
-						"url": {
-							"raw": "{{baseUrl}}/veterinarias/:id_veterinaria",
-							"host": [
-								"{{baseUrl}}"
-							],
-							"path": [
-								"veterinarias",
-								":id_veterinaria"
-							],
-							"variable": [
-								{
-									"key": "id_veterinaria",
-									"value": "1"
-								}
-							]
-						},
-						"description": "Actualiza la veterinaria activa. Solo administradores pueden hacerlo.",
-						"auth": {
-							"type": "bearer",
-							"bearer": [
-								{
-									"key": "token",
-									"value": "{{token_admin}}",
-									"type": "string"
-								}
-							]
-						}
-					},
-					"response": [
-						{
-							"name": "Successful Response",
-							"originalRequest": {
-								"method": "PATCH",
-								"header": [
-									{
-										"key": "Content-Type",
-										"value": "application/json"
-									},
-									{
-										"key": "Accept",
-										"value": "application/json"
-									},
-									{
-										"description": "Added as a part of security scheme: oauth2",
-										"key": "Authorization",
-										"value": "<token>"
-									}
-								],
-								"body": {
-									"mode": "raw",
-									"raw": "{\n  \"nombre_comercial\": null,\n  \"direccion\": \"string\",\n  \"telefono\": \"string\",\n  \"correo_electronico\": \"string\",\n  \"horario_atencion\": null,\n  \"latitud\": \"string\",\n  \"longitud\": 6545.71134167693,\n  \"calificacion_promedio\": 1152.13760002272\n}",
-									"options": {
-										"raw": {
-											"headerFamily": "json",
-											"language": "json"
-										}
-									}
-								},
-								"url": {
-									"raw": "{{baseUrl}}/veterinarias/:id_veterinaria",
-									"host": [
-										"{{baseUrl}}"
-									],
-									"path": [
-										"veterinarias",
-										":id_veterinaria"
-									],
-									"variable": [
-										{
-											"key": "id_veterinaria",
-											"value": "2467"
-										}
-									]
-								}
-							},
-							"status": "OK",
-							"code": 200,
-							"_postman_previewlanguage": "json",
-							"header": [
-								{
-									"key": "Content-Type",
-									"value": "application/json"
-								}
-							],
-							"cookie": [],
-							"body": "{\n  \"nombre_comercial\": \"string\",\n  \"direccion\": \"string\",\n  \"telefono\": \"string\",\n  \"id_veterinaria\": 1826,\n  \"activo\": false,\n  \"correo_electronico\": \"string\",\n  \"horario_atencion\": \"string\",\n  \"latitud\": \"string\",\n  \"longitud\": \"string\",\n  \"calificacion_promedio\": \"0.00\"\n}"
-						},
-						{
-							"name": "Validation Error",
-							"originalRequest": {
-								"method": "PATCH",
-								"header": [
-									{
-										"key": "Content-Type",
-										"value": "application/json"
-									},
-									{
-										"key": "Accept",
-										"value": "application/json"
-									},
-									{
-										"description": "Added as a part of security scheme: oauth2",
-										"key": "Authorization",
-										"value": "<token>"
-									}
-								],
-								"body": {
-									"mode": "raw",
-									"raw": "{\n  \"nombre_comercial\": null,\n  \"direccion\": \"string\",\n  \"telefono\": \"string\",\n  \"correo_electronico\": \"string\",\n  \"horario_atencion\": null,\n  \"latitud\": \"string\",\n  \"longitud\": 6545.71134167693,\n  \"calificacion_promedio\": 1152.13760002272\n}",
-									"options": {
-										"raw": {
-											"headerFamily": "json",
-											"language": "json"
-										}
-									}
-								},
-								"url": {
-									"raw": "{{baseUrl}}/veterinarias/:id_veterinaria",
-									"host": [
-										"{{baseUrl}}"
-									],
-									"path": [
-										"veterinarias",
-										":id_veterinaria"
-									],
-									"variable": [
-										{
-											"key": "id_veterinaria",
-											"value": "2467"
-										}
-									]
-								}
-							},
-							"status": "Unprocessable Entity (WebDAV) (RFC 4918)",
-							"code": 422,
-							"_postman_previewlanguage": "json",
-							"header": [
-								{
-									"key": "Content-Type",
-									"value": "application/json"
-								}
-							],
-							"cookie": [],
-							"body": "{\n  \"detail\": [\n    {\n      \"loc\": [\n        1288,\n        6943\n      ],\n      \"msg\": \"string\",\n      \"type\": \"string\"\n    },\n    {\n      \"loc\": [\n        2656,\n        \"string\"\n      ],\n      \"msg\": \"string\",\n      \"type\": \"string\"\n    }\n  ]\n}"
-						}
-					]
-				},
-				{
-					"name": "Deactivate Veterinaria Detail",
-					"request": {
-						"method": "DELETE",
-						"header": [
-							{
-								"key": "Accept",
-								"value": "application/json"
-							}
-						],
-						"url": {
-							"raw": "{{baseUrl}}/veterinarias/:id_veterinaria",
-							"host": [
-								"{{baseUrl}}"
-							],
-							"path": [
-								"veterinarias",
-								":id_veterinaria"
-							],
-							"variable": [
-								{
-									"key": "id_veterinaria",
-									"value": "1"
-								}
-							]
-						},
-						"description": "Desactiva una veterinaria sin borrarla físicamente de la base de datos.\n\nSolo administradores pueden hacerlo.",
-						"auth": {
-							"type": "bearer",
-							"bearer": [
-								{
-									"key": "token",
-									"value": "{{token_admin}}",
-									"type": "string"
-								}
-							]
-						}
-					},
-					"response": [
-						{
-							"name": "Successful Response",
-							"originalRequest": {
-								"method": "DELETE",
-								"header": [
-									{
-										"key": "Accept",
-										"value": "application/json"
-									},
-									{
-										"description": "Added as a part of security scheme: oauth2",
-										"key": "Authorization",
-										"value": "<token>"
-									}
-								],
-								"url": {
-									"raw": "{{baseUrl}}/veterinarias/:id_veterinaria",
-									"host": [
-										"{{baseUrl}}"
-									],
-									"path": [
-										"veterinarias",
-										":id_veterinaria"
-									],
-									"variable": [
-										{
-											"key": "id_veterinaria",
-											"value": "2467"
-										}
-									]
-								}
-							},
-							"status": "OK",
-							"code": 200,
-							"_postman_previewlanguage": "json",
-							"header": [
-								{
-									"key": "Content-Type",
-									"value": "application/json"
-								}
-							],
-							"cookie": [],
-							"body": "{\n  \"nombre_comercial\": \"string\",\n  \"direccion\": \"string\",\n  \"telefono\": \"string\",\n  \"id_veterinaria\": 1826,\n  \"activo\": false,\n  \"correo_electronico\": \"string\",\n  \"horario_atencion\": \"string\",\n  \"latitud\": \"string\",\n  \"longitud\": \"string\",\n  \"calificacion_promedio\": \"0.00\"\n}"
-						},
-						{
-							"name": "Validation Error",
-							"originalRequest": {
-								"method": "DELETE",
-								"header": [
-									{
-										"key": "Accept",
-										"value": "application/json"
-									},
-									{
-										"description": "Added as a part of security scheme: oauth2",
-										"key": "Authorization",
-										"value": "<token>"
-									}
-								],
-								"url": {
-									"raw": "{{baseUrl}}/veterinarias/:id_veterinaria",
-									"host": [
-										"{{baseUrl}}"
-									],
-									"path": [
-										"veterinarias",
-										":id_veterinaria"
-									],
-									"variable": [
-										{
-											"key": "id_veterinaria",
-											"value": "2467"
-										}
-									]
-								}
-							},
-							"status": "Unprocessable Entity (WebDAV) (RFC 4918)",
-							"code": 422,
-							"_postman_previewlanguage": "json",
-							"header": [
-								{
-									"key": "Content-Type",
-									"value": "application/json"
-								}
-							],
-							"cookie": [],
-							"body": "{\n  \"detail\": [\n    {\n      \"loc\": [\n        1288,\n        6943\n      ],\n      \"msg\": \"string\",\n      \"type\": \"string\"\n    },\n    {\n      \"loc\": [\n        2656,\n        \"string\"\n      ],\n      \"msg\": \"string\",\n      \"type\": \"string\"\n    }\n  ]\n}"
-						}
-					]
-				},
-				{
 					"name": "Create Veterinaria For Current User",
 					"request": {
 						"method": "POST",
@@ -573,7 +274,7 @@
 					]
 				},
 				{
-					"name": "Update Profesional Detail",
+					"name": "Update Veterinaria Detail",
 					"request": {
 						"method": "PATCH",
 						"header": [
@@ -588,7 +289,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"id_veterinaria\": 1,\n  \"nombre_completo\": \"Dr. Carlos Mendoza Ríos\",\n  \"especialidad\": \"Medicina interna, cirugía y dermatología\",\n  \"numero_registro_profesional\": \"CMP-45678\",\n  \"telefono\": \"+51956789013\",\n  \"correo_electronico\": \"dr.mendoza@veterinariapeludos.com\"\n}",
+							"raw": "{\n  \"nombre_comercial\": \"Clínica Veterinaria PeludOS Premium\",\n  \"direccion\": \"Calle Las Flores 890, San Isidro, Lima\",\n  \"telefono\": \"+51012345679\",\n  \"correo_electronico\": \"info@veterinariapeludos.com\",\n  \"horario_atencion\": \"Lunes a Domingo 8:00 - 22:00\",\n  \"latitud\": \"-12.0931\",\n  \"longitud\": \"-77.0465\",\n  \"calificacion_promedio\": 4.9\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -596,22 +297,16 @@
 							}
 						},
 						"url": {
-							"raw": "{{baseUrl}}/profesionales/:id_profesional",
+							"raw": "{{baseUrl}}/veterinarias/{{id_veterinaria}}",
 							"host": [
 								"{{baseUrl}}"
 							],
 							"path": [
-								"profesionales",
-								":id_profesional"
-							],
-							"variable": [
-								{
-									"key": "id_profesional",
-									"value": "7162"
-								}
+								"veterinarias",
+								"{{id_veterinaria}}"
 							]
 						},
-						"description": "Actualiza el profesional activo. Solo administradores pueden hacerlo.",
+						"description": "Actualiza la veterinaria activa. Solo administradores pueden hacerlo.",
 						"auth": {
 							"type": "bearer",
 							"bearer": [
@@ -645,7 +340,7 @@
 								],
 								"body": {
 									"mode": "raw",
-									"raw": "{\n  \"id_veterinaria\": null,\n  \"nombre_completo\": \"string\",\n  \"especialidad\": \"string\",\n  \"numero_registro_profesional\": \"string\",\n  \"telefono\": null,\n  \"correo_electronico\": \"string\"\n}",
+									"raw": "{\n  \"nombre_comercial\": null,\n  \"direccion\": \"string\",\n  \"telefono\": \"string\",\n  \"correo_electronico\": \"string\",\n  \"horario_atencion\": null,\n  \"latitud\": \"string\",\n  \"longitud\": 6545.71134167693,\n  \"calificacion_promedio\": 1152.13760002272\n}",
 									"options": {
 										"raw": {
 											"headerFamily": "json",
@@ -654,18 +349,18 @@
 									}
 								},
 								"url": {
-									"raw": "{{baseUrl}}/profesionales/:id_profesional",
+									"raw": "{{baseUrl}}/veterinarias/:id_veterinaria",
 									"host": [
 										"{{baseUrl}}"
 									],
 									"path": [
-										"profesionales",
-										":id_profesional"
+										"veterinarias",
+										":id_veterinaria"
 									],
 									"variable": [
 										{
-											"key": "id_profesional",
-											"value": "7162"
+											"key": "id_veterinaria",
+											"value": "2467"
 										}
 									]
 								}
@@ -680,7 +375,7 @@
 								}
 							],
 							"cookie": [],
-							"body": "{\n  \"id_veterinaria\": 4548,\n  \"nombre_completo\": \"string\",\n  \"especialidad\": \"string\",\n  \"numero_registro_profesional\": \"string\",\n  \"id_profesional\": 8627,\n  \"activo\": true,\n  \"telefono\": \"string\",\n  \"correo_electronico\": \"string\"\n}"
+							"body": "{\n  \"nombre_comercial\": \"string\",\n  \"direccion\": \"string\",\n  \"telefono\": \"string\",\n  \"id_veterinaria\": 1826,\n  \"activo\": false,\n  \"correo_electronico\": \"string\",\n  \"horario_atencion\": \"string\",\n  \"latitud\": \"string\",\n  \"longitud\": \"string\",\n  \"calificacion_promedio\": \"0.00\"\n}"
 						},
 						{
 							"name": "Validation Error",
@@ -703,7 +398,7 @@
 								],
 								"body": {
 									"mode": "raw",
-									"raw": "{\n  \"id_veterinaria\": null,\n  \"nombre_completo\": \"string\",\n  \"especialidad\": \"string\",\n  \"numero_registro_profesional\": \"string\",\n  \"telefono\": null,\n  \"correo_electronico\": \"string\"\n}",
+									"raw": "{\n  \"nombre_comercial\": null,\n  \"direccion\": \"string\",\n  \"telefono\": \"string\",\n  \"correo_electronico\": \"string\",\n  \"horario_atencion\": null,\n  \"latitud\": \"string\",\n  \"longitud\": 6545.71134167693,\n  \"calificacion_promedio\": 1152.13760002272\n}",
 									"options": {
 										"raw": {
 											"headerFamily": "json",
@@ -712,18 +407,18 @@
 									}
 								},
 								"url": {
-									"raw": "{{baseUrl}}/profesionales/:id_profesional",
+									"raw": "{{baseUrl}}/veterinarias/:id_veterinaria",
 									"host": [
 										"{{baseUrl}}"
 									],
 									"path": [
-										"profesionales",
-										":id_profesional"
+										"veterinarias",
+										":id_veterinaria"
 									],
 									"variable": [
 										{
-											"key": "id_profesional",
-											"value": "7162"
+											"key": "id_veterinaria",
+											"value": "2467"
 										}
 									]
 								}
@@ -743,7 +438,7 @@
 					]
 				},
 				{
-					"name": "Deactivate Profesional Detail",
+					"name": "Deactivate Veterinaria Detail",
 					"request": {
 						"method": "DELETE",
 						"header": [
@@ -753,22 +448,16 @@
 							}
 						],
 						"url": {
-							"raw": "{{baseUrl}}/profesionales/:id_profesional",
+							"raw": "{{baseUrl}}/veterinarias/{{id_veterinaria}}",
 							"host": [
 								"{{baseUrl}}"
 							],
 							"path": [
-								"profesionales",
-								":id_profesional"
-							],
-							"variable": [
-								{
-									"key": "id_profesional",
-									"value": "7162"
-								}
+								"veterinarias",
+								"{{id_veterinaria}}"
 							]
 						},
-						"description": "Desactiva un profesional sin borrarlo físicamente de la base de datos.\n\nSolo administradores pueden hacerlo.",
+						"description": "Desactiva una veterinaria sin borrarla físicamente de la base de datos.\n\nSolo administradores pueden hacerlo.",
 						"auth": {
 							"type": "bearer",
 							"bearer": [
@@ -797,18 +486,18 @@
 									}
 								],
 								"url": {
-									"raw": "{{baseUrl}}/profesionales/:id_profesional",
+									"raw": "{{baseUrl}}/veterinarias/:id_veterinaria",
 									"host": [
 										"{{baseUrl}}"
 									],
 									"path": [
-										"profesionales",
-										":id_profesional"
+										"veterinarias",
+										":id_veterinaria"
 									],
 									"variable": [
 										{
-											"key": "id_profesional",
-											"value": "7162"
+											"key": "id_veterinaria",
+											"value": "2467"
 										}
 									]
 								}
@@ -823,7 +512,7 @@
 								}
 							],
 							"cookie": [],
-							"body": "{\n  \"id_veterinaria\": 4548,\n  \"nombre_completo\": \"string\",\n  \"especialidad\": \"string\",\n  \"numero_registro_profesional\": \"string\",\n  \"id_profesional\": 8627,\n  \"activo\": true,\n  \"telefono\": \"string\",\n  \"correo_electronico\": \"string\"\n}"
+							"body": "{\n  \"nombre_comercial\": \"string\",\n  \"direccion\": \"string\",\n  \"telefono\": \"string\",\n  \"id_veterinaria\": 1826,\n  \"activo\": false,\n  \"correo_electronico\": \"string\",\n  \"horario_atencion\": \"string\",\n  \"latitud\": \"string\",\n  \"longitud\": \"string\",\n  \"calificacion_promedio\": \"0.00\"\n}"
 						},
 						{
 							"name": "Validation Error",
@@ -841,18 +530,18 @@
 									}
 								],
 								"url": {
-									"raw": "{{baseUrl}}/profesionales/:id_profesional",
+									"raw": "{{baseUrl}}/veterinarias/:id_veterinaria",
 									"host": [
 										"{{baseUrl}}"
 									],
 									"path": [
-										"profesionales",
-										":id_profesional"
+										"veterinarias",
+										":id_veterinaria"
 									],
 									"variable": [
 										{
-											"key": "id_profesional",
-											"value": "7162"
+											"key": "id_veterinaria",
+											"value": "2467"
 										}
 									]
 								}
@@ -868,6 +557,20 @@
 							],
 							"cookie": [],
 							"body": "{\n  \"detail\": [\n    {\n      \"loc\": [\n        1288,\n        6943\n      ],\n      \"msg\": \"string\",\n      \"type\": \"string\"\n    },\n    {\n      \"loc\": [\n        2656,\n        \"string\"\n      ],\n      \"msg\": \"string\",\n      \"type\": \"string\"\n    }\n  ]\n}"
+						}
+					],
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// Se salta en la corrida estandar: Flujo Cliente necesita esta",
+									"// veterinaria/profesional/producto ACTIVOS. Corre este request a mano",
+									"// solo si de verdad ya no lo necesitas para nada mas (limpieza manual).",
+									"pm.execution.skipRequest();"
+								]
+							}
 						}
 					]
 				},
@@ -1040,7 +743,7 @@
 					]
 				},
 				{
-					"name": "Update Producto Detail",
+					"name": "Update Profesional Detail",
 					"request": {
 						"method": "PATCH",
 						"header": [
@@ -1055,7 +758,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"id_veterinaria\": 1,\n  \"nombre_producto\": \"Alimento Premium para Perros Adultos\",\n  \"descripcion\": \"Alimento balanceado para perros adultos, fórmula mejorada con omega-3\",\n  \"categoria\": \"Alimentos\",\n  \"precio_compra\": 47.00,\n  \"precio_venta\": 79.00,\n  \"stock\": 45,\n  \"unidad_medida\": \"bolsa 15kg\",\n  \"imagen_url\": \"https://example.com/productos/alimento-premium-v2.jpg\"\n}",
+							"raw": "{\n  \"id_veterinaria\": {{id_veterinaria}},\n  \"nombre_completo\": \"Dr. Carlos Mendoza Ríos\",\n  \"especialidad\": \"Medicina interna, cirugía y dermatología\",\n  \"numero_registro_profesional\": \"CMP-45678\",\n  \"telefono\": \"+51956789013\",\n  \"correo_electronico\": \"dr.mendoza@veterinariapeludos.com\"\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -1063,21 +766,16 @@
 							}
 						},
 						"url": {
-							"raw": "{{baseUrl}}/productos/:id_producto",
+							"raw": "{{baseUrl}}/profesionales/{{id_profesional}}",
 							"host": [
 								"{{baseUrl}}"
 							],
 							"path": [
-								"productos",
-								":id_producto"
-							],
-							"variable": [
-								{
-									"key": "id_producto",
-									"value": "4420"
-								}
+								"profesionales",
+								"{{id_profesional}}"
 							]
 						},
+						"description": "Actualiza el profesional activo. Solo administradores pueden hacerlo.",
 						"auth": {
 							"type": "bearer",
 							"bearer": [
@@ -1111,7 +809,7 @@
 								],
 								"body": {
 									"mode": "raw",
-									"raw": "{\n  \"id_veterinaria\": null,\n  \"nombre_producto\": \"string\",\n  \"descripcion\": null,\n  \"categoria\": \"string\",\n  \"precio_compra\": null,\n  \"precio_venta\": 9284.985087414789,\n  \"stock\": 8997,\n  \"unidad_medida\": \"string\",\n  \"imagen_url\": null\n}",
+									"raw": "{\n  \"id_veterinaria\": null,\n  \"nombre_completo\": \"string\",\n  \"especialidad\": \"string\",\n  \"numero_registro_profesional\": \"string\",\n  \"telefono\": null,\n  \"correo_electronico\": \"string\"\n}",
 									"options": {
 										"raw": {
 											"headerFamily": "json",
@@ -1120,18 +818,18 @@
 									}
 								},
 								"url": {
-									"raw": "{{baseUrl}}/productos/:id_producto",
+									"raw": "{{baseUrl}}/profesionales/:id_profesional",
 									"host": [
 										"{{baseUrl}}"
 									],
 									"path": [
-										"productos",
-										":id_producto"
+										"profesionales",
+										":id_profesional"
 									],
 									"variable": [
 										{
-											"key": "id_producto",
-											"value": "4420"
+											"key": "id_profesional",
+											"value": "7162"
 										}
 									]
 								}
@@ -1146,7 +844,7 @@
 								}
 							],
 							"cookie": [],
-							"body": "{\n  \"id_veterinaria\": 2276,\n  \"nombre_producto\": \"string\",\n  \"precio_compra\": \"string\",\n  \"precio_venta\": \"string\",\n  \"id_producto\": 6975,\n  \"activo\": false,\n  \"fecha_creacion\": \"1949-01-18T02:16:25.323Z\",\n  \"descripcion\": \"string\",\n  \"categoria\": \"string\",\n  \"stock\": 0,\n  \"unidad_medida\": \"string\",\n  \"imagen_url\": \"string\"\n}"
+							"body": "{\n  \"id_veterinaria\": 4548,\n  \"nombre_completo\": \"string\",\n  \"especialidad\": \"string\",\n  \"numero_registro_profesional\": \"string\",\n  \"id_profesional\": 8627,\n  \"activo\": true,\n  \"telefono\": \"string\",\n  \"correo_electronico\": \"string\"\n}"
 						},
 						{
 							"name": "Validation Error",
@@ -1169,7 +867,7 @@
 								],
 								"body": {
 									"mode": "raw",
-									"raw": "{\n  \"id_veterinaria\": null,\n  \"nombre_producto\": \"string\",\n  \"descripcion\": null,\n  \"categoria\": \"string\",\n  \"precio_compra\": null,\n  \"precio_venta\": 9284.985087414789,\n  \"stock\": 8997,\n  \"unidad_medida\": \"string\",\n  \"imagen_url\": null\n}",
+									"raw": "{\n  \"id_veterinaria\": null,\n  \"nombre_completo\": \"string\",\n  \"especialidad\": \"string\",\n  \"numero_registro_profesional\": \"string\",\n  \"telefono\": null,\n  \"correo_electronico\": \"string\"\n}",
 									"options": {
 										"raw": {
 											"headerFamily": "json",
@@ -1178,18 +876,18 @@
 									}
 								},
 								"url": {
-									"raw": "{{baseUrl}}/productos/:id_producto",
+									"raw": "{{baseUrl}}/profesionales/:id_profesional",
 									"host": [
 										"{{baseUrl}}"
 									],
 									"path": [
-										"productos",
-										":id_producto"
+										"profesionales",
+										":id_profesional"
 									],
 									"variable": [
 										{
-											"key": "id_producto",
-											"value": "4420"
+											"key": "id_profesional",
+											"value": "7162"
 										}
 									]
 								}
@@ -1209,7 +907,7 @@
 					]
 				},
 				{
-					"name": "Deactivate Producto Detail",
+					"name": "Deactivate Profesional Detail",
 					"request": {
 						"method": "DELETE",
 						"header": [
@@ -1219,21 +917,16 @@
 							}
 						],
 						"url": {
-							"raw": "{{baseUrl}}/productos/:id_producto",
+							"raw": "{{baseUrl}}/profesionales/{{id_profesional}}",
 							"host": [
 								"{{baseUrl}}"
 							],
 							"path": [
-								"productos",
-								":id_producto"
-							],
-							"variable": [
-								{
-									"key": "id_producto",
-									"value": "4420"
-								}
+								"profesionales",
+								"{{id_profesional}}"
 							]
 						},
+						"description": "Desactiva un profesional sin borrarlo físicamente de la base de datos.\n\nSolo administradores pueden hacerlo.",
 						"auth": {
 							"type": "bearer",
 							"bearer": [
@@ -1262,18 +955,18 @@
 									}
 								],
 								"url": {
-									"raw": "{{baseUrl}}/productos/:id_producto",
+									"raw": "{{baseUrl}}/profesionales/:id_profesional",
 									"host": [
 										"{{baseUrl}}"
 									],
 									"path": [
-										"productos",
-										":id_producto"
+										"profesionales",
+										":id_profesional"
 									],
 									"variable": [
 										{
-											"key": "id_producto",
-											"value": "4420"
+											"key": "id_profesional",
+											"value": "7162"
 										}
 									]
 								}
@@ -1288,7 +981,7 @@
 								}
 							],
 							"cookie": [],
-							"body": "{\n  \"id_veterinaria\": 2276,\n  \"nombre_producto\": \"string\",\n  \"precio_compra\": \"string\",\n  \"precio_venta\": \"string\",\n  \"id_producto\": 6975,\n  \"activo\": false,\n  \"fecha_creacion\": \"1949-01-18T02:16:25.323Z\",\n  \"descripcion\": \"string\",\n  \"categoria\": \"string\",\n  \"stock\": 0,\n  \"unidad_medida\": \"string\",\n  \"imagen_url\": \"string\"\n}"
+							"body": "{\n  \"id_veterinaria\": 4548,\n  \"nombre_completo\": \"string\",\n  \"especialidad\": \"string\",\n  \"numero_registro_profesional\": \"string\",\n  \"id_profesional\": 8627,\n  \"activo\": true,\n  \"telefono\": \"string\",\n  \"correo_electronico\": \"string\"\n}"
 						},
 						{
 							"name": "Validation Error",
@@ -1306,18 +999,18 @@
 									}
 								],
 								"url": {
-									"raw": "{{baseUrl}}/productos/:id_producto",
+									"raw": "{{baseUrl}}/profesionales/:id_profesional",
 									"host": [
 										"{{baseUrl}}"
 									],
 									"path": [
-										"productos",
-										":id_producto"
+										"profesionales",
+										":id_profesional"
 									],
 									"variable": [
 										{
-											"key": "id_producto",
-											"value": "4420"
+											"key": "id_profesional",
+											"value": "7162"
 										}
 									]
 								}
@@ -1333,6 +1026,20 @@
 							],
 							"cookie": [],
 							"body": "{\n  \"detail\": [\n    {\n      \"loc\": [\n        1288,\n        6943\n      ],\n      \"msg\": \"string\",\n      \"type\": \"string\"\n    },\n    {\n      \"loc\": [\n        2656,\n        \"string\"\n      ],\n      \"msg\": \"string\",\n      \"type\": \"string\"\n    }\n  ]\n}"
+						}
+					],
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// Se salta en la corrida estandar: Flujo Cliente necesita esta",
+									"// veterinaria/profesional/producto ACTIVOS. Corre este request a mano",
+									"// solo si de verdad ya no lo necesitas para nada mas (limpieza manual).",
+									"pm.execution.skipRequest();"
+								]
+							}
 						}
 					]
 				},
@@ -1499,6 +1206,305 @@
 								"type": "text/javascript",
 								"packages": {},
 								"requests": {}
+							}
+						}
+					]
+				},
+				{
+					"name": "Update Producto Detail",
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"id_veterinaria\": {{id_veterinaria}},\n  \"nombre_producto\": \"Alimento Premium para Perros Adultos\",\n  \"descripcion\": \"Alimento balanceado para perros adultos, fórmula mejorada con omega-3\",\n  \"categoria\": \"Alimentos\",\n  \"precio_compra\": 47.00,\n  \"precio_venta\": 79.00,\n  \"stock\": 45,\n  \"unidad_medida\": \"bolsa 15kg\",\n  \"imagen_url\": \"https://example.com/productos/alimento-premium-v2.jpg\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/productos/{{id_producto}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"productos",
+								"{{id_producto}}"
+							]
+						},
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token_admin}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"response": [
+						{
+							"name": "Successful Response",
+							"originalRequest": {
+								"method": "PATCH",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									},
+									{
+										"key": "Accept",
+										"value": "application/json"
+									},
+									{
+										"description": "Added as a part of security scheme: oauth2",
+										"key": "Authorization",
+										"value": "<token>"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"id_veterinaria\": null,\n  \"nombre_producto\": \"string\",\n  \"descripcion\": null,\n  \"categoria\": \"string\",\n  \"precio_compra\": null,\n  \"precio_venta\": 9284.985087414789,\n  \"stock\": 8997,\n  \"unidad_medida\": \"string\",\n  \"imagen_url\": null\n}",
+									"options": {
+										"raw": {
+											"headerFamily": "json",
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{baseUrl}}/productos/:id_producto",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"productos",
+										":id_producto"
+									],
+									"variable": [
+										{
+											"key": "id_producto",
+											"value": "4420"
+										}
+									]
+								}
+							},
+							"status": "OK",
+							"code": 200,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								}
+							],
+							"cookie": [],
+							"body": "{\n  \"id_veterinaria\": 2276,\n  \"nombre_producto\": \"string\",\n  \"precio_compra\": \"string\",\n  \"precio_venta\": \"string\",\n  \"id_producto\": 6975,\n  \"activo\": false,\n  \"fecha_creacion\": \"1949-01-18T02:16:25.323Z\",\n  \"descripcion\": \"string\",\n  \"categoria\": \"string\",\n  \"stock\": 0,\n  \"unidad_medida\": \"string\",\n  \"imagen_url\": \"string\"\n}"
+						},
+						{
+							"name": "Validation Error",
+							"originalRequest": {
+								"method": "PATCH",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									},
+									{
+										"key": "Accept",
+										"value": "application/json"
+									},
+									{
+										"description": "Added as a part of security scheme: oauth2",
+										"key": "Authorization",
+										"value": "<token>"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"id_veterinaria\": null,\n  \"nombre_producto\": \"string\",\n  \"descripcion\": null,\n  \"categoria\": \"string\",\n  \"precio_compra\": null,\n  \"precio_venta\": 9284.985087414789,\n  \"stock\": 8997,\n  \"unidad_medida\": \"string\",\n  \"imagen_url\": null\n}",
+									"options": {
+										"raw": {
+											"headerFamily": "json",
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{baseUrl}}/productos/:id_producto",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"productos",
+										":id_producto"
+									],
+									"variable": [
+										{
+											"key": "id_producto",
+											"value": "4420"
+										}
+									]
+								}
+							},
+							"status": "Unprocessable Entity (WebDAV) (RFC 4918)",
+							"code": 422,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								}
+							],
+							"cookie": [],
+							"body": "{\n  \"detail\": [\n    {\n      \"loc\": [\n        1288,\n        6943\n      ],\n      \"msg\": \"string\",\n      \"type\": \"string\"\n    },\n    {\n      \"loc\": [\n        2656,\n        \"string\"\n      ],\n      \"msg\": \"string\",\n      \"type\": \"string\"\n    }\n  ]\n}"
+						}
+					]
+				},
+				{
+					"name": "Deactivate Producto Detail",
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/productos/{{id_producto}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"productos",
+								"{{id_producto}}"
+							]
+						},
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token_admin}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"response": [
+						{
+							"name": "Successful Response",
+							"originalRequest": {
+								"method": "DELETE",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/json"
+									},
+									{
+										"description": "Added as a part of security scheme: oauth2",
+										"key": "Authorization",
+										"value": "<token>"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/productos/:id_producto",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"productos",
+										":id_producto"
+									],
+									"variable": [
+										{
+											"key": "id_producto",
+											"value": "4420"
+										}
+									]
+								}
+							},
+							"status": "OK",
+							"code": 200,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								}
+							],
+							"cookie": [],
+							"body": "{\n  \"id_veterinaria\": 2276,\n  \"nombre_producto\": \"string\",\n  \"precio_compra\": \"string\",\n  \"precio_venta\": \"string\",\n  \"id_producto\": 6975,\n  \"activo\": false,\n  \"fecha_creacion\": \"1949-01-18T02:16:25.323Z\",\n  \"descripcion\": \"string\",\n  \"categoria\": \"string\",\n  \"stock\": 0,\n  \"unidad_medida\": \"string\",\n  \"imagen_url\": \"string\"\n}"
+						},
+						{
+							"name": "Validation Error",
+							"originalRequest": {
+								"method": "DELETE",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/json"
+									},
+									{
+										"description": "Added as a part of security scheme: oauth2",
+										"key": "Authorization",
+										"value": "<token>"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/productos/:id_producto",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"productos",
+										":id_producto"
+									],
+									"variable": [
+										{
+											"key": "id_producto",
+											"value": "4420"
+										}
+									]
+								}
+							},
+							"status": "Unprocessable Entity (WebDAV) (RFC 4918)",
+							"code": 422,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								}
+							],
+							"cookie": [],
+							"body": "{\n  \"detail\": [\n    {\n      \"loc\": [\n        1288,\n        6943\n      ],\n      \"msg\": \"string\",\n      \"type\": \"string\"\n    },\n    {\n      \"loc\": [\n        2656,\n        \"string\"\n      ],\n      \"msg\": \"string\",\n      \"type\": \"string\"\n    }\n  ]\n}"
+						}
+					],
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// Se salta en la corrida estandar: Flujo Cliente necesita esta",
+									"// veterinaria/profesional/producto ACTIVOS. Corre este request a mano",
+									"// solo si de verdad ya no lo necesitas para nada mas (limpieza manual).",
+									"pm.execution.skipRequest();"
+								]
 							}
 						}
 					]
