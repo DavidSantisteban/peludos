@@ -1970,22 +1970,6 @@
 									""
 								]
 							}
-						},
-						{
-							"listen": "test",
-							"script": {
-								"type": "text/javascript",
-								"packages": {},
-								"requests": {},
-								"exec": [
-									"pm.test(\"No es error de servidor\", () => {",
-									"  pm.response.to.not.be.serverError;",
-									"});",
-									"pm.test(\"Content-Type es JSON\", () => {",
-									"  pm.response.to.have.header(\"Content-Type\");",
-									"});"
-								]
-							}
 						}
 					]
 				},
@@ -2507,22 +2491,6 @@
 									""
 								]
 							}
-						},
-						{
-							"listen": "test",
-							"script": {
-								"type": "text/javascript",
-								"packages": {},
-								"requests": {},
-								"exec": [
-									"pm.test(\"No es error de servidor\", () => {",
-									"  pm.response.to.not.be.serverError;",
-									"});",
-									"pm.test(\"Content-Type es JSON\", () => {",
-									"  pm.response.to.have.header(\"Content-Type\");",
-									"});"
-								]
-							}
 						}
 					]
 				},
@@ -2758,6 +2726,10 @@
 											"script": {
 												"type": "text/javascript",
 												"exec": [
+													"pm.test(\"Respuesta exitosa (200)\", () => {",
+													"  pm.response.to.have.status(200);",
+													"});",
+													"",
 													"pm.test(\"Lista incluye la mascota creada en esta iteracion\", () => {",
 													"  const json = pm.response.json();",
 													"  pm.expect(json).to.be.an(\"array\");",
@@ -3233,22 +3205,6 @@
 									""
 								]
 							}
-						},
-						{
-							"listen": "test",
-							"script": {
-								"type": "text/javascript",
-								"packages": {},
-								"requests": {},
-								"exec": [
-									"pm.test(\"No es error de servidor\", () => {",
-									"  pm.response.to.not.be.serverError;",
-									"});",
-									"pm.test(\"Content-Type es JSON\", () => {",
-									"  pm.response.to.have.header(\"Content-Type\");",
-									"});"
-								]
-							}
 						}
 					]
 				},
@@ -3403,20 +3359,16 @@
 									"listen": "test",
 									"script": {
 										"exec": [
-											"// Test: token de autenticación presente",
-											"pm.test(\"Token de autenticación presente en el entorno\", function () {",
-											"    const token = pm.environment.get(\"token\");",
-											"    pm.expect(token, \"La variable 'token' está vacía — la request devolvería 401 sin auth\").to.be.a(\"string\").and.not.empty;",
+											"pm.test(\"Respuesta exitosa (200)\", () => {",
+											"  pm.response.to.have.status(200);",
 											"});",
 											"",
-											"// Test: respuesta exitosa cuando hay auth",
-											"pm.test(\"Respuesta exitosa con autenticación (no 401)\", function () {",
-											"    pm.expect(pm.response.code).to.not.equal(401, \"Se recibió 401 — el token puede ser inválido o la auth no se está heredando correctamente\");",
-											"});",
-											"",
-											"// Test: no es error de servidor",
-											"pm.test(\"No es error de servidor (no 5xx)\", function () {",
-											"    pm.expect(pm.response.code).to.be.below(500);",
+											"pm.test(\"Lista incluye la veterinaria compartida de Setup Admin\", () => {",
+											"  const json = pm.response.json();",
+											"  pm.expect(json).to.be.an(\"array\");",
+											"  pm.expect(json.length).to.be.above(0);",
+											"  const ids = json.map((item) => item.id_veterinaria);",
+											"  pm.expect(ids).to.include(Number(pm.environment.get(\"id_veterinaria\")));",
 											"});"
 										],
 										"type": "text/javascript",
@@ -3494,22 +3446,6 @@
 								"requests": {},
 								"exec": [
 									""
-								]
-							}
-						},
-						{
-							"listen": "test",
-							"script": {
-								"type": "text/javascript",
-								"packages": {},
-								"requests": {},
-								"exec": [
-									"pm.test(\"No es error de servidor\", () => {",
-									"  pm.response.to.not.be.serverError;",
-									"});",
-									"pm.test(\"Content-Type es JSON\", () => {",
-									"  pm.response.to.have.header(\"Content-Type\");",
-									"});"
 								]
 							}
 						}
@@ -3850,6 +3786,10 @@
 									"script": {
 										"type": "text/javascript",
 										"exec": [
+											"pm.test(\"Respuesta exitosa (200)\", () => {",
+											"  pm.response.to.have.status(200);",
+											"});",
+											"",
 											"pm.test(\"Lista incluye el profesional compartido de Setup Admin\", () => {",
 											"  const json = pm.response.json();",
 											"  pm.expect(json).to.be.an(\"array\");",
@@ -3872,22 +3812,6 @@
 								"requests": {},
 								"exec": [
 									""
-								]
-							}
-						},
-						{
-							"listen": "test",
-							"script": {
-								"type": "text/javascript",
-								"packages": {},
-								"requests": {},
-								"exec": [
-									"pm.test(\"No es error de servidor\", () => {",
-									"  pm.response.to.not.be.serverError;",
-									"});",
-									"pm.test(\"Content-Type es JSON\", () => {",
-									"  pm.response.to.have.header(\"Content-Type\");",
-									"});"
 								]
 							}
 						}
@@ -4120,6 +4044,10 @@
 									"script": {
 										"type": "text/javascript",
 										"exec": [
+											"pm.test(\"Respuesta exitosa (200)\", () => {",
+											"  pm.response.to.have.status(200);",
+											"});",
+											"",
 											"pm.test(\"Lista incluye la cita creada en esta iteracion\", () => {",
 											"  const json = pm.response.json();",
 											"  pm.expect(json).to.be.an(\"array\");",
@@ -4572,22 +4500,6 @@
 									""
 								]
 							}
-						},
-						{
-							"listen": "test",
-							"script": {
-								"type": "text/javascript",
-								"packages": {},
-								"requests": {},
-								"exec": [
-									"pm.test(\"No es error de servidor\", () => {",
-									"  pm.response.to.not.be.serverError;",
-									"});",
-									"pm.test(\"Content-Type es JSON\", () => {",
-									"  pm.response.to.have.header(\"Content-Type\");",
-									"});"
-								]
-							}
 						}
 					]
 				},
@@ -4816,6 +4728,10 @@
 									"script": {
 										"type": "text/javascript",
 										"exec": [
+											"pm.test(\"Respuesta exitosa (200)\", () => {",
+											"  pm.response.to.have.status(200);",
+											"});",
+											"",
 											"pm.test(\"Lista incluye el carrito creado en esta iteracion\", () => {",
 											"  const json = pm.response.json();",
 											"  pm.expect(json).to.be.an(\"array\");",
@@ -5130,22 +5046,6 @@
 								"requests": {},
 								"exec": [
 									""
-								]
-							}
-						},
-						{
-							"listen": "test",
-							"script": {
-								"type": "text/javascript",
-								"packages": {},
-								"requests": {},
-								"exec": [
-									"pm.test(\"No es error de servidor\", () => {",
-									"  pm.response.to.not.be.serverError;",
-									"});",
-									"pm.test(\"Content-Type es JSON\", () => {",
-									"  pm.response.to.have.header(\"Content-Type\");",
-									"});"
 								]
 							}
 						}
@@ -6006,6 +5906,10 @@
 									"script": {
 										"type": "text/javascript",
 										"exec": [
+											"pm.test(\"Respuesta exitosa (200)\", () => {",
+											"  pm.response.to.have.status(200);",
+											"});",
+											"",
 											"pm.test(\"Lista incluye el recordatorio creado en esta iteracion\", () => {",
 											"  const json = pm.response.json();",
 											"  pm.expect(json).to.be.an(\"array\");",
@@ -6457,22 +6361,6 @@
 									""
 								]
 							}
-						},
-						{
-							"listen": "test",
-							"script": {
-								"type": "text/javascript",
-								"packages": {},
-								"requests": {},
-								"exec": [
-									"pm.test(\"No es error de servidor\", () => {",
-									"  pm.response.to.not.be.serverError;",
-									"});",
-									"pm.test(\"Content-Type es JSON\", () => {",
-									"  pm.response.to.have.header(\"Content-Type\");",
-									"});"
-								]
-							}
 						}
 					]
 				},
@@ -6703,6 +6591,10 @@
 									"script": {
 										"type": "text/javascript",
 										"exec": [
+											"pm.test(\"Respuesta exitosa (200)\", () => {",
+											"  pm.response.to.have.status(200);",
+											"});",
+											"",
 											"pm.test(\"Lista incluye el medicamento creado en esta iteracion\", () => {",
 											"  const json = pm.response.json();",
 											"  pm.expect(json).to.be.an(\"array\");",
@@ -7154,22 +7046,6 @@
 									""
 								]
 							}
-						},
-						{
-							"listen": "test",
-							"script": {
-								"type": "text/javascript",
-								"packages": {},
-								"requests": {},
-								"exec": [
-									"pm.test(\"No es error de servidor\", () => {",
-									"  pm.response.to.not.be.serverError;",
-									"});",
-									"pm.test(\"Content-Type es JSON\", () => {",
-									"  pm.response.to.have.header(\"Content-Type\");",
-									"});"
-								]
-							}
 						}
 					]
 				},
@@ -7400,6 +7276,10 @@
 									"script": {
 										"type": "text/javascript",
 										"exec": [
+											"pm.test(\"Respuesta exitosa (200)\", () => {",
+											"  pm.response.to.have.status(200);",
+											"});",
+											"",
 											"pm.test(\"Lista incluye la vacuna creada en esta iteracion\", () => {",
 											"  const json = pm.response.json();",
 											"  pm.expect(json).to.be.an(\"array\");",
@@ -7842,22 +7722,6 @@
 									""
 								]
 							}
-						},
-						{
-							"listen": "test",
-							"script": {
-								"type": "text/javascript",
-								"packages": {},
-								"requests": {},
-								"exec": [
-									"pm.test(\"No es error de servidor\", () => {",
-									"  pm.response.to.not.be.serverError;",
-									"});",
-									"pm.test(\"Content-Type es JSON\", () => {",
-									"  pm.response.to.have.header(\"Content-Type\");",
-									"});"
-								]
-							}
 						}
 					]
 				},
@@ -8057,6 +7921,10 @@
 									"script": {
 										"type": "text/javascript",
 										"exec": [
+											"pm.test(\"Respuesta exitosa (200)\", () => {",
+											"  pm.response.to.have.status(200);",
+											"});",
+											"",
 											"pm.test(\"Lista incluye el producto compartido de Setup Admin\", () => {",
 											"  const json = pm.response.json();",
 											"  pm.expect(json).to.be.an(\"array\");",
@@ -8079,22 +7947,6 @@
 								"requests": {},
 								"exec": [
 									""
-								]
-							}
-						},
-						{
-							"listen": "test",
-							"script": {
-								"type": "text/javascript",
-								"packages": {},
-								"requests": {},
-								"exec": [
-									"pm.test(\"No es error de servidor\", () => {",
-									"  pm.response.to.not.be.serverError;",
-									"});",
-									"pm.test(\"Content-Type es JSON\", () => {",
-									"  pm.response.to.have.header(\"Content-Type\");",
-									"});"
 								]
 							}
 						}
@@ -8325,6 +8177,10 @@
 									"script": {
 										"type": "text/javascript",
 										"exec": [
+											"pm.test(\"Respuesta exitosa (200)\", () => {",
+											"  pm.response.to.have.status(200);",
+											"});",
+											"",
 											"pm.test(\"Lista incluye el pedido creado en esta iteracion\", () => {",
 											"  const json = pm.response.json();",
 											"  pm.expect(json).to.be.an(\"array\");",
@@ -8639,22 +8495,6 @@
 								"requests": {},
 								"exec": [
 									""
-								]
-							}
-						},
-						{
-							"listen": "test",
-							"script": {
-								"type": "text/javascript",
-								"packages": {},
-								"requests": {},
-								"exec": [
-									"pm.test(\"No es error de servidor\", () => {",
-									"  pm.response.to.not.be.serverError;",
-									"});",
-									"pm.test(\"Content-Type es JSON\", () => {",
-									"  pm.response.to.have.header(\"Content-Type\");",
-									"});"
 								]
 							}
 						}
@@ -9270,22 +9110,6 @@
 									""
 								]
 							}
-						},
-						{
-							"listen": "test",
-							"script": {
-								"type": "text/javascript",
-								"packages": {},
-								"requests": {},
-								"exec": [
-									"pm.test(\"No es error de servidor\", () => {",
-									"  pm.response.to.not.be.serverError;",
-									"});",
-									"pm.test(\"Content-Type es JSON\", () => {",
-									"  pm.response.to.have.header(\"Content-Type\");",
-									"});"
-								]
-							}
 						}
 					]
 				},
@@ -9516,6 +9340,10 @@
 									"script": {
 										"type": "text/javascript",
 										"exec": [
+											"pm.test(\"Respuesta exitosa (200)\", () => {",
+											"  pm.response.to.have.status(200);",
+											"});",
+											"",
 											"pm.test(\"Lista incluye el mensaje enviado en esta iteracion\", () => {",
 											"  const json = pm.response.json();",
 											"  pm.expect(json).to.be.an(\"array\");",
@@ -9936,22 +9764,6 @@
 								"requests": {},
 								"exec": [
 									""
-								]
-							}
-						},
-						{
-							"listen": "test",
-							"script": {
-								"type": "text/javascript",
-								"packages": {},
-								"requests": {},
-								"exec": [
-									"pm.test(\"No es error de servidor\", () => {",
-									"  pm.response.to.not.be.serverError;",
-									"});",
-									"pm.test(\"Content-Type es JSON\", () => {",
-									"  pm.response.to.have.header(\"Content-Type\");",
-									"});"
 								]
 							}
 						}

@@ -6,13 +6,14 @@ punta: mascota, cita, carrito, pedido, reseña, mensaje).
 
 Verificado de punta a punta con base de datos limpia:
 `00 - Setup Admin` **8/8 requests, 0 fallos** · `01 - Flujo Cliente`
-**204/204 requests, 600/600 aserciones, 0 fallos, exit code 0** (4
+**204/204 requests, 252/252 aserciones, 0 fallos, exit code 0** (4
 iteraciones del CSV, sin desactivar ningún dato — ver punto 8). Cada request
-de cada entidad tiene una aserción real de status code (no solo "no es error
-de servidor"). Además se verificó con `GET` real contra la API (no solo el
-reporte de Newman) que las 4 mascotas, citas, carritos, medicamentos,
-recordatorios, vacunas, pedidos y mensajes de cada cliente quedan **activos
-y con datos propios de su fila del CSV**, sin colisionar entre iteraciones.
+de cada entidad tiene su propia aserción real de status code exacto (no un
+chequeo genérico de carpeta que solo descarta 5xx). Además se verificó con
+`GET` real contra la API (no solo el reporte de Newman) que las 4 mascotas,
+citas, carritos, medicamentos, recordatorios, vacunas, pedidos y mensajes de
+cada cliente quedan **activos y con datos propios de su fila del CSV**, sin
+colisionar entre iteraciones.
 
 ## Por qué dos pasadas y no una sola
 
@@ -224,12 +225,26 @@ Reglas si agregas filas:
   Setup Admin, generado por Postman al importar el OpenAPI — `Update`/`Get`/
   `Deactivate` quedaban antes que su `Create` y apuntaban a un ID de ejemplo
   fijo en vez de `{{id_x}}`. Ya reordenado y con URLs corregidas en las 14
-  carpetas. Además, el test a nivel de carpeta (`pm.response.to.not.be.
-  serverError`) es una **propiedad** de Chai, no un método — nunca lleva
-  paréntesis (`serverError()` rompe con `TypeError: is not a function`), y
-  de todas formas solo descarta errores 5xx, nunca detecta un 404/422/400.
-  Por eso cada request ahora tiene además su propia aserción de status code
-  exacto.
+  carpetas.
+- **Se quitó el test genérico a nivel de carpeta** (`No es error de
+  servidor` / `Content-Type es JSON`, presente en las 14 carpetas de
+  `Flujo Cliente`). En Postman un `test` puesto en una carpeta se ejecuta
+  para *todas* las requests dentro de ella, además del test propio de cada
+  request — por eso aparecían 2 líneas repetidas en cada request seguidas
+  de la línea específica. Ese chequeo genérico (`pm.response.to.not.be.
+  serverError`, una **propiedad** de Chai, no un método — nunca lleva
+  paréntesis, `serverError()` rompe con `TypeError: is not a function`)
+  solo descarta errores 5xx, nunca detecta un 404/422/400, así que en una
+  corrida exitosa no aportaba ninguna cobertura que el test específico de
+  cada request no diera ya (status code exacto). Antes de quitarlo se
+  auditó que las 14 carpetas y confirmó que 11 requests (las 10 `List`
+  agregadas en el punto anterior más `List Active Veterinarias`) dependían
+  *solo* del chequeo de carpeta para verificar el status — se les agregó
+  `pm.response.to.have.status(200)` explícito antes de quitar la red de
+  carpeta, para no perder cobertura real. Esto baja el total de
+  aserciones de `Flujo Cliente` de 600 a 252 (se eliminó el ruido
+  duplicado, no cobertura), y el log de Newman queda con una sola línea
+  por request en vez de tres.
 - **`Update Pet Detail` usa un `numero_chip` generado por `pre-request`**
   (`{{chip_generado}}` = `"985" + id_mascota`, con padding a 15 caracteres
   exactos, que exige `app/schemas/mascota.py`). El valor original era un
@@ -309,21 +324,21 @@ Reglas si agregas filas:
   los IDs reales de esa misma iteración al llegar a `Send Mensaje`.
   Verificado con `psql` que `mensajes.id_veterinaria` e `id_cita` quedan
   poblados, no `NULL`.
-- **10 requests `List` solo tenían las 2 aserciones genéricas del folder**
-  (`No es error de servidor`, `Content-Type es JSON`), sin ninguna aserción
-  propia sobre el contenido: `List My Active Pets`, `List Active
+- **10 requests `List` (más `List Active Veterinarias`) solo tenían
+  chequeos genéricos débiles**, sin ninguna aserción propia sobre el
+  contenido ni sobre el status exacto: `List My Active Pets`, `List Active
   Profesionales`, `List My Citas`, `List My Carritos`, `List My
   Recordatorios`, `List My Medicamentos`, `List My Vacunas`, `List Active
-  Productos`, `List My Pedidos`, `List My Mensajes`. Un endpoint que
-  devolviera `[]` (por un filtro roto, por ejemplo) habría pasado igual.
-  Se les agregó una aserción de contenido a cada una: la respuesta debe ser
-  un array no vacío, y debe incluir el ID de la entidad creada en esa misma
-  iteración (`{{id_mascota}}`, `{{id_cita}}`, `{{id_carrito}}`, etc.) — o,
-  para `List Active Profesionales`/`List Active Productos` (entidades
-  compartidas creadas una sola vez en `Setup Admin`, no por cliente), el ID
-  compartido (`{{id_profesional}}` / `{{id_producto}}`). Esto sube el total
-  de `01 - Flujo Cliente` de 560 a 600 aserciones (40 nuevas = 10 requests
-  × 1 aserción × 4 iteraciones).
+  Productos`, `List My Pedidos`, `List My Mensajes`, `List Active
+  Veterinarias`. Un endpoint que devolviera `[]` (por un filtro roto, por
+  ejemplo) habría pasado igual. A cada una se le agregó `pm.response.to.
+  have.status(200)` explícito más una aserción de contenido: la respuesta
+  debe ser un array no vacío que incluya el ID de la entidad creada en esa
+  misma iteración (`{{id_mascota}}`, `{{id_cita}}`, `{{id_carrito}}`, etc.)
+  — o, para las entidades compartidas creadas una sola vez en
+  `Setup Admin` (`List Active Profesionales`, `List Active Productos`,
+  `List Active Veterinarias`), el ID compartido (`{{id_profesional}}` /
+  `{{id_producto}}` / `{{id_veterinaria}}`).
 
 ## 9. Reiniciar entre corridas
 
