@@ -219,8 +219,8 @@ Reglas si agregas filas:
   `Flujo Cliente`.
 - **Orden `Create -> List -> Update -> Deactivate` en las 14 carpetas de
   entidad de `Flujo Cliente`** (mascotas, veterinarias/profesionales/
-  productos, citas-veterinarias, carritos, detalles, medicamentos,
-  recordatorios, vacunas, pedidos, resenas, mensajes): mismo bug que en
+  productos, citas-veterinarias, carritos, detalles, recordatorios,
+  medicamentos, vacunas, pedidos, resenas, mensajes): mismo bug que en
   Setup Admin, generado por Postman al importar el OpenAPI — `Update`/`Get`/
   `Deactivate` quedaban antes que su `Create` y apuntaban a un ID de ejemplo
   fijo en vez de `{{id_x}}`. Ya reordenado y con URLs corregidas en las 14
@@ -275,6 +275,40 @@ Reglas si agregas filas:
   `Update Vacuna Detail` (`nombre_vacuna`), `Update My Pedido`
   (`direccion_entrega`). Verificado con `GET` real que cada cliente conserva
   su propio nombre/dato tras el `Update`, no uno compartido.
+- **`Update My Resena` tenía el `comentario` 100% literal fijo** (mismo
+  patrón que el punto anterior, se le había pasado por alto en esa ronda):
+  las 4 reseñas terminaban con el mismo texto tras el `Update`. Corregido
+  para usar `"{{comentario_resena}} (editado tras la atencion)"`, así cada
+  cliente conserva su propio comentario base más el sufijo de edición.
+- **`id_recordatorio` ahora se vincula de verdad en `medicamentos` y
+  `vacunas`** (campo `Optional[int]` en `app/schemas/medicamento.py` y
+  `app/schemas/vacuna.py` — antes se dejaba sin enviar, lo cual era válido
+  pero desaprovechaba el vínculo real entre entidades). Para que
+  `{{id_recordatorio}}` esté disponible con el valor de la iteración actual
+  al momento de crear el medicamento/la vacuna, se reordenó el árbol
+  top-level de `Flujo Cliente` de `medicamentos, recordatorios, vacunas` a
+  **`recordatorios, medicamentos, vacunas`** (el `Create Recordatorio` debe
+  correr antes que ambos). `Create Medicamento For Current User` y
+  `Create Vacuna For Current User` ahora envían `"id_recordatorio":
+  {{id_recordatorio}}` en el body.
+- **Bug encontrado al verificar el vínculo anterior**: `Update Medicamento
+  Detail` y `Update Vacuna Detail` enviaban `"id_recordatorio": null`
+  explícito en el body. Como el `CRUD` (`app/crud/medicamento.py`,
+  `app/crud/vacuna.py`) hace `model_dump()` completo en el `Update` (no
+  `exclude_unset` en el `Create`, y en el `Update` si el campo viene con
+  valor `null` lo aplica igual), el `Update` que corre justo después del
+  `Create` borraba el `id_recordatorio` recién vinculado. Corregido para que
+  ambos `Update` también usen `"id_recordatorio": {{id_recordatorio}}` en
+  vez de `null`. Verificado con consulta directa a la tabla (`psql`) que
+  `medicamentos.id_recordatorio` y `vacunas.id_recordatorio` quedan con el
+  ID real tras la corrida completa (`Create` + `Update`), no `NULL`.
+- **`Send Mensaje` ahora envía `id_veterinaria` e `id_cita`** (ambos
+  `Optional[int]` en `app/schemas/mensaje.py`, antes se dejaban sin enviar).
+  Como `citas-veterinarias` corre antes que `mensajes` en el árbol de
+  `Flujo Cliente`, `{{id_veterinaria}}`/`{{id_cita}}` ya están poblados con
+  los IDs reales de esa misma iteración al llegar a `Send Mensaje`.
+  Verificado con `psql` que `mensajes.id_veterinaria` e `id_cita` quedan
+  poblados, no `NULL`.
 
 ## 9. Reiniciar entre corridas
 

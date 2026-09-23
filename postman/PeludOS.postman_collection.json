@@ -5712,686 +5712,6 @@
 					]
 				},
 				{
-					"name": "medicamentos",
-					"item": [
-						{
-							"name": "Create Medicamento For Current User",
-							"request": {
-								"method": "POST",
-								"header": [
-									{
-										"key": "Content-Type",
-										"value": "application/json"
-									},
-									{
-										"key": "Accept",
-										"value": "application/json"
-									}
-								],
-								"body": {
-									"mode": "raw",
-									"raw": "{\n  \"id_mascota\": {{id_mascota}},\n  \"nombre_medicamento\": \"{{nombre_medicamento}}\",\n  \"fecha_inicio\": \"{{fecha_inicio_medicamento}}\"\n}",
-									"options": {
-										"raw": {
-											"language": "json"
-										}
-									}
-								},
-								"url": {
-									"raw": "{{baseUrl}}/medicamentos",
-									"host": [
-										"{{baseUrl}}"
-									],
-									"path": [
-										"medicamentos"
-									]
-								},
-								"description": "Crea un medicamento para una mascota del usuario autenticado."
-							},
-							"response": [
-								{
-									"name": "Successful Response",
-									"originalRequest": {
-										"method": "POST",
-										"header": [
-											{
-												"key": "Content-Type",
-												"value": "application/json"
-											},
-											{
-												"key": "Accept",
-												"value": "application/json"
-											},
-											{
-												"description": "Added as a part of security scheme: oauth2",
-												"key": "Authorization",
-												"value": "<token>"
-											}
-										],
-										"body": {
-											"mode": "raw",
-											"raw": "{\n  \"id_mascota\": 8876,\n  \"nombre_medicamento\": \"string\",\n  \"fecha_inicio\": \"2014-04-21\",\n  \"id_recordatorio\": 206,\n  \"dosis\": null,\n  \"unidad_medida\": null,\n  \"frecuencia_administracion\": null,\n  \"fecha_fin\": \"1978-01-18\",\n  \"observaciones\": null\n}",
-											"options": {
-												"raw": {
-													"headerFamily": "json",
-													"language": "json"
-												}
-											}
-										},
-										"url": {
-											"raw": "{{baseUrl}}/medicamentos",
-											"host": [
-												"{{baseUrl}}"
-											],
-											"path": [
-												"medicamentos"
-											]
-										}
-									},
-									"status": "Created",
-									"code": 201,
-									"_postman_previewlanguage": "json",
-									"header": [
-										{
-											"key": "Content-Type",
-											"value": "application/json"
-										}
-									],
-									"cookie": [],
-									"body": "{\n  \"id_mascota\": 862,\n  \"nombre_medicamento\": \"string\",\n  \"fecha_inicio\": \"1966-01-20\",\n  \"id_medicamento\": 3737,\n  \"activo\": false,\n  \"id_recordatorio\": 7896,\n  \"dosis\": \"string\",\n  \"unidad_medida\": \"string\",\n  \"frecuencia_administracion\": \"string\",\n  \"fecha_fin\": \"2010-01-27\",\n  \"observaciones\": \"string\"\n}"
-								},
-								{
-									"name": "Validation Error",
-									"originalRequest": {
-										"method": "POST",
-										"header": [
-											{
-												"key": "Content-Type",
-												"value": "application/json"
-											},
-											{
-												"key": "Accept",
-												"value": "application/json"
-											},
-											{
-												"description": "Added as a part of security scheme: oauth2",
-												"key": "Authorization",
-												"value": "<token>"
-											}
-										],
-										"body": {
-											"mode": "raw",
-											"raw": "{\n  \"id_mascota\": 8876,\n  \"nombre_medicamento\": \"string\",\n  \"fecha_inicio\": \"2014-04-21\",\n  \"id_recordatorio\": 206,\n  \"dosis\": null,\n  \"unidad_medida\": null,\n  \"frecuencia_administracion\": null,\n  \"fecha_fin\": \"1978-01-18\",\n  \"observaciones\": null\n}",
-											"options": {
-												"raw": {
-													"headerFamily": "json",
-													"language": "json"
-												}
-											}
-										},
-										"url": {
-											"raw": "{{baseUrl}}/medicamentos",
-											"host": [
-												"{{baseUrl}}"
-											],
-											"path": [
-												"medicamentos"
-											]
-										}
-									},
-									"status": "Unprocessable Entity (WebDAV) (RFC 4918)",
-									"code": 422,
-									"_postman_previewlanguage": "json",
-									"header": [
-										{
-											"key": "Content-Type",
-											"value": "application/json"
-										}
-									],
-									"cookie": [],
-									"body": "{\n  \"detail\": [\n    {\n      \"loc\": [\n        1288,\n        6943\n      ],\n      \"msg\": \"string\",\n      \"type\": \"string\"\n    },\n    {\n      \"loc\": [\n        2656,\n        \"string\"\n      ],\n      \"msg\": \"string\",\n      \"type\": \"string\"\n    }\n  ]\n}"
-								}
-							],
-							"event": [
-								{
-									"listen": "test",
-									"script": {
-										"exec": [
-											"pm.test(\"Medicamento creado\", () => {",
-											"  pm.response.to.have.status(201);",
-											"});",
-											"if (pm.response.code === 201) {",
-											"  const json = pm.response.json();",
-											"  pm.environment.set(\"id_medicamento\", json.id_medicamento);",
-											"}"
-										],
-										"type": "text/javascript",
-										"packages": {},
-										"requests": {}
-									}
-								}
-							]
-						},
-						{
-							"name": "List My Medicamentos",
-							"request": {
-								"method": "GET",
-								"header": [
-									{
-										"key": "Accept",
-										"value": "application/json"
-									}
-								],
-								"url": {
-									"raw": "{{baseUrl}}/medicamentos",
-									"host": [
-										"{{baseUrl}}"
-									],
-									"path": [
-										"medicamentos"
-									]
-								},
-								"description": "Lista los medicamentos activos de las mascotas del usuario."
-							},
-							"response": [
-								{
-									"name": "Successful Response",
-									"originalRequest": {
-										"method": "GET",
-										"header": [
-											{
-												"key": "Accept",
-												"value": "application/json"
-											},
-											{
-												"description": "Added as a part of security scheme: oauth2",
-												"key": "Authorization",
-												"value": "<token>"
-											}
-										],
-										"url": {
-											"raw": "{{baseUrl}}/medicamentos",
-											"host": [
-												"{{baseUrl}}"
-											],
-											"path": [
-												"medicamentos"
-											]
-										}
-									},
-									"status": "OK",
-									"code": 200,
-									"_postman_previewlanguage": "json",
-									"header": [
-										{
-											"key": "Content-Type",
-											"value": "application/json"
-										}
-									],
-									"cookie": [],
-									"body": "[\n  {\n    \"id_mascota\": 1331,\n    \"nombre_medicamento\": \"string\",\n    \"fecha_inicio\": \"2021-08-21\",\n    \"id_medicamento\": 7259,\n    \"activo\": true,\n    \"id_recordatorio\": 1331,\n    \"dosis\": \"string\",\n    \"unidad_medida\": \"string\",\n    \"frecuencia_administracion\": \"string\",\n    \"fecha_fin\": \"2000-02-17\",\n    \"observaciones\": \"string\"\n  },\n  {\n    \"id_mascota\": 2677,\n    \"nombre_medicamento\": \"string\",\n    \"fecha_inicio\": \"1958-05-06\",\n    \"id_medicamento\": 7130,\n    \"activo\": false,\n    \"id_recordatorio\": 6854,\n    \"dosis\": \"string\",\n    \"unidad_medida\": \"string\",\n    \"frecuencia_administracion\": \"string\",\n    \"fecha_fin\": \"1968-04-23\",\n    \"observaciones\": \"string\"\n  }\n]"
-								}
-							]
-						},
-						{
-							"name": "{id_medicamento}",
-							"item": [
-								{
-									"name": "Get Medicamento Detail",
-									"request": {
-										"method": "GET",
-										"header": [
-											{
-												"key": "Accept",
-												"value": "application/json"
-											}
-										],
-										"url": {
-											"raw": "{{baseUrl}}/medicamentos/{{id_medicamento}}",
-											"host": [
-												"{{baseUrl}}"
-											],
-											"path": [
-												"medicamentos",
-												"{{id_medicamento}}"
-											]
-										}
-									},
-									"response": [
-										{
-											"name": "Successful Response",
-											"originalRequest": {
-												"method": "GET",
-												"header": [
-													{
-														"key": "Accept",
-														"value": "application/json"
-													},
-													{
-														"description": "Added as a part of security scheme: oauth2",
-														"key": "Authorization",
-														"value": "<token>"
-													}
-												],
-												"url": {
-													"raw": "{{baseUrl}}/medicamentos/:id_medicamento",
-													"host": [
-														"{{baseUrl}}"
-													],
-													"path": [
-														"medicamentos",
-														":id_medicamento"
-													],
-													"variable": [
-														{
-															"key": "id_medicamento",
-															"value": "5838"
-														}
-													]
-												}
-											},
-											"status": "OK",
-											"code": 200,
-											"_postman_previewlanguage": "json",
-											"header": [
-												{
-													"key": "Content-Type",
-													"value": "application/json"
-												}
-											],
-											"cookie": [],
-											"body": "{\n  \"id_mascota\": 862,\n  \"nombre_medicamento\": \"string\",\n  \"fecha_inicio\": \"1966-01-20\",\n  \"id_medicamento\": 3737,\n  \"activo\": false,\n  \"id_recordatorio\": 7896,\n  \"dosis\": \"string\",\n  \"unidad_medida\": \"string\",\n  \"frecuencia_administracion\": \"string\",\n  \"fecha_fin\": \"2010-01-27\",\n  \"observaciones\": \"string\"\n}"
-										},
-										{
-											"name": "Validation Error",
-											"originalRequest": {
-												"method": "GET",
-												"header": [
-													{
-														"key": "Accept",
-														"value": "application/json"
-													},
-													{
-														"description": "Added as a part of security scheme: oauth2",
-														"key": "Authorization",
-														"value": "<token>"
-													}
-												],
-												"url": {
-													"raw": "{{baseUrl}}/medicamentos/:id_medicamento",
-													"host": [
-														"{{baseUrl}}"
-													],
-													"path": [
-														"medicamentos",
-														":id_medicamento"
-													],
-													"variable": [
-														{
-															"key": "id_medicamento",
-															"value": "5838"
-														}
-													]
-												}
-											},
-											"status": "Unprocessable Entity (WebDAV) (RFC 4918)",
-											"code": 422,
-											"_postman_previewlanguage": "json",
-											"header": [
-												{
-													"key": "Content-Type",
-													"value": "application/json"
-												}
-											],
-											"cookie": [],
-											"body": "{\n  \"detail\": [\n    {\n      \"loc\": [\n        1288,\n        6943\n      ],\n      \"msg\": \"string\",\n      \"type\": \"string\"\n    },\n    {\n      \"loc\": [\n        2656,\n        \"string\"\n      ],\n      \"msg\": \"string\",\n      \"type\": \"string\"\n    }\n  ]\n}"
-										}
-									],
-									"event": [
-										{
-											"listen": "test",
-											"script": {
-												"type": "text/javascript",
-												"exec": [
-													"pm.test(\"Medicamento obtenido\", () => { pm.response.to.have.status(200); });"
-												]
-											}
-										}
-									]
-								},
-								{
-									"name": "Update Medicamento Detail",
-									"request": {
-										"method": "PATCH",
-										"header": [
-											{
-												"key": "Content-Type",
-												"value": "application/json"
-											},
-											{
-												"key": "Accept",
-												"value": "application/json"
-											}
-										],
-										"body": {
-											"mode": "raw",
-											"raw": "{\n  \"id_mascota\": {{id_mascota}},\n  \"id_recordatorio\": null,\n  \"nombre_medicamento\": \"{{nombre_medicamento}}\",\n  \"dosis\": \"250mg\",\n  \"unidad_medida\": \"mg\",\n  \"frecuencia_administracion\": \"cada 8 horas\",\n  \"fecha_inicio\": \"2026-09-23\",\n  \"fecha_fin\": \"2026-10-10\",\n  \"observaciones\": \"Dosis ajustada por el veterinario\"\n}",
-											"options": {
-												"raw": {
-													"language": "json"
-												}
-											}
-										},
-										"url": {
-											"raw": "{{baseUrl}}/medicamentos/{{id_medicamento}}",
-											"host": [
-												"{{baseUrl}}"
-											],
-											"path": [
-												"medicamentos",
-												"{{id_medicamento}}"
-											]
-										},
-										"description": "Actualiza un medicamento del usuario autenticado."
-									},
-									"response": [
-										{
-											"name": "Successful Response",
-											"originalRequest": {
-												"method": "PATCH",
-												"header": [
-													{
-														"key": "Content-Type",
-														"value": "application/json"
-													},
-													{
-														"key": "Accept",
-														"value": "application/json"
-													},
-													{
-														"description": "Added as a part of security scheme: oauth2",
-														"key": "Authorization",
-														"value": "<token>"
-													}
-												],
-												"body": {
-													"mode": "raw",
-													"raw": "{\n  \"id_mascota\": null,\n  \"id_recordatorio\": null,\n  \"nombre_medicamento\": \"string\",\n  \"dosis\": \"string\",\n  \"unidad_medida\": null,\n  \"frecuencia_administracion\": \"string\",\n  \"fecha_inicio\": \"1991-01-17\",\n  \"fecha_fin\": null,\n  \"observaciones\": \"string\"\n}",
-													"options": {
-														"raw": {
-															"headerFamily": "json",
-															"language": "json"
-														}
-													}
-												},
-												"url": {
-													"raw": "{{baseUrl}}/medicamentos/:id_medicamento",
-													"host": [
-														"{{baseUrl}}"
-													],
-													"path": [
-														"medicamentos",
-														":id_medicamento"
-													],
-													"variable": [
-														{
-															"key": "id_medicamento",
-															"value": "5838"
-														}
-													]
-												}
-											},
-											"status": "OK",
-											"code": 200,
-											"_postman_previewlanguage": "json",
-											"header": [
-												{
-													"key": "Content-Type",
-													"value": "application/json"
-												}
-											],
-											"cookie": [],
-											"body": "{\n  \"id_mascota\": 862,\n  \"nombre_medicamento\": \"string\",\n  \"fecha_inicio\": \"1966-01-20\",\n  \"id_medicamento\": 3737,\n  \"activo\": false,\n  \"id_recordatorio\": 7896,\n  \"dosis\": \"string\",\n  \"unidad_medida\": \"string\",\n  \"frecuencia_administracion\": \"string\",\n  \"fecha_fin\": \"2010-01-27\",\n  \"observaciones\": \"string\"\n}"
-										},
-										{
-											"name": "Validation Error",
-											"originalRequest": {
-												"method": "PATCH",
-												"header": [
-													{
-														"key": "Content-Type",
-														"value": "application/json"
-													},
-													{
-														"key": "Accept",
-														"value": "application/json"
-													},
-													{
-														"description": "Added as a part of security scheme: oauth2",
-														"key": "Authorization",
-														"value": "<token>"
-													}
-												],
-												"body": {
-													"mode": "raw",
-													"raw": "{\n  \"id_mascota\": null,\n  \"id_recordatorio\": null,\n  \"nombre_medicamento\": \"string\",\n  \"dosis\": \"string\",\n  \"unidad_medida\": null,\n  \"frecuencia_administracion\": \"string\",\n  \"fecha_inicio\": \"1991-01-17\",\n  \"fecha_fin\": null,\n  \"observaciones\": \"string\"\n}",
-													"options": {
-														"raw": {
-															"headerFamily": "json",
-															"language": "json"
-														}
-													}
-												},
-												"url": {
-													"raw": "{{baseUrl}}/medicamentos/:id_medicamento",
-													"host": [
-														"{{baseUrl}}"
-													],
-													"path": [
-														"medicamentos",
-														":id_medicamento"
-													],
-													"variable": [
-														{
-															"key": "id_medicamento",
-															"value": "5838"
-														}
-													]
-												}
-											},
-											"status": "Unprocessable Entity (WebDAV) (RFC 4918)",
-											"code": 422,
-											"_postman_previewlanguage": "json",
-											"header": [
-												{
-													"key": "Content-Type",
-													"value": "application/json"
-												}
-											],
-											"cookie": [],
-											"body": "{\n  \"detail\": [\n    {\n      \"loc\": [\n        1288,\n        6943\n      ],\n      \"msg\": \"string\",\n      \"type\": \"string\"\n    },\n    {\n      \"loc\": [\n        2656,\n        \"string\"\n      ],\n      \"msg\": \"string\",\n      \"type\": \"string\"\n    }\n  ]\n}"
-										}
-									],
-									"event": [
-										{
-											"listen": "test",
-											"script": {
-												"type": "text/javascript",
-												"exec": [
-													"pm.test(\"Medicamento actualizado\", () => { pm.response.to.have.status(200); });"
-												]
-											}
-										}
-									]
-								},
-								{
-									"name": "Deactivate Medicamento",
-									"request": {
-										"method": "DELETE",
-										"header": [
-											{
-												"key": "Accept",
-												"value": "application/json"
-											}
-										],
-										"url": {
-											"raw": "{{baseUrl}}/medicamentos/{{id_medicamento}}",
-											"host": [
-												"{{baseUrl}}"
-											],
-											"path": [
-												"medicamentos",
-												"{{id_medicamento}}"
-											]
-										},
-										"description": "Desactiva un medicamento sin borrarlo físicamente."
-									},
-									"response": [
-										{
-											"name": "Successful Response",
-											"originalRequest": {
-												"method": "DELETE",
-												"header": [
-													{
-														"key": "Accept",
-														"value": "application/json"
-													},
-													{
-														"description": "Added as a part of security scheme: oauth2",
-														"key": "Authorization",
-														"value": "<token>"
-													}
-												],
-												"url": {
-													"raw": "{{baseUrl}}/medicamentos/:id_medicamento",
-													"host": [
-														"{{baseUrl}}"
-													],
-													"path": [
-														"medicamentos",
-														":id_medicamento"
-													],
-													"variable": [
-														{
-															"key": "id_medicamento",
-															"value": "5838"
-														}
-													]
-												}
-											},
-											"status": "OK",
-											"code": 200,
-											"_postman_previewlanguage": "json",
-											"header": [
-												{
-													"key": "Content-Type",
-													"value": "application/json"
-												}
-											],
-											"cookie": [],
-											"body": "{\n  \"id_mascota\": 862,\n  \"nombre_medicamento\": \"string\",\n  \"fecha_inicio\": \"1966-01-20\",\n  \"id_medicamento\": 3737,\n  \"activo\": false,\n  \"id_recordatorio\": 7896,\n  \"dosis\": \"string\",\n  \"unidad_medida\": \"string\",\n  \"frecuencia_administracion\": \"string\",\n  \"fecha_fin\": \"2010-01-27\",\n  \"observaciones\": \"string\"\n}"
-										},
-										{
-											"name": "Validation Error",
-											"originalRequest": {
-												"method": "DELETE",
-												"header": [
-													{
-														"key": "Accept",
-														"value": "application/json"
-													},
-													{
-														"description": "Added as a part of security scheme: oauth2",
-														"key": "Authorization",
-														"value": "<token>"
-													}
-												],
-												"url": {
-													"raw": "{{baseUrl}}/medicamentos/:id_medicamento",
-													"host": [
-														"{{baseUrl}}"
-													],
-													"path": [
-														"medicamentos",
-														":id_medicamento"
-													],
-													"variable": [
-														{
-															"key": "id_medicamento",
-															"value": "5838"
-														}
-													]
-												}
-											},
-											"status": "Unprocessable Entity (WebDAV) (RFC 4918)",
-											"code": 422,
-											"_postman_previewlanguage": "json",
-											"header": [
-												{
-													"key": "Content-Type",
-													"value": "application/json"
-												}
-											],
-											"cookie": [],
-											"body": "{\n  \"detail\": [\n    {\n      \"loc\": [\n        1288,\n        6943\n      ],\n      \"msg\": \"string\",\n      \"type\": \"string\"\n    },\n    {\n      \"loc\": [\n        2656,\n        \"string\"\n      ],\n      \"msg\": \"string\",\n      \"type\": \"string\"\n    }\n  ]\n}"
-										}
-									],
-									"event": [
-										{
-											"listen": "prerequest",
-											"script": {
-												"type": "text/javascript",
-												"exec": [
-													"// Se salta para conservar el dato activo y poder verificarlo despues con GET.",
-													"pm.execution.skipRequest();"
-												]
-											}
-										},
-										{
-											"listen": "test",
-											"script": {
-												"type": "text/javascript",
-												"exec": [
-													"pm.test(\"Medicamento desactivado\", () => { pm.response.to.have.status(200); });"
-												]
-											}
-										}
-									]
-								}
-							]
-						}
-					],
-					"event": [
-						{
-							"listen": "prerequest",
-							"script": {
-								"type": "text/javascript",
-								"packages": {},
-								"requests": {},
-								"exec": [
-									""
-								]
-							}
-						},
-						{
-							"listen": "test",
-							"script": {
-								"type": "text/javascript",
-								"packages": {},
-								"requests": {},
-								"exec": [
-									"pm.test(\"No es error de servidor\", () => {",
-									"  pm.response.to.not.be.serverError;",
-									"});",
-									"pm.test(\"Content-Type es JSON\", () => {",
-									"  pm.response.to.have.header(\"Content-Type\");",
-									"});"
-								]
-							}
-						}
-					]
-				},
-				{
 					"name": "recordatorios",
 					"item": [
 						{
@@ -7072,6 +6392,686 @@
 					]
 				},
 				{
+					"name": "medicamentos",
+					"item": [
+						{
+							"name": "Create Medicamento For Current User",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									},
+									{
+										"key": "Accept",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"id_mascota\": {{id_mascota}},\n  \"id_recordatorio\": {{id_recordatorio}},\n  \"nombre_medicamento\": \"{{nombre_medicamento}}\",\n  \"fecha_inicio\": \"{{fecha_inicio_medicamento}}\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{baseUrl}}/medicamentos",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"medicamentos"
+									]
+								},
+								"description": "Crea un medicamento para una mascota del usuario autenticado."
+							},
+							"response": [
+								{
+									"name": "Successful Response",
+									"originalRequest": {
+										"method": "POST",
+										"header": [
+											{
+												"key": "Content-Type",
+												"value": "application/json"
+											},
+											{
+												"key": "Accept",
+												"value": "application/json"
+											},
+											{
+												"description": "Added as a part of security scheme: oauth2",
+												"key": "Authorization",
+												"value": "<token>"
+											}
+										],
+										"body": {
+											"mode": "raw",
+											"raw": "{\n  \"id_mascota\": 8876,\n  \"nombre_medicamento\": \"string\",\n  \"fecha_inicio\": \"2014-04-21\",\n  \"id_recordatorio\": 206,\n  \"dosis\": null,\n  \"unidad_medida\": null,\n  \"frecuencia_administracion\": null,\n  \"fecha_fin\": \"1978-01-18\",\n  \"observaciones\": null\n}",
+											"options": {
+												"raw": {
+													"headerFamily": "json",
+													"language": "json"
+												}
+											}
+										},
+										"url": {
+											"raw": "{{baseUrl}}/medicamentos",
+											"host": [
+												"{{baseUrl}}"
+											],
+											"path": [
+												"medicamentos"
+											]
+										}
+									},
+									"status": "Created",
+									"code": 201,
+									"_postman_previewlanguage": "json",
+									"header": [
+										{
+											"key": "Content-Type",
+											"value": "application/json"
+										}
+									],
+									"cookie": [],
+									"body": "{\n  \"id_mascota\": 862,\n  \"nombre_medicamento\": \"string\",\n  \"fecha_inicio\": \"1966-01-20\",\n  \"id_medicamento\": 3737,\n  \"activo\": false,\n  \"id_recordatorio\": 7896,\n  \"dosis\": \"string\",\n  \"unidad_medida\": \"string\",\n  \"frecuencia_administracion\": \"string\",\n  \"fecha_fin\": \"2010-01-27\",\n  \"observaciones\": \"string\"\n}"
+								},
+								{
+									"name": "Validation Error",
+									"originalRequest": {
+										"method": "POST",
+										"header": [
+											{
+												"key": "Content-Type",
+												"value": "application/json"
+											},
+											{
+												"key": "Accept",
+												"value": "application/json"
+											},
+											{
+												"description": "Added as a part of security scheme: oauth2",
+												"key": "Authorization",
+												"value": "<token>"
+											}
+										],
+										"body": {
+											"mode": "raw",
+											"raw": "{\n  \"id_mascota\": 8876,\n  \"nombre_medicamento\": \"string\",\n  \"fecha_inicio\": \"2014-04-21\",\n  \"id_recordatorio\": 206,\n  \"dosis\": null,\n  \"unidad_medida\": null,\n  \"frecuencia_administracion\": null,\n  \"fecha_fin\": \"1978-01-18\",\n  \"observaciones\": null\n}",
+											"options": {
+												"raw": {
+													"headerFamily": "json",
+													"language": "json"
+												}
+											}
+										},
+										"url": {
+											"raw": "{{baseUrl}}/medicamentos",
+											"host": [
+												"{{baseUrl}}"
+											],
+											"path": [
+												"medicamentos"
+											]
+										}
+									},
+									"status": "Unprocessable Entity (WebDAV) (RFC 4918)",
+									"code": 422,
+									"_postman_previewlanguage": "json",
+									"header": [
+										{
+											"key": "Content-Type",
+											"value": "application/json"
+										}
+									],
+									"cookie": [],
+									"body": "{\n  \"detail\": [\n    {\n      \"loc\": [\n        1288,\n        6943\n      ],\n      \"msg\": \"string\",\n      \"type\": \"string\"\n    },\n    {\n      \"loc\": [\n        2656,\n        \"string\"\n      ],\n      \"msg\": \"string\",\n      \"type\": \"string\"\n    }\n  ]\n}"
+								}
+							],
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"exec": [
+											"pm.test(\"Medicamento creado\", () => {",
+											"  pm.response.to.have.status(201);",
+											"});",
+											"if (pm.response.code === 201) {",
+											"  const json = pm.response.json();",
+											"  pm.environment.set(\"id_medicamento\", json.id_medicamento);",
+											"}"
+										],
+										"type": "text/javascript",
+										"packages": {},
+										"requests": {}
+									}
+								}
+							]
+						},
+						{
+							"name": "List My Medicamentos",
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/medicamentos",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"medicamentos"
+									]
+								},
+								"description": "Lista los medicamentos activos de las mascotas del usuario."
+							},
+							"response": [
+								{
+									"name": "Successful Response",
+									"originalRequest": {
+										"method": "GET",
+										"header": [
+											{
+												"key": "Accept",
+												"value": "application/json"
+											},
+											{
+												"description": "Added as a part of security scheme: oauth2",
+												"key": "Authorization",
+												"value": "<token>"
+											}
+										],
+										"url": {
+											"raw": "{{baseUrl}}/medicamentos",
+											"host": [
+												"{{baseUrl}}"
+											],
+											"path": [
+												"medicamentos"
+											]
+										}
+									},
+									"status": "OK",
+									"code": 200,
+									"_postman_previewlanguage": "json",
+									"header": [
+										{
+											"key": "Content-Type",
+											"value": "application/json"
+										}
+									],
+									"cookie": [],
+									"body": "[\n  {\n    \"id_mascota\": 1331,\n    \"nombre_medicamento\": \"string\",\n    \"fecha_inicio\": \"2021-08-21\",\n    \"id_medicamento\": 7259,\n    \"activo\": true,\n    \"id_recordatorio\": 1331,\n    \"dosis\": \"string\",\n    \"unidad_medida\": \"string\",\n    \"frecuencia_administracion\": \"string\",\n    \"fecha_fin\": \"2000-02-17\",\n    \"observaciones\": \"string\"\n  },\n  {\n    \"id_mascota\": 2677,\n    \"nombre_medicamento\": \"string\",\n    \"fecha_inicio\": \"1958-05-06\",\n    \"id_medicamento\": 7130,\n    \"activo\": false,\n    \"id_recordatorio\": 6854,\n    \"dosis\": \"string\",\n    \"unidad_medida\": \"string\",\n    \"frecuencia_administracion\": \"string\",\n    \"fecha_fin\": \"1968-04-23\",\n    \"observaciones\": \"string\"\n  }\n]"
+								}
+							]
+						},
+						{
+							"name": "{id_medicamento}",
+							"item": [
+								{
+									"name": "Get Medicamento Detail",
+									"request": {
+										"method": "GET",
+										"header": [
+											{
+												"key": "Accept",
+												"value": "application/json"
+											}
+										],
+										"url": {
+											"raw": "{{baseUrl}}/medicamentos/{{id_medicamento}}",
+											"host": [
+												"{{baseUrl}}"
+											],
+											"path": [
+												"medicamentos",
+												"{{id_medicamento}}"
+											]
+										}
+									},
+									"response": [
+										{
+											"name": "Successful Response",
+											"originalRequest": {
+												"method": "GET",
+												"header": [
+													{
+														"key": "Accept",
+														"value": "application/json"
+													},
+													{
+														"description": "Added as a part of security scheme: oauth2",
+														"key": "Authorization",
+														"value": "<token>"
+													}
+												],
+												"url": {
+													"raw": "{{baseUrl}}/medicamentos/:id_medicamento",
+													"host": [
+														"{{baseUrl}}"
+													],
+													"path": [
+														"medicamentos",
+														":id_medicamento"
+													],
+													"variable": [
+														{
+															"key": "id_medicamento",
+															"value": "5838"
+														}
+													]
+												}
+											},
+											"status": "OK",
+											"code": 200,
+											"_postman_previewlanguage": "json",
+											"header": [
+												{
+													"key": "Content-Type",
+													"value": "application/json"
+												}
+											],
+											"cookie": [],
+											"body": "{\n  \"id_mascota\": 862,\n  \"nombre_medicamento\": \"string\",\n  \"fecha_inicio\": \"1966-01-20\",\n  \"id_medicamento\": 3737,\n  \"activo\": false,\n  \"id_recordatorio\": 7896,\n  \"dosis\": \"string\",\n  \"unidad_medida\": \"string\",\n  \"frecuencia_administracion\": \"string\",\n  \"fecha_fin\": \"2010-01-27\",\n  \"observaciones\": \"string\"\n}"
+										},
+										{
+											"name": "Validation Error",
+											"originalRequest": {
+												"method": "GET",
+												"header": [
+													{
+														"key": "Accept",
+														"value": "application/json"
+													},
+													{
+														"description": "Added as a part of security scheme: oauth2",
+														"key": "Authorization",
+														"value": "<token>"
+													}
+												],
+												"url": {
+													"raw": "{{baseUrl}}/medicamentos/:id_medicamento",
+													"host": [
+														"{{baseUrl}}"
+													],
+													"path": [
+														"medicamentos",
+														":id_medicamento"
+													],
+													"variable": [
+														{
+															"key": "id_medicamento",
+															"value": "5838"
+														}
+													]
+												}
+											},
+											"status": "Unprocessable Entity (WebDAV) (RFC 4918)",
+											"code": 422,
+											"_postman_previewlanguage": "json",
+											"header": [
+												{
+													"key": "Content-Type",
+													"value": "application/json"
+												}
+											],
+											"cookie": [],
+											"body": "{\n  \"detail\": [\n    {\n      \"loc\": [\n        1288,\n        6943\n      ],\n      \"msg\": \"string\",\n      \"type\": \"string\"\n    },\n    {\n      \"loc\": [\n        2656,\n        \"string\"\n      ],\n      \"msg\": \"string\",\n      \"type\": \"string\"\n    }\n  ]\n}"
+										}
+									],
+									"event": [
+										{
+											"listen": "test",
+											"script": {
+												"type": "text/javascript",
+												"exec": [
+													"pm.test(\"Medicamento obtenido\", () => { pm.response.to.have.status(200); });"
+												]
+											}
+										}
+									]
+								},
+								{
+									"name": "Update Medicamento Detail",
+									"request": {
+										"method": "PATCH",
+										"header": [
+											{
+												"key": "Content-Type",
+												"value": "application/json"
+											},
+											{
+												"key": "Accept",
+												"value": "application/json"
+											}
+										],
+										"body": {
+											"mode": "raw",
+											"raw": "{\n  \"id_mascota\": {{id_mascota}},\n  \"id_recordatorio\": {{id_recordatorio}},\n  \"nombre_medicamento\": \"{{nombre_medicamento}}\",\n  \"dosis\": \"250mg\",\n  \"unidad_medida\": \"mg\",\n  \"frecuencia_administracion\": \"cada 8 horas\",\n  \"fecha_inicio\": \"2026-09-23\",\n  \"fecha_fin\": \"2026-10-10\",\n  \"observaciones\": \"Dosis ajustada por el veterinario\"\n}",
+											"options": {
+												"raw": {
+													"language": "json"
+												}
+											}
+										},
+										"url": {
+											"raw": "{{baseUrl}}/medicamentos/{{id_medicamento}}",
+											"host": [
+												"{{baseUrl}}"
+											],
+											"path": [
+												"medicamentos",
+												"{{id_medicamento}}"
+											]
+										},
+										"description": "Actualiza un medicamento del usuario autenticado."
+									},
+									"response": [
+										{
+											"name": "Successful Response",
+											"originalRequest": {
+												"method": "PATCH",
+												"header": [
+													{
+														"key": "Content-Type",
+														"value": "application/json"
+													},
+													{
+														"key": "Accept",
+														"value": "application/json"
+													},
+													{
+														"description": "Added as a part of security scheme: oauth2",
+														"key": "Authorization",
+														"value": "<token>"
+													}
+												],
+												"body": {
+													"mode": "raw",
+													"raw": "{\n  \"id_mascota\": null,\n  \"id_recordatorio\": null,\n  \"nombre_medicamento\": \"string\",\n  \"dosis\": \"string\",\n  \"unidad_medida\": null,\n  \"frecuencia_administracion\": \"string\",\n  \"fecha_inicio\": \"1991-01-17\",\n  \"fecha_fin\": null,\n  \"observaciones\": \"string\"\n}",
+													"options": {
+														"raw": {
+															"headerFamily": "json",
+															"language": "json"
+														}
+													}
+												},
+												"url": {
+													"raw": "{{baseUrl}}/medicamentos/:id_medicamento",
+													"host": [
+														"{{baseUrl}}"
+													],
+													"path": [
+														"medicamentos",
+														":id_medicamento"
+													],
+													"variable": [
+														{
+															"key": "id_medicamento",
+															"value": "5838"
+														}
+													]
+												}
+											},
+											"status": "OK",
+											"code": 200,
+											"_postman_previewlanguage": "json",
+											"header": [
+												{
+													"key": "Content-Type",
+													"value": "application/json"
+												}
+											],
+											"cookie": [],
+											"body": "{\n  \"id_mascota\": 862,\n  \"nombre_medicamento\": \"string\",\n  \"fecha_inicio\": \"1966-01-20\",\n  \"id_medicamento\": 3737,\n  \"activo\": false,\n  \"id_recordatorio\": 7896,\n  \"dosis\": \"string\",\n  \"unidad_medida\": \"string\",\n  \"frecuencia_administracion\": \"string\",\n  \"fecha_fin\": \"2010-01-27\",\n  \"observaciones\": \"string\"\n}"
+										},
+										{
+											"name": "Validation Error",
+											"originalRequest": {
+												"method": "PATCH",
+												"header": [
+													{
+														"key": "Content-Type",
+														"value": "application/json"
+													},
+													{
+														"key": "Accept",
+														"value": "application/json"
+													},
+													{
+														"description": "Added as a part of security scheme: oauth2",
+														"key": "Authorization",
+														"value": "<token>"
+													}
+												],
+												"body": {
+													"mode": "raw",
+													"raw": "{\n  \"id_mascota\": null,\n  \"id_recordatorio\": null,\n  \"nombre_medicamento\": \"string\",\n  \"dosis\": \"string\",\n  \"unidad_medida\": null,\n  \"frecuencia_administracion\": \"string\",\n  \"fecha_inicio\": \"1991-01-17\",\n  \"fecha_fin\": null,\n  \"observaciones\": \"string\"\n}",
+													"options": {
+														"raw": {
+															"headerFamily": "json",
+															"language": "json"
+														}
+													}
+												},
+												"url": {
+													"raw": "{{baseUrl}}/medicamentos/:id_medicamento",
+													"host": [
+														"{{baseUrl}}"
+													],
+													"path": [
+														"medicamentos",
+														":id_medicamento"
+													],
+													"variable": [
+														{
+															"key": "id_medicamento",
+															"value": "5838"
+														}
+													]
+												}
+											},
+											"status": "Unprocessable Entity (WebDAV) (RFC 4918)",
+											"code": 422,
+											"_postman_previewlanguage": "json",
+											"header": [
+												{
+													"key": "Content-Type",
+													"value": "application/json"
+												}
+											],
+											"cookie": [],
+											"body": "{\n  \"detail\": [\n    {\n      \"loc\": [\n        1288,\n        6943\n      ],\n      \"msg\": \"string\",\n      \"type\": \"string\"\n    },\n    {\n      \"loc\": [\n        2656,\n        \"string\"\n      ],\n      \"msg\": \"string\",\n      \"type\": \"string\"\n    }\n  ]\n}"
+										}
+									],
+									"event": [
+										{
+											"listen": "test",
+											"script": {
+												"type": "text/javascript",
+												"exec": [
+													"pm.test(\"Medicamento actualizado\", () => { pm.response.to.have.status(200); });"
+												]
+											}
+										}
+									]
+								},
+								{
+									"name": "Deactivate Medicamento",
+									"request": {
+										"method": "DELETE",
+										"header": [
+											{
+												"key": "Accept",
+												"value": "application/json"
+											}
+										],
+										"url": {
+											"raw": "{{baseUrl}}/medicamentos/{{id_medicamento}}",
+											"host": [
+												"{{baseUrl}}"
+											],
+											"path": [
+												"medicamentos",
+												"{{id_medicamento}}"
+											]
+										},
+										"description": "Desactiva un medicamento sin borrarlo físicamente."
+									},
+									"response": [
+										{
+											"name": "Successful Response",
+											"originalRequest": {
+												"method": "DELETE",
+												"header": [
+													{
+														"key": "Accept",
+														"value": "application/json"
+													},
+													{
+														"description": "Added as a part of security scheme: oauth2",
+														"key": "Authorization",
+														"value": "<token>"
+													}
+												],
+												"url": {
+													"raw": "{{baseUrl}}/medicamentos/:id_medicamento",
+													"host": [
+														"{{baseUrl}}"
+													],
+													"path": [
+														"medicamentos",
+														":id_medicamento"
+													],
+													"variable": [
+														{
+															"key": "id_medicamento",
+															"value": "5838"
+														}
+													]
+												}
+											},
+											"status": "OK",
+											"code": 200,
+											"_postman_previewlanguage": "json",
+											"header": [
+												{
+													"key": "Content-Type",
+													"value": "application/json"
+												}
+											],
+											"cookie": [],
+											"body": "{\n  \"id_mascota\": 862,\n  \"nombre_medicamento\": \"string\",\n  \"fecha_inicio\": \"1966-01-20\",\n  \"id_medicamento\": 3737,\n  \"activo\": false,\n  \"id_recordatorio\": 7896,\n  \"dosis\": \"string\",\n  \"unidad_medida\": \"string\",\n  \"frecuencia_administracion\": \"string\",\n  \"fecha_fin\": \"2010-01-27\",\n  \"observaciones\": \"string\"\n}"
+										},
+										{
+											"name": "Validation Error",
+											"originalRequest": {
+												"method": "DELETE",
+												"header": [
+													{
+														"key": "Accept",
+														"value": "application/json"
+													},
+													{
+														"description": "Added as a part of security scheme: oauth2",
+														"key": "Authorization",
+														"value": "<token>"
+													}
+												],
+												"url": {
+													"raw": "{{baseUrl}}/medicamentos/:id_medicamento",
+													"host": [
+														"{{baseUrl}}"
+													],
+													"path": [
+														"medicamentos",
+														":id_medicamento"
+													],
+													"variable": [
+														{
+															"key": "id_medicamento",
+															"value": "5838"
+														}
+													]
+												}
+											},
+											"status": "Unprocessable Entity (WebDAV) (RFC 4918)",
+											"code": 422,
+											"_postman_previewlanguage": "json",
+											"header": [
+												{
+													"key": "Content-Type",
+													"value": "application/json"
+												}
+											],
+											"cookie": [],
+											"body": "{\n  \"detail\": [\n    {\n      \"loc\": [\n        1288,\n        6943\n      ],\n      \"msg\": \"string\",\n      \"type\": \"string\"\n    },\n    {\n      \"loc\": [\n        2656,\n        \"string\"\n      ],\n      \"msg\": \"string\",\n      \"type\": \"string\"\n    }\n  ]\n}"
+										}
+									],
+									"event": [
+										{
+											"listen": "prerequest",
+											"script": {
+												"type": "text/javascript",
+												"exec": [
+													"// Se salta para conservar el dato activo y poder verificarlo despues con GET.",
+													"pm.execution.skipRequest();"
+												]
+											}
+										},
+										{
+											"listen": "test",
+											"script": {
+												"type": "text/javascript",
+												"exec": [
+													"pm.test(\"Medicamento desactivado\", () => { pm.response.to.have.status(200); });"
+												]
+											}
+										}
+									]
+								}
+							]
+						}
+					],
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"packages": {},
+								"requests": {},
+								"exec": [
+									""
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"packages": {},
+								"requests": {},
+								"exec": [
+									"pm.test(\"No es error de servidor\", () => {",
+									"  pm.response.to.not.be.serverError;",
+									"});",
+									"pm.test(\"Content-Type es JSON\", () => {",
+									"  pm.response.to.have.header(\"Content-Type\");",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
 					"name": "vacunas",
 					"item": [
 						{
@@ -7090,7 +7090,7 @@
 								],
 								"body": {
 									"mode": "raw",
-									"raw": "{\n  \"id_mascota\": {{id_mascota}},\n  \"nombre_vacuna\": \"{{nombre_vacuna}}\",\n  \"fecha_aplicacion\": \"{{fecha_aplicacion}}\"\n}",
+									"raw": "{\n  \"id_mascota\": {{id_mascota}},\n  \"id_recordatorio\": {{id_recordatorio}},\n  \"nombre_vacuna\": \"{{nombre_vacuna}}\",\n  \"fecha_aplicacion\": \"{{fecha_aplicacion}}\"\n}",
 									"options": {
 										"raw": {
 											"language": "json"
@@ -7435,7 +7435,7 @@
 										],
 										"body": {
 											"mode": "raw",
-											"raw": "{\n  \"id_mascota\": {{id_mascota}},\n  \"id_recordatorio\": null,\n  \"nombre_vacuna\": \"{{nombre_vacuna}}\",\n  \"fecha_aplicacion\": \"2026-09-23\",\n  \"fecha_proxima_dosis\": \"2027-09-23\",\n  \"numero_dosis\": 1,\n  \"lote\": \"RAB-2026-0045\",\n  \"veterinario_nombre\": \"Dr. Carlos Mendoza Ríos\"\n}",
+											"raw": "{\n  \"id_mascota\": {{id_mascota}},\n  \"id_recordatorio\": {{id_recordatorio}},\n  \"nombre_vacuna\": \"{{nombre_vacuna}}\",\n  \"fecha_aplicacion\": \"2026-09-23\",\n  \"fecha_proxima_dosis\": \"2027-09-23\",\n  \"numero_dosis\": 1,\n  \"lote\": \"RAB-2026-0045\",\n  \"veterinario_nombre\": \"Dr. Carlos Mendoza Ríos\"\n}",
 											"options": {
 												"raw": {
 													"language": "json"
@@ -8822,7 +8822,7 @@
 										],
 										"body": {
 											"mode": "raw",
-											"raw": "{\n  \"calificacion\": 4,\n  \"comentario\": \"Muy buena atención en general, aunque la espera fue un poco larga. El Dr. Mendoza es excelente.\"\n}",
+											"raw": "{\n  \"calificacion\": 4,\n  \"comentario\": \"{{comentario_resena}} (editado tras la atencion)\"\n}",
 											"options": {
 												"raw": {
 													"language": "json"
@@ -9155,7 +9155,7 @@
 								],
 								"body": {
 									"mode": "raw",
-									"raw": "{\n  \"id_usuario_destinatario\": {{id_usuario_destinatario}},\n  \"contenido\": \"{{contenido_mensaje}}\"\n}",
+									"raw": "{\n  \"id_usuario_destinatario\": {{id_usuario_destinatario}},\n  \"id_veterinaria\": {{id_veterinaria}},\n  \"id_cita\": {{id_cita}},\n  \"contenido\": \"{{contenido_mensaje}}\"\n}",
 									"options": {
 										"raw": {
 											"language": "json"
