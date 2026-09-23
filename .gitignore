@@ -31,3 +31,30 @@ Thumbs.db
 
 #dbdiagram
 *erd.dbdiagram
+
+# Postman/Newman: artefactos generados por corridas, no versionar
+postman/env_runtime.json
+postman/resultados.json
+newman_run.json
+
+# Devenv
+.devenv*
+devenv.local.nix
+devenv.local.yaml
+
+# direnv
+.direnv
+
+# pre-commit
+.pre-commit-config.yaml
+
+# Devenv
+.devenv*
+devenv.local.nix
+devenv.local.yaml
+
+# direnv
+.direnv
+
+# pre-commit
+.pre-commit-config.yaml

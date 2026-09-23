@@ -1,0 +1,161 @@
+# Pruebas masivas con Postman/Newman — PeludOS
+
+Este directorio corre **toda la API en dos pasadas encadenadas**, con datos
+distintos por iteración (data-driven, un CSV = varios usuarios de punta a
+punta: mascota, cita, carrito, pedido, reseña, mensaje).
+
+Verificado de punta a punta el 23/09 con base de datos limpia:
+**500/500 aserciones, 0 fallos, exit code 0.**
+
+## Por qué dos pasadas y no una sola
+
+`veterinarias`, `profesionales` y `productos` exigen rol `administrador` en
+sus `POST`/`PATCH`/`DELETE` (`require_roles("administrador")` en
+`app/routers/{veterinarias,profesionales,productos}.py`). El registro público
+(`app/crud/usuario.py`) siempre crea usuarios con `rol="cliente"` — no hay
+forma de que un usuario del CSV cree una veterinaria.
+
+Por eso la Collection tiene **2 carpetas top-level**:
+
+- **`00 - Setup Admin`**: se corre **una sola vez**, sin CSV. Loguea con un
+  admin fijo y crea 1 veterinaria, 1 profesional y 1 producto compartidos.
+  Guarda sus IDs (`id_veterinaria`, `id_profesional`, `id_producto`,
+  `id_usuario_admin`) en el Environment.
+- **`01 - Flujo Cliente`**: se corre con el CSV (una iteración por fila).
+  Cada iteración registra un cliente nuevo, crea su mascota, agenda cita con
+  el profesional/veterinaria de Setup Admin, compra un producto, hace un
+  pedido, deja una reseña y envía un mensaje.
+
+## 1. Base de datos limpia (recomendado antes de cada corrida completa)
+
+```bash
+docker compose down -v
+docker compose up -d
+docker compose exec api alembic upgrade head
+```
+
+## 2. Crear el admin fijo (una sola vez por base de datos)
+
+```bash
+docker compose exec api python -m scripts.create_admin \
+  --correo admin@peludos.com --nombre "Admin QA" --contrasena "AdminPass123!"
+```
+
+`Login Admin` (dentro de `00 - Setup Admin`) usa exactamente estas
+credenciales. Si las cambias, edítalas también en esa request.
+
+## 3. Sin Newman instalado: usa el contenedor oficial de Node
+
+No hace falta instalar nada en el host. Cada comando de abajo levanta un
+contenedor efímero con Node 22 y ejecuta Newman dentro:
+
+```bash
+docker run --rm --network host -v "$PWD":/work -w /work node:22-alpine \
+  npx --yes newman run <args...>
+```
+
+## 4. Paso 1 — Setup Admin (una sola corrida, sin `-d`)
+
+**Importante:** usa `--export-environment` para guardar los IDs que genera
+(`id_veterinaria`, etc.) en un archivo. Sin esto, el Paso 2 —que corre en un
+proceso Docker separado— no vería esos valores y fallaría con variables
+vacías.
+
+```bash
+docker run --rm --network host -v "$PWD":/work -w /work node:22-alpine \
+  npx --yes newman run postman/PeludOS.postman_collection.json \
+  -e postman/PeludOS.postman_environment.json \
+  --folder "00 - Setup Admin" \
+  --export-environment postman/env_runtime.json
+```
+
+Debe terminar en `11 requests, 0 failed`. Los 404 en `Update/Deactivate
+Veterinaria/Profesional/Producto Detail` son normales (esas requests usan un
+ID de ejemplo del OpenAPI que aún no existe) y no cuentan como fallo.
+
+## 5. Paso 2 — Flujo Cliente (una iteración por fila del CSV)
+
+Usa el environment **exportado** en el paso anterior (`env_runtime.json`),
+no el original:
+
+```bash
+docker run --rm --network host -v "$PWD":/work -w /work node:22-alpine \
+  npx --yes newman run postman/PeludOS.postman_collection.json \
+  -e postman/env_runtime.json \
+  -d postman/data/casos_e2e.csv \
+  --folder "01 - Flujo Cliente" \
+  --reporters cli,json \
+  --reporter-json-export postman/resultados.json
+```
+
+Revisa `postman/resultados.json` para ver, por iteración y por request, el
+body exacto que se envió y la respuesta completa si algo falla.
+
+`env_runtime.json` y `resultados.json` son artefactos de una corrida — no se
+versionan (agrégalos a `.gitignore` si aún no están).
+
+## 6. En la UI de Postman (Collection Runner)
+
+1. Importa `PeludOS.postman_collection.json` y `PeludOS.postman_environment.json`.
+2. Selecciona el Environment importado (arriba a la derecha).
+3. Corre primero la carpeta `00 - Setup Admin` sola (Runner → selecciona solo
+   esa carpeta, sin Data file).
+4. Corre luego `01 - Flujo Cliente` con **Data file** =
+   `postman/data/casos_e2e.csv` (Iterations se ajusta solo a 4).
+
+A diferencia de Newman, la UI comparte el Environment en memoria entre
+corridas dentro de la misma sesión — no hace falta exportar/reimportar nada
+si usas siempre el mismo Environment seleccionado.
+
+## 7. Datos: `data/casos_e2e.csv`
+
+Una fila = un cliente nuevo con su mascota, cita, compra, pedido, reseña y
+mensaje. Columnas activas: `nombre_completo`, `correo_electronico`,
+`telefono`, `direccion`, `contrasena`, `nombre_mascota`, `especie`, `raza`,
+`sexo`, `fecha_nacimiento`, `peso_kg`, `color_mascota`, `fecha_cita`,
+`motivo_cita`, `cantidad_carrito`, `direccion_entrega`, `calificacion_resena`,
+`comentario_resena`, `titulo_recordatorio`, `tipo_recordatorio`,
+`fecha_programada`, `nombre_vacuna`, `fecha_aplicacion`,
+`nombre_medicamento`, `fecha_inicio_medicamento`.
+
+Las columnas `nombre_comercial`, `direccion_vet`, `telefono_vet`,
+`nombre_profesional`, `especialidad`, `numero_registro`, `precio_compra`,
+`precio_venta`, `stock` quedaron huérfanas (la veterinaria/profesional/
+producto ahora se crean una sola vez en Setup Admin, no por fila). Postman
+las ignora; no rompen nada si las dejas o las borras del CSV.
+
+Reglas si agregas filas:
+- `correo_electronico`: único (usa un sufijo `.qaN@test.com` nuevo en cada
+  corrida si no vas a limpiar la base entre corridas).
+- `fecha_nacimiento` / `fecha_aplicacion` / `fecha_inicio_medicamento`:
+  `YYYY-MM-DD`.
+- `fecha_cita` / `fecha_programada`: ISO 8601 con hora, en el futuro.
+- `peso_kg`: punto decimal, nunca coma.
+- `sexo`: solo `macho` o `hembra`.
+
+## 8. Guards que ya están en la Collection (no los quites)
+
+- **`Deactivate Current User`** tiene un `prerequest` con
+  `pm.execution.skipRequest()` — si no estuviera, cada iteración desactivaría
+  al usuario recién creado antes de llegar a mascotas/citas/etc. (Postman
+  ejecuta las requests en el orden literal del array `item`, no por lógica de
+  negocio; esa request queda justo después de crear+loguear).
+- **`Register`** tiene `pm.execution.setNextRequest(null)` si la respuesta no
+  es `201` — detiene esa iteración en el error raíz en vez de dejar que
+  cascadeen 401/404 falsos aguas abajo.
+- **`Send Mensaje`**: el backend prohíbe auto-mensajes
+  (`app/routers/mensajes.py`, `400` si `id_usuario_destinatario ==
+  id_usuario_remitente`). El test de `Read Current User` rota
+  `id_usuario_destinatario` con el ID de la iteración anterior (o el admin en
+  la primera iteración).
+- **Orden `carritos` antes de `detalles`**: en el árbol original generado por
+  Postman, la carpeta `detalles` (Add Detail To My Carrito) quedaba antes que
+  `carritos` (Create My Carrito), así que cada iteración intentaba agregar un
+  producto a un carrito que aún no existía. Ya está reordenado en el JSON.
+
+## 9. Reiniciar entre corridas
+
+Si vuelves a correr el CSV con los mismos correos, `Register` fallará con
+`400` (ya existen) y la iteración se detendrá ahí por el guard del punto 8.
+Para una corrida limpia: repite los pasos 1 y 2 (reset de base + recrear
+admin) antes del Paso 1 de Newman.
