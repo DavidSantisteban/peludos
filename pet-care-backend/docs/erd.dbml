@@ -1,51 +1,28 @@
-// ============================================
-// PLATAFORMA DE CUIDADO DE MASCOTAS
-// Modelo Entidad-Relación
-// ============================================
- 
-// ============================================
-// MÓDULO 1: USUARIOS
-// ============================================
- 
+// PeludOS — esquema de base de datos (PostgreSQL)
+// Generado por introspección de los modelos SQLAlchemy (alembic head: 93799a8).
+// Actualizar a mano cuando cambien los modelos (se verifica con introspeccion).
+
+Project peludos {
+  database_type: 'PostgreSQL'
+  Note: 'Plataforma de cuidado de mascotas: dueños, veterinarias, profesionales, citas, salud de mascotas y tienda.'
+}
+
 Table usuarios {
-  id_usuario integer [primary key, increment]
+  id_usuario integer [pk, increment]
   nombre_completo varchar(100) [not null]
   correo_electronico varchar(100) [not null, unique]
   contrasena_hash varchar(255) [not null]
   telefono varchar(20)
   direccion text
-  fecha_registro timestamp [default: `now()`]
-  rol varchar(20) [default: 'cliente']
-  activo boolean [default: true]
+  fecha_registro datetime
+  rol varchar(20) [not null, note: 'cliente | profesional | administrador']
+  activo boolean [not null, note: 'soft delete: inactivo = no puede iniciar sesión']
+
+  Note: 'Cuentas de login. El rol "profesional" solo se asigna al crear la cuenta de una ficha de profesional, nunca por cambio manual de rol.'
 }
- 
-// ============================================
-// MÓDULO 2: MASCOTAS
-// ============================================
- 
-Table mascotas {
-  id_mascota integer [primary key, increment]
-  id_usuario integer [not null]
-  nombre varchar(50) [not null]
-  especie varchar(30) [not null]
-  raza varchar(50) [not null]
-  sexo varchar(10) [not null]
-  fecha_nacimiento date [not null]
-  peso_kg decimal(5,2) [not null]
-  color_mascota varchar(30) [not null]
-  numero_chip varchar(15) [unique]
-  foto_url text
-  alergias text
-  condiciones_medicas text
-  activo boolean [default: true]
-}
- 
-// ============================================
-// MÓDULO 3: VETERINARIAS
-// ============================================
- 
+
 Table veterinarias {
-  id_veterinaria integer [primary key, increment]
+  id_veterinaria integer [pk, increment]
   nombre_comercial varchar(100) [not null]
   direccion text [not null]
   telefono varchar(20) [not null]
@@ -53,198 +30,161 @@ Table veterinarias {
   horario_atencion varchar(100)
   latitud decimal(10,8)
   longitud decimal(11,8)
-  calificacion_promedio decimal(3,2) [default: 0]
-  activo boolean [default: true]
+  calificacion_promedio decimal(3,2) [not null, note: 'promedio derivado de resenas']
+  activo boolean [not null]
 }
- 
+
+Table mascotas {
+  id_mascota integer [pk, increment]
+  id_usuario integer [not null, ref: > usuarios.id_usuario]
+  nombre varchar(50) [not null]
+  especie varchar(30) [not null]
+  raza varchar(50) [not null]
+  sexo varchar(10) [not null, note: 'macho | hembra']
+  fecha_nacimiento date [not null, note: 'no puede estar en el futuro']
+  peso_kg decimal(5,2) [not null]
+  color_mascota varchar(30) [not null]
+  numero_chip varchar(15) [unique, note: '15 dígitos']
+  foto_url text
+  alergias text
+  condiciones_medicas text
+  activo boolean [not null]
+}
+
 Table profesionales {
-  id_profesional integer [primary key, increment]
-  id_veterinaria integer [not null]
+  id_profesional integer [pk, increment]
+  id_veterinaria integer [not null, ref: > veterinarias.id_veterinaria]
+  id_usuario integer [unique, note: 'cuenta de login; nullable hasta que el admin cree la cuenta', ref: > usuarios.id_usuario]
   nombre_completo varchar(100) [not null]
-  especialidad varchar(50)
-  numero_registro_profesional varchar(30)
+  especialidad varchar(50) [not null]
+  numero_registro_profesional varchar(30) [not null]
   telefono varchar(20)
   correo_electronico varchar(100)
-  activo boolean [default: true]
+  activo boolean [not null]
+
+  Note: 'Ficha del profesional. Se crea sin cuenta; POST /profesionales/{id}/cuenta crea el usuario (rol profesional) y enlaza la ficha. Desactivar la ficha desactiva la cuenta.'
 }
- 
+
 Table citas_veterinarias {
-  id_cita integer [primary key, increment]
-  id_mascota integer [not null]
-  id_profesional integer [not null]
-  id_veterinaria integer [not null]
-  fecha_cita timestamp [not null]
+  id_cita integer [pk, increment]
+  id_mascota integer [not null, ref: > mascotas.id_mascota]
+  id_profesional integer [not null, ref: > profesionales.id_profesional]
+  id_veterinaria integer [not null, ref: > veterinarias.id_veterinaria]
+  fecha_cita datetime [not null, note: 'no puede estar en el pasado']
   motivo varchar(200) [not null]
-  estado varchar(20) [default: 'programada']
+  estado varchar(20) [not null, note: 'programada | confirmada | completada | cancelada']
   notas text
-  fecha_creacion timestamp [default: `now()`]
+  fecha_creacion datetime [not null]
 }
- 
-// ============================================
-// MÓDULO 4: RECORDATORIOS
-// ============================================
- 
+
 Table recordatorios {
-  id_recordatorio integer [primary key, increment]
-  id_mascota integer [not null]
+  id_recordatorio integer [pk, increment]
+  id_mascota integer [not null, ref: > mascotas.id_mascota]
   titulo varchar(100) [not null]
   descripcion text
   tipo varchar(30) [not null]
-  fecha_programada timestamp [not null]
+  fecha_programada datetime [not null, note: 'no puede estar en el pasado']
   frecuencia varchar(20)
-  notificado boolean [default: false]
-  fecha_notificacion timestamp
-  activo boolean [default: true]
-  fecha_creacion timestamp [default: `now()`]
+  notificado boolean [not null]
+  fecha_notificacion datetime [note: 'no puede estar en el futuro']
+  activo boolean [not null]
+  fecha_creacion datetime [not null]
 }
- 
+
 Table medicamentos {
-  id_medicamento integer [primary key, increment]
-  id_mascota integer [not null]
-  id_recordatorio integer [null]
+  id_medicamento integer [pk, increment]
+  id_mascota integer [not null, ref: > mascotas.id_mascota]
+  id_recordatorio integer [ref: > recordatorios.id_recordatorio]
   nombre_medicamento varchar(100) [not null]
   dosis varchar(50)
   unidad_medida varchar(20)
   frecuencia_administracion varchar(50)
   fecha_inicio date [not null]
-  fecha_fin date
+  fecha_fin date [note: '>= fecha_inicio']
   observaciones text
-  activo boolean [default: true]
+  activo boolean [not null]
 }
- 
+
 Table vacunas {
-  id_vacuna integer [primary key, increment]
-  id_mascota integer [not null]
-  id_recordatorio integer [null]
+  id_vacuna integer [pk, increment]
+  id_mascota integer [not null, ref: > mascotas.id_mascota]
+  id_recordatorio integer [ref: > recordatorios.id_recordatorio]
   nombre_vacuna varchar(100) [not null]
   fecha_aplicacion date [not null]
-  fecha_proxima_dosis date
-  numero_dosis integer [default: 1]
+  fecha_proxima_dosis date [note: '>= fecha_aplicacion']
+  numero_dosis integer [not null, note: '>= 1']
   lote varchar(50)
   veterinario_nombre varchar(100)
-  fecha_creacion timestamp [default: `now()`]
+  fecha_creacion datetime [not null]
 }
- 
-// ============================================
-// MÓDULO 5: PRODUCTOS Y COMPRAS
-// ============================================
- 
+
 Table productos {
-  id_producto integer [primary key, increment]
-  id_veterinaria integer [not null]
+  id_producto integer [pk, increment]
+  id_veterinaria integer [not null, ref: > veterinarias.id_veterinaria]
   nombre_producto varchar(100) [not null]
   descripcion text
   categoria varchar(30)
-  precio_compra decimal(10,2) [not null]
-  precio_venta decimal(10,2) [not null]
-  stock integer [not null, default: 0]
+  precio_compra decimal(10,2) [not null, note: '>= 0']
+  precio_venta decimal(10,2) [not null, note: '>= 0']
+  stock integer [not null, note: '>= 0']
   unidad_medida varchar(20)
   imagen_url text
-  activo boolean [default: true]
-  fecha_creacion timestamp [default: `now()`]
+  activo boolean [not null]
+  fecha_creacion datetime [not null]
 }
- 
+
 Table carrito_compras {
-  id_carrito integer [primary key, increment]
-  id_usuario integer [not null]
-  fecha_creacion timestamp [default: `now()`]
-  estado varchar(20) [default: 'activo']
+  id_carrito integer [pk, increment]
+  id_usuario integer [not null, ref: > usuarios.id_usuario]
+  fecha_creacion datetime [not null]
+  estado varchar(20) [not null]
 }
- 
+
 Table detalle_carrito {
-  id_detalle_carrito integer [primary key, increment]
-  id_carrito integer [not null]
-  id_producto integer [not null]
-  cantidad integer [not null, default: 1]
-  precio_unitario decimal(10,2) [not null]
+  id_detalle_carrito integer [pk, increment]
+  id_carrito integer [not null, ref: > carrito_compras.id_carrito]
+  id_producto integer [not null, ref: > productos.id_producto]
+  cantidad integer [not null, note: '>= 1']
+  precio_unitario decimal(10,2) [not null, note: 'congelado al momento de agregar']
   subtotal decimal(10,2) [not null]
+
+  indexes {
+    (id_carrito, id_producto) [unique]
+  }
 }
- 
+
 Table pedidos {
-  id_pedido integer [primary key, increment]
-  id_usuario integer [not null]
-  id_veterinaria integer [not null]
-  id_carrito integer [not null]
-  fecha_pedido timestamp [default: `now()`]
+  id_pedido integer [pk, increment]
+  id_usuario integer [not null, ref: > usuarios.id_usuario]
+  id_veterinaria integer [not null, ref: > veterinarias.id_veterinaria]
+  id_carrito integer [not null, ref: > carrito_compras.id_carrito]
+  fecha_pedido datetime [not null]
   total decimal(10,2) [not null]
-  estado_pedido varchar(30) [default: 'pendiente']
+  estado_pedido varchar(30) [not null]
   metodo_pago varchar(30)
   direccion_entrega text [not null]
   notas text
-  fecha_entrega timestamp
+  fecha_entrega datetime
 }
- 
-// ============================================
-// MÓDULO 6: RESEÑAS
-// ============================================
- 
-Table resenas {
-  id_resena integer [primary key, increment]
-  id_usuario integer [not null]
-  id_veterinaria integer [not null]
-  id_pedido integer [null]
-  calificacion integer [not null]
-  comentario text
-  fecha_creacion timestamp [default: `now()`]
-  activo boolean [default: true]
-}
- 
-// ============================================
-// MÓDULO 7: MENSAJERÍA
-// ============================================
- 
+
 Table mensajes {
-  id_mensaje integer [primary key, increment]
-  id_usuario_remitente integer [not null]
-  id_usuario_destinatario integer [not null]
-  id_veterinaria integer [null]
-  id_cita integer [null]
+  id_mensaje integer [pk, increment]
+  id_usuario_remitente integer [not null, ref: > usuarios.id_usuario]
+  id_usuario_destinatario integer [not null, ref: > usuarios.id_usuario]
+  id_veterinaria integer [ref: > veterinarias.id_veterinaria]
+  id_cita integer [ref: > citas_veterinarias.id_cita, note: 'con cita, el hilo es GET /mensajes/cita/{id}: solo hablan cliente y profesional asignado']
   contenido text [not null]
-  leido boolean [default: false]
-  fecha_envio timestamp [default: `now()`]
+  leido boolean [not null]
+  fecha_envio datetime [not null]
 }
- 
-// ============================================
-// RELACIONES (TODAS SIN COLOR)
-// ============================================
- 
-// ---- Relaciones MÓDULO MASCOTAS ----
-Ref: mascotas.id_usuario > usuarios.id_usuario
- 
-// ---- Relaciones MÓDULO VETERINARIAS ----
-Ref: profesionales.id_veterinaria > veterinarias.id_veterinaria
-Ref: citas_veterinarias.id_mascota > mascotas.id_mascota
-Ref: citas_veterinarias.id_profesional > profesionales.id_profesional
-Ref: citas_veterinarias.id_veterinaria > veterinarias.id_veterinaria
- 
-// ---- Relaciones MÓDULO RECORDATORIOS ----
-Ref: recordatorios.id_mascota > mascotas.id_mascota
-Ref: medicamentos.id_mascota > mascotas.id_mascota
-Ref: medicamentos.id_recordatorio > recordatorios.id_recordatorio
-Ref: vacunas.id_mascota > mascotas.id_mascota
-Ref: vacunas.id_recordatorio > recordatorios.id_recordatorio
- 
-// ---- Relaciones MÓDULO PRODUCTOS Y COMPRAS ----
-Ref: productos.id_veterinaria > veterinarias.id_veterinaria
-Ref: carrito_compras.id_usuario > usuarios.id_usuario
-Ref: detalle_carrito.id_carrito > carrito_compras.id_carrito
-Ref: detalle_carrito.id_producto > productos.id_producto
-Ref: pedidos.id_usuario > usuarios.id_usuario
-Ref: pedidos.id_veterinaria > veterinarias.id_veterinaria
-Ref: pedidos.id_carrito > carrito_compras.id_carrito
- 
-// ---- Relaciones MÓDULO RESEÑAS ----
-Ref: resenas.id_usuario > usuarios.id_usuario
-Ref: resenas.id_veterinaria > veterinarias.id_veterinaria
-Ref: resenas.id_pedido > pedidos.id_pedido
- 
-// ---- Relaciones MÓDULO MENSAJERÍA ----
-Ref: mensajes.id_usuario_remitente > usuarios.id_usuario
-Ref: mensajes.id_usuario_destinatario > usuarios.id_usuario
-Ref: mensajes.id_veterinaria > veterinarias.id_veterinaria
-Ref: mensajes.id_cita > citas_veterinarias.id_cita
- 
-Ref: "pedidos"."id_carrito" <> "pedidos"."total"
- 
-Ref: "profesionales"."id_profesional" ?<? "vacunas"."fecha_creacion"
- 
+
+Table resenas {
+  id_resena integer [pk, increment]
+  id_usuario integer [not null, ref: > usuarios.id_usuario]
+  id_veterinaria integer [not null, ref: > veterinarias.id_veterinaria]
+  id_pedido integer [ref: > pedidos.id_pedido]
+  calificacion integer [not null, note: '1 a 5']
+  comentario text
+  fecha_creacion datetime [not null]
+  activo boolean [not null]
+}

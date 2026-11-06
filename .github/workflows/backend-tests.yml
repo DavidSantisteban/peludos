@@ -1,0 +1,85 @@
+name: Backend tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+defaults:
+  run:
+    working-directory: pet-care-backend
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      # app/config.py exige 9 variables (pydantic-settings). El .env real
+      # nunca viaja en git: en CI se arma uno dummy (sintacticamente valido,
+      # sin secretos) para que los imports de la app no exploten.
+      - name: Crear .env de CI
+        run: |
+          cp .env.example .env
+          sed -i 's|^POSTGRES_USER=.*|POSTGRES_USER=ci_user|' .env
+          sed -i 's|^POSTGRES_PASSWORD=.*|POSTGRES_PASSWORD=ci_pass|' .env
+          sed -i 's|^POSTGRES_DB=.*|POSTGRES_DB=ci_db|' .env
+          sed -i 's|^DATABASE_URL=.*|DATABASE_URL=postgresql://peludos_user:peludos_pass@db:5432/peludos_db|' .env
+          sed -i 's|^SECRET_KEY=.*|SECRET_KEY=ci-clave-falsa-solo-sintaxis|' .env
+
+      - name: Instalar dependencias
+        run: pip install -r requirements.txt
+
+      - name: Correr tests (sqlite en memoria, no depende de Docker)
+        run: python -m pytest -q
+
+  newman-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # docker compose declara env_file: .env en el servicio api; el runner
+      # no tiene ese archivo y no lo va a tener (nunca commiteamos secrets).
+      # Generamos uno dummy con la misma receta del job pytest.
+      # (Sin cd: defaults.run ya posiciona en pet-care-backend.)
+      - name: Crear .env de CI
+        run: |
+          cp .env.example .env
+          sed -i 's|^POSTGRES_USER=.*|POSTGRES_USER=ci_user|' .env
+          sed -i 's|^POSTGRES_PASSWORD=.*|POSTGRES_PASSWORD=ci_pass|' .env
+          sed -i 's|^POSTGRES_DB=.*|POSTGRES_DB=ci_db|' .env
+          sed -i 's|^DATABASE_URL=.*|DATABASE_URL=postgresql://peludos_user:peludos_pass@db:5432/peludos_db|' .env
+          sed -i 's|^SECRET_KEY=.*|SECRET_KEY=ci-clave-falsa-solo-sintaxis|' .env
+
+      - name: Levantar el stack
+        run: docker compose up -d --build
+
+      - name: Esperar al health check
+        run: |
+          for i in $(seq 1 30); do
+            if curl -sf http://localhost:8000/health > /dev/null; then
+              echo "API arriba"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "La API no respondio en 60s"
+          docker compose logs api
+          exit 1
+
+      # La db del runner es recién creada: sin esto, el primer contacto con
+      # la data (register/login) responde 500 por tablas inexistentes.
+      - name: Aplicar migraciones
+        run: docker compose exec -T api alembic upgrade head
+
+      - name: Correr la carpeta Smoke cliente de la coleccion Postman
+        run: |
+          npx newman@6 run postman/peludos.postman_collection.json \
+            -e postman/environment.local.json \
+            --folder "Smoke cliente (DB vacia)"
