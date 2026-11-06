@@ -351,6 +351,21 @@ def test_estado_de_cita_solo_profesional_asignado_o_admin():
         == 403
     )
 
+    # otro profesional asignado a otra cita: 403
+    id_vet_ajena, id_otro_prof = crear_ficha_ajena()
+    crear_cita_ajena(id_otro_prof, id_vet_ajena)
+    otra = crear_cuenta(token_admin, id_otro_prof, "prof8b@test.com")
+    assert otra.status_code == 201, otra.json()
+    token_otro_prof = login("prof8b@test.com")
+    assert (
+        client.patch(
+            f"/citas-veterinarias/{id_cita}/estado",
+            json={"estado": "confirmada"},
+            headers=auth(token_otro_prof),
+        ).status_code
+        == 403
+    )
+
     # admin: 200
     assert (
         client.patch(
