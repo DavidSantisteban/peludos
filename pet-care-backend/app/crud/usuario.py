@@ -2,7 +2,6 @@ from typing import Optional
 
 from sqlalchemy.orm import Session
 
-from app.models.profesional import Profesional
 from app.models.usuario import Usuario
 from app.schemas.usuario import UsuarioCreate, UsuarioUpdate, UsuarioRolUpdate
 from app.core.security import hash_password
@@ -48,60 +47,9 @@ def update_usuario(
     return usuario
 
 
-def get_usuarios(
-    db: Session,
-    skip: int = 0,
-    limit: int = 50,
-    rol: Optional[str] = None,
-    activo: Optional[bool] = None,
-) -> list[Usuario]:
-    """Lista de usuarios para el panel de administracion, paginada.
-
-    Sin filtros devuelve activos e inactivos: el admin necesita ver ambos
-    para poder reactivar cuentas desactivadas.
-    """
-    query = db.query(Usuario)
-    if rol is not None:
-        query = query.filter(Usuario.rol == rol)
-    if activo is not None:
-        query = query.filter(Usuario.activo.is_(activo))
-    return query.order_by(Usuario.id_usuario).offset(skip).limit(limit).all()
-
-
-def contar_usuarios_activos_con_rol(db: Session, rol: str) -> int:
-    """Cuantos usuarios activos hay con un rol dado (guardia de 'ultimo admin')."""
-    return (
-        db.query(Usuario)
-        .filter(Usuario.rol == rol, Usuario.activo.is_(True))
-        .count()
-    )
-
-
 def desactivar_usuario(db: Session, usuario: Usuario) -> Usuario:
     """Soft delete: marca el usuario como inactivo en vez de borrarlo físicamente."""
     usuario.activo = False
-    db.commit()
-    db.refresh(usuario)
-    return usuario
-
-
-def cambiar_activo_usuario(db: Session, usuario: Usuario, activo: bool) -> Usuario:
-    """Activa o desactiva la cuenta y sincroniza su ficha de profesional.
-
-    Si el usuario tiene una ficha de profesional vinculada, la ficha cambia
-    al mismo estado: no tiene sentido un login habilitado con ficha inactiva
-    ni una ficha activa sin cuenta para entrar al portal.
-    """
-    cambio = activo != usuario.activo
-    usuario.activo = activo
-    if cambio:
-        ficha = (
-            db.query(Profesional)
-            .filter(Profesional.id_usuario == usuario.id_usuario)
-            .first()
-        )
-        if ficha is not None:
-            ficha.activo = activo
     db.commit()
     db.refresh(usuario)
     return usuario
