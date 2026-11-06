@@ -47,9 +47,9 @@ jobs:
       # docker compose declara env_file: .env en el servicio api; el runner
       # no tiene ese archivo y no lo va a tener (nunca commiteamos secrets).
       # Generamos uno dummy con la misma receta del job pytest.
+      # (Sin cd: defaults.run ya posiciona en pet-care-backend.)
       - name: Crear .env de CI
         run: |
-          cd pet-care-backend
           cp .env.example .env
           sed -i 's|^POSTGRES_USER=.*|POSTGRES_USER=ci_user|' .env
           sed -i 's|^POSTGRES_PASSWORD=.*|POSTGRES_PASSWORD=ci_pass|' .env
