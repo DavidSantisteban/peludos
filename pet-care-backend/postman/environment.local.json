@@ -1,0 +1,30 @@
+{
+  "name": "PeludOS local",
+  "values": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8000",
+      "enabled": true
+    },
+    {
+      "key": "correo",
+      "value": "cliente.postman@example.com",
+      "enabled": true
+    },
+    {
+      "key": "contra",
+      "value": "Secreta123",
+      "enabled": true
+    },
+    {
+      "key": "correoAdmin",
+      "value": "admin.local@example.com",
+      "enabled": true
+    },
+    {
+      "key": "contraAdmin",
+      "value": "Secreta123",
+      "enabled": true
+    }
+  ]
+}

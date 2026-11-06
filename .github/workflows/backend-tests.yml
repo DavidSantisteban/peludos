@@ -1,0 +1,56 @@
+name: Backend tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+defaults:
+  run:
+    working-directory: pet-care-backend
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Instalar dependencias
+        run: pip install -r requirements.txt
+
+      - name: Correr tests (sqlite en memoria, no depende de Docker)
+        run: python -m pytest -q
+
+  newman-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Levantar el stack
+        run: docker compose up -d --build
+
+      - name: Esperar al health check
+        run: |
+          for i in $(seq 1 30); do
+            if curl -sf http://localhost:8000/health > /dev/null; then
+              echo "API arriba"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "La API no respondio en 60s"
+          docker compose logs api
+          exit 1
+
+      - name: Correr la carpeta Smoke cliente de la coleccion Postman
+        run: |
+          cd pet-care-backend
+          npx newman@6 run postman/peludos.postman_collection.json \
+            -e postman/environment.local.json \
+            --folder "Smoke cliente (DB vacia)"

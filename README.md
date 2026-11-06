@@ -121,17 +121,16 @@ peludos/
 │   │   ├── config.py         # Configuración
 │   │   └── database.py       # Conexión DB
 │   ├── alembic/               # Migraciones de base de datos
-│   ├── scripts/               # Scripts útiles
-│   ├── tests/                 # Tests unitarios
+│   ├── postman/               # Colección + environment + README de uso
+│   ├── docs/                  # Esquema de datos (DBML del ER)
+│   ├── scripts/               # Scripts útiles (create_admin.py)
+│   ├── tests/                 # Tests (pytest + TestClient)
 │   ├── requirements.txt       # Dependencias Python
-│   ├── Dockerfile            # Configuración Docker
-│   └── docker-compose.yml    # Orquestación de contenedores
+│   ├── Dockerfile             # Configuración Docker
+│   └── docker-compose.yml     # Orquestación de contenedores
 ├── pet-care-frontend/
 │   └── ...                    # Aplicación frontend
-├── docs/
-│   ├── erd.dbml              # Diagrama entidad-relación
-│   └── erd.dbdiagram         # ERD en formato DBDiagram
-└── postman/                   # Colección Postman para testing
+└── .github/workflows/         # CI (pytest + humo de Postman/Newman)
 ```
 
 ## 🗄️ Modelos de Datos
@@ -154,62 +153,54 @@ La aplicación incluye los siguientes modelos principales:
 
 ## 🧪 Testing
 
-Ejecutar los tests del backend:
+La suite corre en Docker (la herramienta verificadora de este repo):
 
 ```bash
 cd pet-care-backend
-pytest
-```
-
-Para ejecutar tests específicos:
-```bash
-pytest tests/test_usuarios_rol.py -v
-```
-
-Para generar cobertura:
-```bash
-pytest --cov=app tests/
+docker compose exec -T api python -m pytest -q          # suite completa
+docker compose exec -T api python -m pytest -q tests/test_mascotas.py   # modulo a modulo
 ```
 
 ## 📝 Variables de Entorno
 
-Crea un archivo `.env` en `pet-care-backend/` con las siguientes variables:
+Crea un archivo `.env` en `pet-care-backend/` (hay un `.env.example` como base). Estas son las que la aplicación realmente lee (`app/config.py`):
 
 ```env
-# Base de datos
+# Base de datos (los POSTGRES_* los usa docker-compose)
+POSTGRES_USER=peludos_user
+POSTGRES_PASSWORD=peludos_pass
+POSTGRES_DB=peludos_db
+POSTGRES_HOST=db
+POSTGRES_PORT=5432
 DATABASE_URL=postgresql://peludos_user:peludos_pass@db:5432/peludos_db
 
 # JWT
-SECRET_KEY=tu-clave-secreta-super-segura
+SECRET_KEY=cambia-esta-clave
 ALGORITHM=HS256
-ACCESS_TOKEN_EXPIRE_MINUTES=30
+ACCESS_TOKEN_EXPIRE_MINUTES=60
 
-# Email (opcional)
-MAIL_USERNAME=tu-email@example.com
-MAIL_PASSWORD=tu-contraseña
-MAIL_FROM=noreply@peludos.com
-
-# Configuración de la API
-DEBUG=False
-ENVIRONMENT=development
+# CORS: origenes del frontend Angular, separados por coma
+BACKEND_CORS_ORIGINS=http://localhost:4200,http://127.0.0.1:4200
 ```
 
 ## 🔐 Autenticación
 
-La API utiliza autenticación JWT. Para obtener un token:
+La API utiliza autenticación JWT. El login usa form-data (OAuth2), no JSON:
 
 ```bash
-curl -X POST "http://localhost:8000/api/auth/login" \
-  -H "Content-Type: application/json" \
-  -d '{"username":"usuario","password":"contraseña"}'
+curl -X POST "http://localhost:8000/auth/login" \
+  -d "username=usuario@example.com" \
+  -d "password=contraseña"
 ```
 
 Usa el token en subsecuentes requests:
 
 ```bash
-curl -X GET "http://localhost:8000/api/usuarios/me" \
+curl -X GET "http://localhost:8000/usuarios/me" \
   -H "Authorization: Bearer <tu-token>"
 ```
+
+Roles: `cliente`, `profesional` y `administrador`. El rol `profesional` solo se asigna al crear la cuenta de una ficha (`POST /profesionales/{id}/cuenta`, admin), nunca cambiándolo a mano.
 
 ## 🛠️ Desarrollo
 
@@ -253,19 +244,23 @@ alembic downgrade base
 alembic upgrade head
 ```
 
-## 📦 Postman
+## 📦 Postman / Newman
 
-Se incluye una colección de Postman para testing de endpoints. Importa los archivos en `/postman/`:
+La colección de humo vive en `pet-care-backend/postman/` (colección + environment + instrucciones en su README). Verifica el flujo real contra el stack de Docker y se corre también en el CI:
 
-- `PeludOS.postman_collection.json`
-- `PeludOS.postman_environment.json`
+```bash
+cd pet-care-backend
+newman run postman/peludos.postman_collection.json \
+  -e postman/environment.local.json \
+  --folder "Smoke cliente (DB vacia)"
+```
 
-Luego configura el environment con tus valores locales.
+Para el flujo admin, primero promové a un usuario (la receta completa está en `pet-care-backend/postman/README.md`).
 
 ## 📋 Diagramas
 
-- **ERD (Entity-Relationship Diagram)**: Consulta `/docs/erd.dbml` para ver la estructura de la base de datos
-- Visualiza en: https://dbdiagram.io/
+- **ERD (Entity-Relationship Diagram)**: `pet-care-backend/docs/erd.dbml`, generado por introspección de los modelos SQLAlchemy. Visualiza en https://dbdiagram.io/
+- **Formato DBDiagram**: `pet-care-backend/docs/erd.dbdiagram`
 
 ## 🤝 Contribución
 
@@ -277,7 +272,7 @@ Luego configura el environment con tus valores locales.
 
 ## 📄 Licencia
 
-Este proyecto está bajo la Licencia MIT. Ver el archivo `LICENSE` para más detalles.
+Proyecto académico de la asignatura Programación Web. Uso libre dentro del curso.
 
 ## 📞 Contacto
 
