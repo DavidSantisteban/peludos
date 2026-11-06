@@ -75,7 +75,6 @@ jobs:
 
       - name: Correr la carpeta Smoke cliente de la coleccion Postman
         run: |
-          cd pet-care-backend
           npx newman@6 run postman/peludos.postman_collection.json \
             -e postman/environment.local.json \
             --folder "Smoke cliente (DB vacia)"
