@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 
 from app.models.cita_veterinaria import CitaVeterinaria
 from app.models.mascota import Mascota
+from app.models.profesional import Profesional
 from app.schemas.cita_veterinaria import CitaVeterinariaCreate, CitaVeterinariaUpdate
 
 
@@ -18,6 +19,21 @@ def get_citas_by_usuario(db: Session, id_usuario: int) -> list[CitaVeterinaria]:
         db.query(CitaVeterinaria)
         .join(Mascota, Mascota.id_mascota == CitaVeterinaria.id_mascota)
         .filter(Mascota.id_usuario == id_usuario, Mascota.activo.is_(True))
+        .order_by(CitaVeterinaria.fecha_cita)
+        .all()
+    )
+
+
+def get_citas_by_profesional(
+    db: Session, id_usuario_profesional: int
+) -> list[CitaVeterinaria]:
+    """Citas con los profesionales cuyo usuario autenticado coincide."""
+    return (
+        db.query(CitaVeterinaria)
+        .join(Profesional, Profesional.id_profesional == CitaVeterinaria.id_profesional)
+        .filter(
+            Profesional.id_usuario == id_usuario_profesional,
+        )
         .order_by(CitaVeterinaria.fecha_cita)
         .all()
     )

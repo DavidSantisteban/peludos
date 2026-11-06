@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy import and_
 from sqlalchemy.orm import Session
 
 from app.core.security import get_current_user
@@ -11,6 +12,7 @@ from app.crud.mensaje import (
     get_mensajes_by_usuario,
     marcar_como_leido,
 )
+from app.crud.profesional import get_profesional_by_id
 from app.crud.usuario import get_usuario_by_id
 from app.crud.veterinaria import get_veterinaria_by_id
 from app.database import get_db
@@ -69,13 +71,28 @@ def validar_referencias_activas(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="La cita indicada no existe",
             )
-        # Solo el cliente de la cita puede escribir en su hilo. El rol de
-        # counterpart profesional llega cuando los profesionales tengan cuenta.
+        # La conversacion es de la cita: solo hablan el cliente de la mascota
+        # y el profesional asignado, y el destinatario debe ser la contraparte.
         mascota = get_mascota_by_id(db, cita.id_mascota)
-        if mascota is None or mascota.id_usuario != id_usuario_remitente:
+        profesional = get_profesional_by_id(db, cita.id_profesional)
+        id_cliente = mascota.id_usuario if mascota is not None else None
+        id_profesional_usuario = profesional.id_usuario if profesional is not None else None
+        if id_cliente == id_usuario_remitente:
+            destinatario_valido = id_profesional_usuario
+        elif id_profesional_usuario == id_usuario_remitente:
+            destinatario_valido = id_cliente
+        else:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Solo los participantes de la cita pueden escribir en su hilo",
+            )
+        if (
+            destinatario_valido is None
+            or mensaje_data.id_usuario_destinatario != destinatario_valido
+        ):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="El destinatario debe ser la otra parte de la cita",
             )
         if (
             mensaje_data.id_veterinaria is not None
@@ -115,6 +132,61 @@ def get_mensajes_conversacion(
 ):
     """Devuelve la conversación entre el usuario autenticado y otro usuario."""
     return get_conversacion(db, usuario_actual.id_usuario, id_otro_usuario)
+
+
+@router.get("/no-leidos")
+def contar_my_mensajes_no_leidos(
+    usuario_actual: Usuario = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Contador de mensajes sin leer. Alimenta el badge del menu."""
+    total = (
+        db.query(Mensaje)
+        .filter(
+            and_(
+                Mensaje.id_usuario_destinatario == usuario_actual.id_usuario,
+                Mensaje.leido.is_(False),
+            )
+        )
+        .count()
+    )
+    return {"no_leidos": total}
+
+
+@router.get(
+    "/cita/{id_cita}", response_model=list[MensajeResponse]
+)
+def get_conversacion_de_cita(
+    id_cita: int,
+    usuario_actual: Usuario = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Hilo de una cita: solo cliente y profesional asignado."""
+    cita = get_cita_by_id(db, id_cita)
+    if cita is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Cita veterinaria no encontrada",
+        )
+    mascota = get_mascota_by_id(db, cita.id_mascota)
+    profesional = get_profesional_by_id(db, cita.id_profesional)
+    id_cliente = mascota.id_usuario if mascota is not None else None
+    id_profesional_usuario = profesional.id_usuario if profesional is not None else None
+    autorizado = usuario_actual.id_usuario in (
+        id_cliente,
+        id_profesional_usuario,
+    )
+    if not autorizado:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Cita veterinaria no encontrada",
+        )
+    return (
+        db.query(Mensaje)
+        .filter(Mensaje.id_cita == id_cita)
+        .order_by(Mensaje.fecha_envio)
+        .all()
+    )
 
 
 @router.get("/{id_mensaje}", response_model=MensajeResponse)

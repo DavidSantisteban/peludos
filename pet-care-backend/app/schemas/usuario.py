@@ -37,7 +37,10 @@ class UsuarioResponse(UsuarioBase):
     fecha_registro: datetime
 
 
-ROLES_VALIDOS = ("cliente", "administrador")
+ROLES_VALIDOS = ("cliente", "administrador", "profesional")
+# El rol 'profesional' solo se asigna al crear la cuenta de un profesional.
+# Nunca por cambio manual de rol.
+ROLES_ASIGNABLES = ("cliente", "administrador")
 
 
 class UsuarioRolUpdate(BaseModel):
@@ -48,9 +51,9 @@ class UsuarioRolUpdate(BaseModel):
     @field_validator("rol")
     @classmethod
     def validar_rol(cls, valor: str) -> str:
-        if valor not in ROLES_VALIDOS:
+        if valor not in ROLES_ASIGNABLES:
             raise ValueError(
-                f"Rol inválido. Los roles válidos son: {', '.join(ROLES_VALIDOS)}"
+                f"Rol inválido. Los roles asignables son: {', '.join(ROLES_ASIGNABLES)}"
             )
         return valor
 

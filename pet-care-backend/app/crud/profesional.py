@@ -2,9 +2,11 @@ from typing import Optional
 
 from sqlalchemy.orm import Session
 
+from app.core.security import hash_password
 from app.models.profesional import Profesional
+from app.models.usuario import Usuario
 from app.models.veterinaria import Veterinaria
-from app.schemas.profesional import ProfesionalCreate, ProfesionalUpdate
+from app.schemas.profesional import CuentaProfesionalCreate, ProfesionalCreate, ProfesionalUpdate
 
 
 def get_profesional_by_id(db: Session, id_profesional: int) -> Optional[Profesional]:
@@ -58,8 +60,48 @@ def update_profesional(
 
 
 def desactivar_profesional(db: Session, profesional: Profesional) -> Profesional:
-    """Soft delete: marca el profesional como inactivo sin borrar físicamente el registro."""
+    """Soft delete: marca el profesional como inactivo sin borrar físicamente el registro.
+
+    Si la ficha tiene cuenta, la desactiva tambien para que no quede un login
+    de profesional apuntando a una ficha inactiva.
+    """
     profesional.activo = False
+    if profesional.id_usuario is not None:
+        usuario = (
+            db.query(Usuario).filter(Usuario.id_usuario == profesional.id_usuario).first()
+        )
+        if usuario is not None:
+            usuario.activo = False
+    db.commit()
+    db.refresh(profesional)
+    return profesional
+
+
+def get_profesional_by_id_usuario(
+    db: Session, id_usuario: int
+) -> Optional[Profesional]:
+    """Devuelve la ficha vinculada a una cuenta de profesional, si existe."""
+    return (
+        db.query(Profesional)
+        .filter(Profesional.id_usuario == id_usuario)
+        .first()
+    )
+
+
+def crear_cuenta_de_profesional(
+    db: Session, profesional: Profesional, cuenta: CuentaProfesionalCreate
+) -> Profesional:
+    """Crea el usuario con rol 'profesional' y vincula la ficha en una transaccion."""
+    usuario = Usuario(
+        nombre_completo=profesional.nombre_completo,
+        correo_electronico=cuenta.correo_electronico,
+        contrasena_hash=hash_password(cuenta.contrasena),
+        telefono=profesional.telefono,
+    )
+    usuario.rol = "profesional"
+    db.add(usuario)
+    db.flush()
+    profesional.id_usuario = usuario.id_usuario
     db.commit()
     db.refresh(profesional)
     return profesional

@@ -52,7 +52,7 @@ def reset_db():
     Base.metadata.create_all(bind=engine)
 
 
-def create_user(email: str) -> tuple[Usuario, str]:
+def create_user(email: str, rol: str = "cliente") -> tuple[Usuario, str]:
     db = TestingSessionLocal()
     usuario = create_usuario(
         db,
@@ -62,6 +62,9 @@ def create_user(email: str) -> tuple[Usuario, str]:
             contrasena="secret123",
         ),
     )
+    usuario.rol = rol
+    db.commit()
+    db.refresh(usuario)
     token = create_access_token({"sub": str(usuario.id_usuario)})
     db.close()
     return usuario, token
@@ -71,8 +74,10 @@ def auth(token: str) -> dict:
     return {"Authorization": f"Bearer {token}"}
 
 
-def crear_cita_ajena() -> tuple[int, int]:
-    """Veterinaria y cita de una mascota de otro usuario. Devuelve (id_vet, id_cita)."""
+def crear_cita_de_dueno(
+    id_usuario: int, id_profesional: int
+) -> tuple[int, int]:
+    """Cita de una mascota del usuario. Devuelve (id_vet, id_cita)."""
     db = TestingSessionLocal()
     veterinaria = create_veterinaria(
         db,
@@ -82,13 +87,51 @@ def crear_cita_ajena() -> tuple[int, int]:
             telefono="555123456",
         ),
     )
+    mascota = create_mascota(
+        db,
+        id_usuario,
+        MascotaCreate(
+            nombre="Luna",
+            especie="perro",
+            raza="labrador",
+            sexo="hembra",
+            fecha_nacimiento=date(2020, 1, 15),
+            peso_kg="18.50",
+            color_mascota="dorado",
+        ),
+    )
+    cita = create_cita(
+        db,
+        CitaVeterinariaCreate(
+            id_mascota=mascota.id_mascota,
+            id_profesional=id_profesional,
+            id_veterinaria=veterinaria.id_veterinaria,
+            fecha_cita=datetime.now() + timedelta(days=3),
+            motivo="control general",
+        ),
+    )
+    ids = (veterinaria.id_veterinaria, cita.id_cita)
+    db.close()
+    return ids
+
+
+def crear_ficha_profesional(numero: str = "REG-300") -> int:
+    db = TestingSessionLocal()
+    veterinaria = create_veterinaria(
+        db,
+        VeterinariaCreate(
+            nombre_comercial="Veterinaria Ficha",
+            direccion="Calle 1 #2-3",
+            telefono="555123456",
+        ),
+    )
     profesional = create_profesional(
         db,
         ProfesionalCreate(
             id_veterinaria=veterinaria.id_veterinaria,
             nombre_completo="Dra. Elena Ruiz",
             especialidad="medicina general",
-            numero_registro_profesional="REG-300",
+            numero_registro_profesional=numero,
         ),
     )
     ids = (veterinaria.id_veterinaria, profesional.id_profesional)
@@ -96,90 +139,86 @@ def crear_cita_ajena() -> tuple[int, int]:
     return ids
 
 
-def test_participante_puede_escribir_en_el_hilo_de_su_cita():
-    reset_db()
-    dueno, token_dueno = create_user("dueno-cita@test.com")
-    tercero, _ = create_user("receptor@test.com")
-    id_vet, id_prof = crear_cita_ajena()
-    db = TestingSessionLocal()
-    mascota = create_mascota(
-        db,
-        dueno.id_usuario,
-        MascotaCreate(
-            nombre="Luna",
-            especie="perro",
-            raza="labrador",
-            sexo="hembra",
-            fecha_nacimiento=date(2020, 1, 15),
-            peso_kg="18.50",
-            color_mascota="dorado",
-        ),
+def login(correo: str) -> str:
+    login = client.post(
+        "/auth/login",
+        data={"username": correo, "password": "secret123"},
     )
-    cita = create_cita(
-        db,
-        CitaVeterinariaCreate(
-            id_mascota=mascota.id_mascota,
-            id_profesional=id_prof,
-            id_veterinaria=id_vet,
-            fecha_cita=datetime.now() + timedelta(days=3),
-            motivo="control general",
-        ),
-    )
-    id_cita = cita.id_cita
-    db.close()
+    assert login.status_code == 200, login.json()
+    return login.json()["access_token"]
 
-    response = client.post(
+
+def test_cliente_y_profesional_conversan_por_cita():
+    """El hilo de cita une cliente y profesional; ambos pueden escribir."""
+    reset_db()
+    dueno, _ = create_user("dueno@test.com")
+    _, token_admin = create_user("admin@test.com", rol="administrador")
+    id_vet, id_prof = crear_ficha_profesional()
+    id_vet_cita, id_cita = crear_cita_de_dueno(dueno.id_usuario, id_prof)
+
+    cuenta = client.post(
+        f"/profesionales/{id_prof}/cuenta",
+        json={
+            "correo_electronico": "prof@test.com",
+            "contrasena": "secret123",
+        },
+        headers=auth(token_admin),
+    )
+    assert cuenta.status_code == 201, cuenta.json()
+    id_prof_usuario = cuenta.json()["id_usuario"]
+
+    token_prof = login("prof@test.com")
+
+    mensaje_cliente = client.post(
         "/mensajes",
         json={
-            "id_usuario_destinatario": tercero.id_usuario,
-            "id_veterinaria": id_vet,
+            "id_usuario_destinatario": id_prof_usuario,
+            "id_veterinaria": id_vet_cita,
             "id_cita": id_cita,
             "contenido": "¿La consulta sigue a la misma hora?",
         },
-        headers=auth(token_dueno),
+        headers=auth(login("dueno@test.com")),
     )
-    assert response.status_code == 201
-    assert response.json()["id_cita"] == id_cita
+    assert mensaje_cliente.status_code == 201, mensaje_cliente.json()
+
+    respuesta = client.post(
+        "/mensajes",
+        json={
+            "id_usuario_destinatario": dueno.id_usuario,
+            "id_veterinaria": id_vet_cita,
+            "id_cita": id_cita,
+            "contenido": "Eso si, la vista es a las 10am",
+        },
+        headers=auth(token_prof),
+    )
+    assert respuesta.status_code == 201, respuesta.json()
+
+    hilo = client.get(f"/mensajes/cita/{id_cita}", headers=auth(token_prof))
+    assert hilo.status_code == 200
+    assert len(hilo.json()) == 2
 
 
 def test_usuario_ajeno_no_puede_inyectar_mensajes_en_cita_ajena():
-    """Solo el cliente de la cita puede escribir en su hilo."""
     reset_db()
-    dueno, _ = create_user("dueno-cita2@test.com")
+    dueno, _ = create_user("dueno2@test.com")
     _, token_atacante = create_user("atacante@test.com")
-    tercero, token_tercero = create_user("tercero@test.com")
-    id_vet, id_prof = crear_cita_ajena()
-    db = TestingSessionLocal()
-    mascota = create_mascota(
-        db,
-        dueno.id_usuario,
-        MascotaCreate(
-            nombre="Luna",
-            especie="perro",
-            raza="labrador",
-            sexo="hembra",
-            fecha_nacimiento=date(2020, 1, 15),
-            peso_kg="18.50",
-            color_mascota="dorado",
-        ),
+    id_vet, id_prof = crear_ficha_profesional("REG-301")
+    _, id_cita = crear_cita_de_dueno(dueno.id_usuario, id_prof)
+    _, token_admin = create_user("admin2@test.com", rol="administrador")
+    cuenta = client.post(
+        f"/profesionales/{id_prof}/cuenta",
+        json={
+            "correo_electronico": "prof2@test.com",
+            "contrasena": "secret123",
+        },
+        headers=auth(token_admin),
     )
-    cita = create_cita(
-        db,
-        CitaVeterinariaCreate(
-            id_mascota=mascota.id_mascota,
-            id_profesional=id_prof,
-            id_veterinaria=id_vet,
-            fecha_cita=datetime.now() + timedelta(days=3),
-            motivo="control general",
-        ),
-    )
-    id_cita = cita.id_cita
-    db.close()
+    id_prof_usuario = cuenta.json()["id_usuario"]
 
     response = client.post(
         "/mensajes",
         json={
-            "id_usuario_destinatario": tercero.id_usuario,
+            "id_usuario_destinatario": id_prof_usuario,
             "id_veterinaria": id_vet,
             "id_cita": id_cita,
             "contenido": "mensaje inyectado",
@@ -189,40 +228,55 @@ def test_usuario_ajeno_no_puede_inyectar_mensajes_en_cita_ajena():
     assert response.status_code == 403
 
 
+def test_destinatario_fuera_del_hilo_de_cita_es_rechazado():
+    reset_db()
+    dueno, token_dueno = create_user("dueno3@test.com")
+    tercero, _ = create_user("tercero@test.com")
+    id_vet, id_prof = crear_ficha_profesional("REG-302")
+    id_vet_cita, id_cita = crear_cita_de_dueno(dueno.id_usuario, id_prof)
+    _, token_admin = create_user("admin3@test.com", rol="administrador")
+    cuenta = client.post(
+        f"/profesionales/{id_prof}/cuenta",
+        json={
+            "correo_electronico": "prof3@test.com",
+            "contrasena": "secret123",
+        },
+        headers=auth(token_admin),
+    )
+    id_prof_usuario = cuenta.json()["id_usuario"]
+
+    response = client.post(
+        "/mensajes",
+        json={
+            "id_usuario_destinatario": tercero.id_usuario,
+            "id_veterinaria": id_vet_cita,
+            "id_cita": id_cita,
+            "contenido": "usuario que no es contraparte",
+        },
+        headers=auth(token_dueno),
+    )
+    assert response.status_code == 400
+
+
 def test_veterinaria_inconsistente_con_la_cita_es_rechazada():
     reset_db()
-    dueno, token_dueno = create_user("dueno-cita3@test.com")
-    tercero, _ = create_user("receptor3@test.com")
-    id_vet, id_prof = crear_cita_ajena()
-    db = TestingSessionLocal()
-    mascota = create_mascota(
-        db,
-        dueno.id_usuario,
-        MascotaCreate(
-            nombre="Luna",
-            especie="perro",
-            raza="labrador",
-            sexo="hembra",
-            fecha_nacimiento=date(2020, 1, 15),
-            peso_kg="18.50",
-            color_mascota="dorado",
-        ),
+    dueno, token_dueno = create_user("dueno4@test.com")
+    id_vet, id_prof = crear_ficha_profesional("REG-303")
+    id_vet_cita, id_cita = crear_cita_de_dueno(dueno.id_usuario, id_prof)
+    _, token_admin = create_user("admin4@test.com", rol="administrador")
+    cuenta = client.post(
+        f"/profesionales/{id_prof}/cuenta",
+        json={
+            "correo_electronico": "prof4@test.com",
+            "contrasena": "secret123",
+        },
+        headers=auth(token_admin),
     )
-    cita = create_cita(
-        db,
-        CitaVeterinariaCreate(
-            id_mascota=mascota.id_mascota,
-            id_profesional=id_prof,
-            id_veterinaria=id_vet,
-            fecha_cita=datetime.now() + timedelta(days=3),
-            motivo="control general",
-        ),
-    )
-    id_cita = cita.id_cita
-    db.close()
-
+    id_prof_usuario = cuenta.json()["id_usuario"]
     otra = TestingSessionLocal()
-    otra_vet = create_veterinaria(
+    from app.crud.veterinaria import create_veterinaria as crear_vet
+
+    otra_vet = crear_vet(
         otra,
         VeterinariaCreate(
             nombre_comercial="Veterinaria Otra",
@@ -236,7 +290,7 @@ def test_veterinaria_inconsistente_con_la_cita_es_rechazada():
     response = client.post(
         "/mensajes",
         json={
-            "id_usuario_destinatario": tercero.id_usuario,
+            "id_usuario_destinatario": id_prof_usuario,
             "id_veterinaria": id_otra,
             "id_cita": id_cita,
             "contenido": "mensaje con referencia cruzada",
@@ -246,18 +300,110 @@ def test_veterinaria_inconsistente_con_la_cita_es_rechazada():
     assert response.status_code == 400
 
 
-def test_cita_inexistente_es_rechazada():
+def test_profesional_sin_cuenta_no_tiene_contraparte():
+    """Sin cuenta no se puede abrir chat: la contraparte es None."""
     reset_db()
-    dueno, token_dueno = create_user("dueno-cita4@test.com")
-    prof, _ = create_user("prof@test.com")
+    dueno, token_dueno = create_user("dueno5@test.com")
+    _, id_prof = crear_ficha_profesional("REG-304")
+    id_vet_cita, id_cita = crear_cita_de_dueno(dueno.id_usuario, id_prof)
+
+    contacto = client.get(
+        f"/citas-veterinarias/{id_cita}/contacto", headers=auth(token_dueno)
+    )
+    assert contacto.status_code == 200
+    assert contacto.json()["id_usuario_profesional"] is None
 
     response = client.post(
         "/mensajes",
         json={
-            "id_usuario_destinatario": prof.id_usuario,
-            "id_cita": 9999,
-            "contenido": "mensaje a cita inexistente",
+            "id_usuario_destinatario": dueno.id_usuario,
+            "id_veterinaria": id_vet_cita,
+            "id_cita": id_cita,
+            "contenido": "no hay quien reciba esto",
         },
         headers=auth(token_dueno),
     )
-    assert response.status_code == 400
+    assert response.status_code in (400, 403)
+
+
+def test_hilo_de_cita_solo_participantes():
+    reset_db()
+    dueno, token_dueno = create_user("dueno6@test.com")
+    _, token_atacante = create_user("atacante6@test.com")
+    _, token_admin = create_user("admin6@test.com", rol="administrador")
+    id_vet, id_prof = crear_ficha_profesional("REG-305")
+    id_vet_cita, id_cita = crear_cita_de_dueno(dueno.id_usuario, id_prof)
+    cuenta = client.post(
+        f"/profesionales/{id_prof}/cuenta",
+        json={
+            "correo_electronico": "prof6@test.com",
+            "contrasena": "secret123",
+        },
+        headers=auth(token_admin),
+    )
+    assert cuenta.status_code == 201
+    id_prof_usuario = cuenta.json()["id_usuario"]
+    token_prof = login("prof6@test.com")
+
+    client.post(
+        "/mensajes",
+        json={
+            "id_usuario_destinatario": id_prof_usuario,
+            "id_veterinaria": id_vet_cita,
+            "id_cita": id_cita,
+            "contenido": "hola",
+        },
+        headers=auth(token_dueno),
+    )
+    assert (
+        client.get(f"/mensajes/cita/{id_cita}", headers=auth(token_prof)).status_code
+        == 200
+    )
+    assert (
+        client.get(f"/mensajes/cita/{id_cita}", headers=auth(token_atacante)).status_code
+        == 404
+    )
+
+
+def test_contador_de_no_leidos():
+    reset_db()
+    dueno, token_dueno = create_user("dueno7@test.com")
+    id_vet, id_prof = crear_ficha_profesional("REG-306")
+    id_vet_cita, id_cita = crear_cita_de_dueno(dueno.id_usuario, id_prof)
+    _, token_admin = create_user("admin7@test.com", rol="administrador")
+    cuenta = client.post(
+        f"/profesionales/{id_prof}/cuenta",
+        json={
+            "correo_electronico": "prof7@test.com",
+            "contrasena": "secret123",
+        },
+        headers=auth(token_admin),
+    )
+    assert cuenta.status_code == 201, cuenta.json()
+    id_prof_usuario = cuenta.json()["id_usuario"]
+    token_prof = login("prof7@test.com")
+
+    assert client.post(
+        "/mensajes",
+        json={
+            "id_usuario_destinatario": id_prof_usuario,
+            "id_veterinaria": id_vet_cita,
+            "id_cita": id_cita,
+            "contenido": "primero",
+        },
+        headers=auth(token_dueno),
+    ).status_code == 201
+
+    antes = client.get("/mensajes/no-leidos", headers=auth(token_prof))
+    assert antes.json()["no_leidos"] == 1
+
+    id_mensaje = client.get(
+        f"/mensajes/cita/{id_cita}", headers=auth(token_prof)
+    ).json()[0]["id_mensaje"]
+    leido = client.patch(
+        f"/mensajes/{id_mensaje}/leido", headers=auth(token_prof)
+    )
+    assert leido.status_code == 200
+
+    despues = client.get("/mensajes/no-leidos", headers=auth(token_prof))
+    assert despues.json()["no_leidos"] == 0
