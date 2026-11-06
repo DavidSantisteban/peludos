@@ -17,7 +17,7 @@ def get_citas_by_usuario(db: Session, id_usuario: int) -> list[CitaVeterinaria]:
     return (
         db.query(CitaVeterinaria)
         .join(Mascota, Mascota.id_mascota == CitaVeterinaria.id_mascota)
-        .filter(Mascota.id_usuario == id_usuario)
+        .filter(Mascota.id_usuario == id_usuario, Mascota.activo.is_(True))
         .order_by(CitaVeterinaria.fecha_cita)
         .all()
     )

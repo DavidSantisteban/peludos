@@ -65,17 +65,18 @@ class PedidoCreate(BaseModel):
         return _validar_texto_opcional(valor)
 
 
-class PedidoUpdate(BaseModel):
-    estado_pedido: Optional[str] = None
+class PedidoClienteUpdate(BaseModel):
+    """Lo que el cliente puede actualizar de su propio pedido.
+
+    El estado, la fecha de entrega y los campos administrativos no estan aqui.
+    El estado lo gestiona el admin via PATCH /pedidos/{id}/estado.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
     metodo_pago: Optional[str] = None
     direccion_entrega: Optional[str] = None
     notas: Optional[str] = None
-    fecha_entrega: Optional[datetime] = None
-
-    @field_validator("estado_pedido")
-    @classmethod
-    def validar_estado_pedido(cls, valor: Optional[str]) -> Optional[str]:
-        return _validar_estado(valor) if valor is not None else valor
 
     @field_validator("metodo_pago")
     @classmethod
@@ -91,6 +92,17 @@ class PedidoUpdate(BaseModel):
     @classmethod
     def validar_notas(cls, valor: Optional[str]) -> Optional[str]:
         return _validar_texto_opcional(valor)
+
+
+class PedidoEstadoUpdate(BaseModel):
+    """Lo que recibe el admin para cambiar el estado de un pedido."""
+
+    estado_pedido: str
+
+    @field_validator("estado_pedido")
+    @classmethod
+    def validar_estado_pedido(cls, valor: str) -> str:
+        return _validar_estado(valor)
 
 
 class PedidoResponse(BaseModel):

@@ -26,6 +26,20 @@ def get_detalles_by_carrito(db: Session, id_carrito: int) -> list[DetalleCarrito
     )
 
 
+def get_detalle_del_producto_en_carrito(
+    db: Session, id_carrito: int, id_producto: int
+) -> Optional[DetalleCarrito]:
+    """Busca la linea de un producto dentro de un carrito (sin duplicar lineas)."""
+    return (
+        db.query(DetalleCarrito)
+        .filter(
+            DetalleCarrito.id_carrito == id_carrito,
+            DetalleCarrito.id_producto == id_producto,
+        )
+        .first()
+    )
+
+
 def create_detalle(
     db: Session,
     id_carrito: int,

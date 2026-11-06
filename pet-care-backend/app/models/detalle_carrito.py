@@ -1,10 +1,19 @@
-from sqlalchemy import Column, DECIMAL, ForeignKey, Integer
+from sqlalchemy import Column, DECIMAL, ForeignKey, Integer, UniqueConstraint
 
 from app.database import Base
 
 
 class DetalleCarrito(Base):
     __tablename__ = "detalle_carrito"
+    __table_args__ = (
+        # Un producto solo puede aparecer en una linea por carrito.
+        # Al agregar de nuevo se suma la cantidad en la misma linea.
+        UniqueConstraint(
+            "id_carrito",
+            "id_producto",
+            name="uq_detalle_carrito_carrito_producto",
+        ),
+    )
 
     id_detalle_carrito = Column(
         Integer, primary_key=True, index=True, autoincrement=True

@@ -13,11 +13,11 @@ def get_vacuna_by_id(db: Session, id_vacuna: int) -> Optional[Vacuna]:
 
 
 def get_vacunas_by_usuario(db: Session, id_usuario: int) -> list[Vacuna]:
-    """Devuelve las vacunas de las mascotas del usuario autenticado."""
+    """Devuelve las vacunas de las mascotas activas del usuario autenticado."""
     return (
         db.query(Vacuna)
         .join(Mascota, Mascota.id_mascota == Vacuna.id_mascota)
-        .filter(Mascota.id_usuario == id_usuario)
+        .filter(Mascota.id_usuario == id_usuario, Mascota.activo.is_(True))
         .order_by(Vacuna.fecha_aplicacion)
         .all()
     )

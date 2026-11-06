@@ -3,11 +3,10 @@ from decimal import Decimal
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
-from app.core.security import get_current_user
+from app.core.security import get_current_user, require_roles
 from app.crud.carrito_compra import get_carrito_by_id
 from app.crud.detalle_carrito import get_detalles_by_carrito
 from app.crud.pedido import (
-    create_pedido,
     get_pedido_by_id,
     get_pedidos_by_usuario,
     update_pedido,
@@ -16,10 +15,26 @@ from app.crud.producto import get_producto_by_id
 from app.crud.veterinaria import get_veterinaria_by_id
 from app.database import get_db
 from app.models.pedido import Pedido
+from app.models.producto import Producto
 from app.models.usuario import Usuario
-from app.schemas.pedido import PedidoCreate, PedidoResponse, PedidoUpdate
+from app.schemas.pedido import (
+    PedidoClienteUpdate,
+    PedidoCreate,
+    PedidoEstadoUpdate,
+    PedidoResponse,
+)
 
 router = APIRouter(prefix="/pedidos", tags=["Pedidos"])
+
+# Unicamente hacia adelante y cancelado solo desde pendiente o confirmado.
+TRANSICIONES_PEDIDO = {
+    "pendiente": {"confirmado", "cancelado"},
+    "confirmado": {"procesando", "cancelado"},
+    "procesando": {"enviado"},
+    "enviado": {"entregado"},
+    "entregado": set(),
+    "cancelado": set(),
+}
 
 
 def get_pedido_del_usuario(db: Session, id_pedido: int, id_usuario: int) -> Pedido:
@@ -31,9 +46,13 @@ def get_pedido_del_usuario(db: Session, id_pedido: int, id_usuario: int) -> Pedi
     return pedido
 
 
-def calcular_total_y_validar_carrito(
-    db: Session, carrito_id: int, id_usuario: int, id_veterinaria: int
-) -> Decimal:
+def validar_carrito_para_pedido(
+    db: Session, carrito_id: int, id_usuario: int
+) -> tuple:
+    """Valida propiedad, estado activo, contenido y veterinaria del carrito.
+
+    Devuelve (carrito, detalles).
+    """
     carrito = get_carrito_by_id(db, carrito_id)
     if carrito is None or carrito.id_usuario != id_usuario:
         raise HTTPException(
@@ -51,15 +70,17 @@ def calcular_total_y_validar_carrito(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="No se puede crear un pedido con un carrito vacío",
         )
+    return carrito, detalles
 
-    veterinaria = get_veterinaria_by_id(db, id_veterinaria)
-    if veterinaria is None or not veterinaria.activo:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="La veterinaria indicada no existe o no está activa",
-        )
 
-    total = Decimal("0.00")
+def validar_productos_del_carrito(
+    db: Session, detalles: list, id_veterinaria: int
+) -> dict:
+    """Agrupa las cantidades por producto y valida producto y veterinaria.
+
+    Devuelve {"total": Decimal, "lineas": {id_producto: registro}}.
+    """
+    cantidades: dict[int, int] = {}
     for detalle in detalles:
         producto = get_producto_by_id(db, detalle.id_producto)
         if (
@@ -71,8 +92,46 @@ def calcular_total_y_validar_carrito(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Todos los productos del carrito deben pertenecer a la veterinaria indicada",
             )
+        cantidades[detalle.id_producto] = (
+            cantidades.get(detalle.id_producto, 0) + detalle.cantidad
+        )
+
+    productos = (
+        db.query(Producto)
+        .filter(Producto.id_producto.in_(list(cantidades.keys())))
+        .with_for_update()
+        .all()
+    )
+    productos_por_id = {p.id_producto: p for p in productos}
+    total = Decimal("0.00")
+    resultado: dict = {}
+    for detalle in detalles:
+        producto = productos_por_id[detalle.id_producto]
+        resultado.setdefault(
+            detalle.id_producto,
+            {
+                "producto": producto,
+                "cantidad": 0,
+                "subtotal": Decimal("0.00"),
+            },
+        )
+        entrada = resultado[detalle.id_producto]
+        entrada["cantidad"] += detalle.cantidad
+        entrada["subtotal"] += detalle.subtotal
         total += detalle.subtotal
-    return total
+
+    # Validacion de stock contra las cantidades totales por producto.
+    for entrada in resultado.values():
+        producto: Producto = entrada["producto"]
+        if producto.stock < entrada["cantidad"]:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=(
+                    f"El stock del producto '{producto.nombre_producto}' es "
+                    f"insuficiente para la cantidad solicitada"
+                ),
+            )
+    return {"total": total, "lineas": resultado}
 
 
 @router.post("", response_model=PedidoResponse, status_code=status.HTTP_201_CREATED)
@@ -81,25 +140,39 @@ def create_my_pedido(
     usuario_actual: Usuario = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    total = calcular_total_y_validar_carrito(
-        db,
-        pedido_data.id_carrito,
-        usuario_actual.id_usuario,
-        pedido_data.id_veterinaria,
+    """Crea el pedido descontando stock en una sola transaccion."""
+    veterinaria = get_veterinaria_by_id(db, pedido_data.id_veterinaria)
+    if veterinaria is None or not veterinaria.activo:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="La veterinaria indicada no existe o no está activa",
+        )
+
+    carrito, detalles = validar_carrito_para_pedido(
+        db, pedido_data.id_carrito, usuario_actual.id_usuario
     )
-    pedido = create_pedido(
-        db,
-        usuario_actual.id_usuario,
-        pedido_data.id_veterinaria,
-        pedido_data.id_carrito,
-        total,
-        pedido_data.metodo_pago,
-        pedido_data.direccion_entrega,
-        pedido_data.notas,
+    calculo = validar_productos_del_carrito(
+        db, detalles, pedido_data.id_veterinaria
     )
-    carrito = get_carrito_by_id(db, pedido_data.id_carrito)
+
+    pedido = Pedido(
+        id_usuario=usuario_actual.id_usuario,
+        id_veterinaria=pedido_data.id_veterinaria,
+        id_carrito=carrito.id_carrito,
+        total=calculo["total"],
+        metodo_pago=pedido_data.metodo_pago,
+        direccion_entrega=pedido_data.direccion_entrega,
+        notas=pedido_data.notas,
+    )
+    db.add(pedido)
+    # Descuento de stock y cierre del carrito en el mismo commit que el pedido.
+    # Ante cualquier fallo, rollback deja stock, carrito y pedido consistentes.
+    for entrada in calculo["lineas"].values():
+        producto: Producto = entrada["producto"]
+        producto.stock -= entrada["cantidad"]
     carrito.estado = "comprado"
     db.commit()
+    db.refresh(pedido)
     return pedido
 
 
@@ -123,9 +196,59 @@ def get_my_pedido(
 @router.patch("/{id_pedido}", response_model=PedidoResponse)
 def update_my_pedido(
     id_pedido: int,
-    pedido_data: PedidoUpdate,
+    pedido_data: PedidoClienteUpdate,
     usuario_actual: Usuario = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
+    """El cliente solo edita metodo de pago, direccion y notas.
+
+    Solo mientras el pedido sigue pendiente.
+    """
     pedido = get_pedido_del_usuario(db, id_pedido, usuario_actual.id_usuario)
+    if pedido.estado_pedido != "pendiente":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="El pedido ya fue confirmado y no se puede editar",
+        )
     return update_pedido(db, pedido, pedido_data)
+
+
+def reponer_stock_de_pedido(db: Session, pedido: Pedido) -> None:
+    """Devuelve al inventario las cantidades del carrito del pedido cancelado."""
+    for detalle in get_detalles_by_carrito(db, pedido.id_carrito):
+        producto = get_producto_by_id(db, detalle.id_producto)
+        if producto is not None:
+            producto.stock += detalle.cantidad
+
+
+@router.patch(
+    "/{id_pedido}/estado", response_model=PedidoResponse,
+    dependencies=[Depends(require_roles("administrador"))],
+)
+def update_pedido_estado(
+    id_pedido: int,
+    estado_data: PedidoEstadoUpdate,
+    db: Session = Depends(get_db),
+):
+    """El estado del pedido es de dominio del negocio: solo administrador."""
+    pedido = get_pedido_by_id(db, id_pedido)
+    if pedido is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Pedido no encontrado"
+        )
+    nuevo = estado_data.estado_pedido
+    permitidos = TRANSICIONES_PEDIDO[pedido.estado_pedido]
+    if nuevo not in permitidos:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=(
+                f"No se puede pasar de '{pedido.estado_pedido}' a '{nuevo}'. "
+                f"Transiciones permitidas: {', '.join(sorted(permitidos)) or 'ninguna'}"
+            ),
+        )
+    if nuevo == "cancelado":
+        reponer_stock_de_pedido(db, pedido)
+    pedido.estado_pedido = nuevo
+    db.commit()
+    db.refresh(pedido)
+    return pedido

@@ -5,7 +5,6 @@ from app.core.security import get_current_user, require_roles
 from app.crud.producto import (
     create_producto,
     desactivar_producto,
-    get_producto_by_id,
     get_productos_activos,
     update_producto,
 )
@@ -13,6 +12,7 @@ from app.crud.veterinaria import get_veterinaria_by_id
 from app.database import get_db
 from app.models.producto import Producto
 from app.models.usuario import Usuario
+from app.models.veterinaria import Veterinaria
 from app.schemas.producto import ProductoCreate, ProductoResponse, ProductoUpdate
 
 router = APIRouter(prefix="/productos", tags=["Productos"])
@@ -20,8 +20,18 @@ ROLES_GESTION_PRODUCTOS = ("administrador",)
 
 
 def get_producto_activo(db: Session, id_producto: int) -> Producto:
-    producto = get_producto_by_id(db, id_producto)
-    if producto is None or not producto.activo:
+    """Producto visible solo si esta activo y su veterinaria tambien."""
+    producto = (
+        db.query(Producto)
+        .join(Veterinaria, Veterinaria.id_veterinaria == Producto.id_veterinaria)
+        .filter(
+            Producto.id_producto == id_producto,
+            Producto.activo.is_(True),
+            Veterinaria.activo.is_(True),
+        )
+        .first()
+    )
+    if producto is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Producto no encontrado"
         )

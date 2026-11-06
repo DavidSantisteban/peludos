@@ -36,6 +36,7 @@ def get_medicamento_del_usuario(
         or not medicamento.activo
         or mascota is None
         or mascota.id_usuario != id_usuario
+        or not mascota.activo
     ):
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,

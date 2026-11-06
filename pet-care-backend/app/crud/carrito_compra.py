@@ -31,6 +31,17 @@ def create_carrito(
     return nuevo_carrito
 
 
+def get_carrito_activo_by_usuario(
+    db: Session, id_usuario: int
+) -> Optional[CarritoCompra]:
+    """Devuelve el unico carrito activo del usuario, si existe."""
+    return (
+        db.query(CarritoCompra)
+        .filter(CarritoCompra.id_usuario == id_usuario, CarritoCompra.estado == "activo")
+        .first()
+    )
+
+
 def update_carrito(
     db: Session, carrito: CarritoCompra, carrito_data: CarritoCompraUpdate
 ) -> CarritoCompra:

@@ -33,7 +33,11 @@ def get_recordatorio_del_usuario(
             detail="Recordatorio no encontrado",
         )
     mascota = get_mascota_by_id(db, recordatorio.id_mascota)
-    if mascota is None or mascota.id_usuario != id_usuario:
+    if (
+        mascota is None
+        or mascota.id_usuario != id_usuario
+        or not mascota.activo
+    ):
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Recordatorio no encontrado",

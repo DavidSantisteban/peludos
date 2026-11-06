@@ -3,6 +3,7 @@ from sqlalchemy.orm import Session
 
 from app.core.security import get_current_user
 from app.crud.cita_veterinaria import get_cita_by_id
+from app.crud.mascota import get_mascota_by_id
 from app.crud.mensaje import (
     create_mensaje,
     get_conversacion,
@@ -67,6 +68,22 @@ def validar_referencias_activas(
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="La cita indicada no existe",
+            )
+        # Solo el cliente de la cita puede escribir en su hilo. El rol de
+        # counterpart profesional llega cuando los profesionales tengan cuenta.
+        mascota = get_mascota_by_id(db, cita.id_mascota)
+        if mascota is None or mascota.id_usuario != id_usuario_remitente:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Solo los participantes de la cita pueden escribir en su hilo",
+            )
+        if (
+            mensaje_data.id_veterinaria is not None
+            and mensaje_data.id_veterinaria != cita.id_veterinaria
+        ):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="La veterinaria indicada no corresponde a la cita",
             )
 
 

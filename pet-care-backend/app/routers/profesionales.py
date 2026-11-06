@@ -14,6 +14,7 @@ from app.crud.veterinaria import get_veterinaria_by_id
 from app.database import get_db
 from app.models.profesional import Profesional
 from app.models.usuario import Usuario
+from app.models.veterinaria import Veterinaria
 from app.schemas.profesional import ProfesionalCreate, ProfesionalResponse, ProfesionalUpdate
 
 router = APIRouter(prefix="/profesionales", tags=["Profesionales"])
@@ -22,16 +23,18 @@ ROLES_GESTION_PROFESIONALES = ("administrador",)
 
 
 def get_profesional_activo(db: Session, id_profesional: int) -> Profesional:
-    """Devuelve un profesional solo si está activo."""
+    """Profesional visible solo si esta activo y su veterinaria tambien."""
     profesional = (
-        db.query(Profesional).filter(Profesional.id_profesional == id_profesional).first()
+        db.query(Profesional)
+        .join(Veterinaria, Veterinaria.id_veterinaria == Profesional.id_veterinaria)
+        .filter(
+            Profesional.id_profesional == id_profesional,
+            Profesional.activo.is_(True),
+            Veterinaria.activo.is_(True),
+        )
+        .first()
     )
     if profesional is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Profesional no encontrado",
-        )
-    if not profesional.activo:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Profesional no encontrado",

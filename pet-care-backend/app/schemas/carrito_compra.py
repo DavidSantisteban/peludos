@@ -12,6 +12,12 @@ class CarritoCompraCreate(BaseModel):
 
 
 class CarritoCompraUpdate(BaseModel):
+    """Lo que el cliente puede cambiar de su carrito.
+
+    Solo existe una transicion: activo -> abandonado. El estado 'comprado'
+    lo pone exclusivamente el flujo de pedido, y 'activo' es el estado inicial.
+    """
+
     estado: Optional[str] = None
 
     @field_validator("estado")
@@ -20,9 +26,10 @@ class CarritoCompraUpdate(BaseModel):
         if valor is None:
             return valor
         valor = valor.strip().lower()
-        if valor not in ESTADOS_CARRITO:
+        if valor != "abandonado":
             raise ValueError(
-                "el estado solo puede ser 'activo', 'comprado' o 'abandonado'"
+                "el unico estado permitido es 'abandonado'; el carrito se crea "
+                "'activo' y 'comprado' lo asigna el flujo de pedido"
             )
         return valor
 

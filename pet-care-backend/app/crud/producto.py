@@ -3,6 +3,7 @@ from typing import Optional
 from sqlalchemy.orm import Session
 
 from app.models.producto import Producto
+from app.models.veterinaria import Veterinaria
 from app.schemas.producto import ProductoCreate, ProductoUpdate
 
 
@@ -11,7 +12,13 @@ def get_producto_by_id(db: Session, id_producto: int) -> Optional[Producto]:
 
 
 def get_productos_activos(db: Session) -> list[Producto]:
-    return db.query(Producto).filter(Producto.activo.is_(True)).all()
+    """Solo productos activos de veterinarias activas."""
+    return (
+        db.query(Producto)
+        .join(Veterinaria, Veterinaria.id_veterinaria == Producto.id_veterinaria)
+        .filter(Producto.activo.is_(True), Veterinaria.activo.is_(True))
+        .all()
+    )
 
 
 def create_producto(db: Session, producto_data: ProductoCreate) -> Producto:
