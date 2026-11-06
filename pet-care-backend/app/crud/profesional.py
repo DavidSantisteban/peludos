@@ -3,6 +3,7 @@ from typing import Optional
 from sqlalchemy.orm import Session
 
 from app.models.profesional import Profesional
+from app.models.veterinaria import Veterinaria
 from app.schemas.profesional import ProfesionalCreate, ProfesionalUpdate
 
 
@@ -12,15 +13,25 @@ def get_profesional_by_id(db: Session, id_profesional: int) -> Optional[Profesio
 
 
 def get_profesionales_activos(db: Session) -> list[Profesional]:
-    """Devuelve los profesionales activos."""
-    return db.query(Profesional).filter(Profesional.activo.is_(True)).all()
+    """Solo profesionales activos de veterinarias activas."""
+    return (
+        db.query(Profesional)
+        .join(Veterinaria, Veterinaria.id_veterinaria == Profesional.id_veterinaria)
+        .filter(Profesional.activo.is_(True), Veterinaria.activo.is_(True))
+        .all()
+    )
 
 
 def get_profesionales_activos_by_veterinaria(db: Session, id_veterinaria: int) -> list[Profesional]:
-    """Devuelve los profesionales activos de una veterinaria."""
+    """Devuelve los profesionales activos de una veterinaria activa."""
     return (
         db.query(Profesional)
-        .filter(Profesional.id_veterinaria == id_veterinaria, Profesional.activo.is_(True))
+        .join(Veterinaria, Veterinaria.id_veterinaria == Profesional.id_veterinaria)
+        .filter(
+            Profesional.id_veterinaria == id_veterinaria,
+            Profesional.activo.is_(True),
+            Veterinaria.activo.is_(True),
+        )
         .all()
     )
 

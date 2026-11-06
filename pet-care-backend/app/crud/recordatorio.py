@@ -25,7 +25,11 @@ def get_recordatorios_activos_by_usuario(
     return (
         db.query(Recordatorio)
         .join(Mascota, Mascota.id_mascota == Recordatorio.id_mascota)
-        .filter(Mascota.id_usuario == id_usuario, Recordatorio.activo.is_(True))
+        .filter(
+            Mascota.id_usuario == id_usuario,
+            Mascota.activo.is_(True),
+            Recordatorio.activo.is_(True),
+        )
         .order_by(Recordatorio.fecha_programada)
         .all()
     )

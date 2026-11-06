@@ -4,7 +4,7 @@ from typing import Optional
 from sqlalchemy.orm import Session
 
 from app.models.pedido import Pedido
-from app.schemas.pedido import PedidoUpdate
+from app.schemas.pedido import PedidoClienteUpdate
 
 
 def get_pedido_by_id(db: Session, id_pedido: int) -> Optional[Pedido]:
@@ -46,7 +46,7 @@ def create_pedido(
 
 
 def update_pedido(
-    db: Session, pedido: Pedido, pedido_data: PedidoUpdate
+    db: Session, pedido: Pedido, pedido_data: PedidoClienteUpdate
 ) -> Pedido:
     for campo, valor in pedido_data.model_dump(exclude_unset=True).items():
         setattr(pedido, campo, valor)

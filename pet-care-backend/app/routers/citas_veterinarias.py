@@ -33,7 +33,11 @@ def get_cita_del_usuario(db: Session, id_cita: int, id_usuario: int) -> CitaVete
             detail="Cita veterinaria no encontrada",
         )
     mascota = get_mascota_by_id(db, cita.id_mascota)
-    if mascota is None or mascota.id_usuario != id_usuario:
+    if (
+        mascota is None
+        or mascota.id_usuario != id_usuario
+        or not mascota.activo
+    ):
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Cita veterinaria no encontrada",

@@ -25,7 +25,12 @@ def get_vacuna_del_usuario(
     """Devuelve una vacuna solo si pertenece a una mascota del usuario."""
     vacuna = get_vacuna_by_id(db, id_vacuna)
     mascota = get_mascota_by_id(db, vacuna.id_mascota) if vacuna else None
-    if vacuna is None or mascota is None or mascota.id_usuario != id_usuario:
+    if (
+        vacuna is None
+        or mascota is None
+        or mascota.id_usuario != id_usuario
+        or not mascota.activo
+    ):
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Vacuna no encontrada",

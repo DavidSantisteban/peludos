@@ -1,9 +1,10 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy.orm import Session
 
 from app.core.security import get_current_user
 from app.crud.carrito_compra import (
     create_carrito,
+    get_carrito_activo_by_usuario,
     get_carrito_by_id,
     get_carritos_by_usuario,
     update_carrito,
@@ -12,10 +13,12 @@ from app.crud.detalle_carrito import (
     create_detalle,
     delete_detalle,
     get_detalle_by_id,
+    get_detalle_del_producto_en_carrito,
     get_detalles_by_carrito,
     update_detalle,
 )
 from app.crud.producto import get_producto_by_id
+from app.crud.veterinaria import get_veterinaria_by_id
 from app.database import get_db
 from app.models.carrito_compra import CarritoCompra
 from app.models.detalle_carrito import DetalleCarrito
@@ -45,6 +48,22 @@ def get_carrito_del_usuario(
     return carrito
 
 
+def get_carrito_editable(
+    db: Session, id_carrito: int, id_usuario: int
+) -> CarritoCompra:
+    """Devuelve el carrito solo si pertenece al usuario y esta activo.
+
+    Los carritos comprados y abandonados son historial inmutable.
+    """
+    carrito = get_carrito_del_usuario(db, id_carrito, id_usuario)
+    if carrito.estado != "activo":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="El carrito no está activo y no puede modificarse",
+        )
+    return carrito
+
+
 def get_detalle_del_carrito(
     db: Session, id_carrito: int, id_detalle_carrito: int
 ) -> DetalleCarrito:
@@ -65,6 +84,12 @@ def validar_producto_disponible(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="El producto indicado no existe o no está activo",
         )
+    veterinaria = get_veterinaria_by_id(db, producto.id_veterinaria)
+    if veterinaria is None or not veterinaria.activo:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="El producto pertenece a una veterinaria inactiva",
+        )
     if producto.stock < cantidad:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -73,12 +98,19 @@ def validar_producto_disponible(
     return producto
 
 
-@router.post("", response_model=CarritoCompraResponse, status_code=status.HTTP_201_CREATED)
+@router.post("", response_model=CarritoCompraResponse)
 def create_my_carrito(
     carrito_data: CarritoCompraCreate,
+    response: Response,
     usuario_actual: Usuario = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
+    """Un usuario tiene un solo carrito activo. Si ya existe, se devuelve."""
+    carrito = get_carrito_activo_by_usuario(db, usuario_actual.id_usuario)
+    if carrito is not None:
+        response.status_code = status.HTTP_200_OK
+        return carrito
+    response.status_code = status.HTTP_201_CREATED
     return create_carrito(db, usuario_actual.id_usuario, carrito_data)
 
 
@@ -106,7 +138,14 @@ def update_my_carrito(
     usuario_actual: Usuario = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    carrito = get_carrito_del_usuario(db, id_carrito, usuario_actual.id_usuario)
+    """Unica transicion del cliente: activo -> abandonado."""
+    carrito = get_carrito_editable(db, id_carrito, usuario_actual.id_usuario)
+    datos = carrito_data.model_dump(exclude_unset=True)
+    if datos.get("estado") != "abandonado":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="La única transición permitida es de 'activo' a 'abandonado'",
+        )
     return update_carrito(db, carrito, carrito_data)
 
 
@@ -118,13 +157,31 @@ def update_my_carrito(
 def add_detail_to_my_carrito(
     id_carrito: int,
     detalle_data: DetalleCarritoCreate,
+    response: Response,
     usuario_actual: Usuario = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    carrito = get_carrito_del_usuario(db, id_carrito, usuario_actual.id_usuario)
+    carrito = get_carrito_editable(db, id_carrito, usuario_actual.id_usuario)
     producto = validar_producto_disponible(
         db, detalle_data.id_producto, detalle_data.cantidad
     )
+    existente = get_detalle_del_producto_en_carrito(
+        db, carrito.id_carrito, producto.id_producto
+    )
+    if existente is not None:
+        # Un producto solo ocupa una linea: se suma la cantidad solicitada.
+        total = existente.cantidad + detalle_data.cantidad
+        if producto.stock < total:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="La cantidad solicitada supera el stock disponible",
+            )
+        existente.cantidad = total
+        existente.subtotal = existente.precio_unitario * total
+        db.commit()
+        db.refresh(existente)
+        response.status_code = status.HTTP_200_OK
+        return existente
     return create_detalle(
         db,
         carrito.id_carrito,
@@ -155,7 +212,7 @@ def update_my_carrito_detail(
     usuario_actual: Usuario = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    carrito = get_carrito_del_usuario(db, id_carrito, usuario_actual.id_usuario)
+    carrito = get_carrito_editable(db, id_carrito, usuario_actual.id_usuario)
     detalle = get_detalle_del_carrito(db, carrito.id_carrito, id_detalle_carrito)
     validar_producto_disponible(db, detalle.id_producto, detalle_data.cantidad)
     return update_detalle(db, detalle, detalle_data)
@@ -171,6 +228,6 @@ def remove_my_carrito_detail(
     usuario_actual: Usuario = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    carrito = get_carrito_del_usuario(db, id_carrito, usuario_actual.id_usuario)
+    carrito = get_carrito_editable(db, id_carrito, usuario_actual.id_usuario)
     detalle = get_detalle_del_carrito(db, carrito.id_carrito, id_detalle_carrito)
     delete_detalle(db, detalle)

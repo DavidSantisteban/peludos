@@ -25,7 +25,11 @@ def get_medicamentos_activos_by_usuario(
     return (
         db.query(Medicamento)
         .join(Mascota, Mascota.id_mascota == Medicamento.id_mascota)
-        .filter(Mascota.id_usuario == id_usuario, Medicamento.activo.is_(True))
+        .filter(
+            Mascota.id_usuario == id_usuario,
+            Mascota.activo.is_(True),
+            Medicamento.activo.is_(True),
+        )
         .order_by(Medicamento.fecha_inicio)
         .all()
     )
