@@ -400,3 +400,36 @@ def test_update_valida_y_normaliza_campos():
         headers={"Authorization": f"Bearer {token}"},
     )
     assert response.status_code == 422
+
+
+def test_mascota_con_fecha_de_nacimiento_futura_es_rechazada():
+    reset_db()
+    _, token = create_user_and_token()
+
+    response = client.post(
+        "/mascotas",
+        json=payload_mascota_valida(
+            fecha_nacimiento="2099-12-31",
+        ),
+        headers={"Authorization": f"Bearer {token}"},
+    )
+    assert response.status_code == 422
+    assert "no puede estar en el futuro" in response.text
+
+
+def test_update_con_fecha_de_nacimiento_futura_es_rechazada():
+    reset_db()
+    _, token = create_user_and_token()
+    mascota = client.post(
+        "/mascotas",
+        json=payload_mascota_valida(),
+        headers={"Authorization": f"Bearer {token}"},
+    )
+    id_mascota = mascota.json()["id_mascota"]
+
+    response = client.patch(
+        f"/mascotas/{id_mascota}",
+        json={"fecha_nacimiento": "2050-01-01"},
+        headers={"Authorization": f"Bearer {token}"},
+    )
+    assert response.status_code == 422
