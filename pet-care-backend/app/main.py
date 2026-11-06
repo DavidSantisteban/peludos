@@ -1,4 +1,7 @@
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from app.config import settings
 from app.routers import (
     auth,
     citas_veterinarias,
@@ -23,6 +26,18 @@ app = FastAPI(
 )
 
 app.include_router(auth.router)
+
+# CORS: los origenes de BACKEND_CORS_ORIGINS (settings) pueden llamar a la API.
+# allow_credentials porque el frontend envia Authorization: Bearer en cada
+# request. allow_methods/headers en "*" es seguro cuando los origenes son
+# una lista explicita.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors_origins,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 app.include_router(usuarios.router)
 app.include_router(mascotas.router)
 app.include_router(veterinarias.router)
