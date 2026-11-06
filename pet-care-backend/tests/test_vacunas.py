@@ -205,3 +205,23 @@ def test_recordatorio_opcional_debe_corresponder_a_la_mascota():
         headers=auth(token),
     )
     assert response.status_code == 400
+
+
+def test_update_con_rango_de_fechas_invalido_es_rechazado():
+    reset_db()
+    id_mascota, token = create_pet_context()
+    vacuna = client.post(
+        "/vacunas", json=vaccine_payload(id_mascota), headers=auth(token)
+    )
+    assert vacuna.status_code == 201
+    id_vacuna = vacuna.json()["id_vacuna"]
+
+    response = client.patch(
+        f"/vacunas/{id_vacuna}",
+        json={
+            "fecha_aplicacion": "2027-09-17",
+            "fecha_proxima_dosis": "2026-09-17",
+        },
+        headers=auth(token),
+    )
+    assert response.status_code == 422

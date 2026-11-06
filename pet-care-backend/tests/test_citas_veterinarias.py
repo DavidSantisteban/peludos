@@ -213,3 +213,39 @@ def test_rechaza_motivo_vacio_y_estado_invalido():
             headers={"Authorization": f"Bearer {token}"},
         )
         assert response.status_code == 422
+
+
+def test_cita_en_el_pasado_es_rechazada_al_crear():
+    reset_db()
+    id_mascota, token, id_profesional, id_veterinaria = create_appointment_context()
+
+    response = client.post(
+        "/citas-veterinarias",
+        json=appointment_payload(
+            id_mascota,
+            id_profesional,
+            id_veterinaria,
+            fecha_cita=(datetime.now() - timedelta(days=1)).isoformat(),
+        ),
+        headers={"Authorization": f"Bearer {token}"},
+    )
+    assert response.status_code == 422
+    assert "no puede estar en el pasado" in response.text
+
+
+def test_reprogramar_cita_al_pasado_es_rechazado():
+    reset_db()
+    id_mascota, token, id_profesional, id_veterinaria = create_appointment_context()
+    cita = client.post(
+        "/citas-veterinarias",
+        json=appointment_payload(id_mascota, id_profesional, id_veterinaria),
+        headers={"Authorization": f"Bearer {token}"},
+    )
+    id_cita = cita.json()["id_cita"]
+
+    response = client.patch(
+        f"/citas-veterinarias/{id_cita}",
+        json={"fecha_cita": (datetime.now() - timedelta(hours=2)).isoformat()},
+        headers={"Authorization": f"Bearer {token}"},
+    )
+    assert response.status_code == 422

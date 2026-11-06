@@ -35,6 +35,18 @@ def _validar_notas(valor: Optional[str]) -> Optional[str]:
     return valor
 
 
+def _ahora_para(valor: datetime) -> datetime:
+    if valor.tzinfo is not None and valor.utcoffset() is not None:
+        return datetime.now(valor.tzinfo)
+    return datetime.now()
+
+
+def _validar_fecha_cita(valor: datetime) -> datetime:
+    if valor < _ahora_para(valor):
+        raise ValueError("no puede estar en el pasado")
+    return valor
+
+
 class CitaVeterinariaBase(BaseModel):
     """Campos compartidos entre creación y lectura."""
 
@@ -65,7 +77,10 @@ class CitaVeterinariaBase(BaseModel):
 class CitaVeterinariaCreate(CitaVeterinariaBase):
     """Lo que recibe el backend al crear una cita."""
 
-    pass
+    @field_validator("fecha_cita")
+    @classmethod
+    def validar_fecha_cita(cls, valor: datetime) -> datetime:
+        return _validar_fecha_cita(valor)
 
 
 class CitaVeterinariaUpdate(BaseModel):
@@ -93,6 +108,11 @@ class CitaVeterinariaUpdate(BaseModel):
     @classmethod
     def validar_notas(cls, valor: Optional[str]) -> Optional[str]:
         return _validar_notas(valor)
+
+    @field_validator("fecha_cita")
+    @classmethod
+    def validar_fecha_cita(cls, valor: Optional[datetime]) -> Optional[datetime]:
+        return _validar_fecha_cita(valor) if valor is not None else valor
 
 
 class CitaEstadoUpdate(BaseModel):

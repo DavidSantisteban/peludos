@@ -74,6 +74,12 @@ def _validar_texto_opcional(valor: Optional[str]) -> Optional[str]:
     return valor
 
 
+def _validar_fecha_nacimiento(valor: date) -> date:
+    if valor > date.today():
+        raise ValueError("no puede estar en el futuro")
+    return valor
+
+
 class MascotaBase(BaseModel):
     """Campos compartidos entre creación y lectura."""
 
@@ -133,7 +139,10 @@ class MascotaBase(BaseModel):
 class MascotaCreate(MascotaBase):
     """Lo que recibe el backend al crear una mascota."""
 
-    pass
+    @field_validator("fecha_nacimiento")
+    @classmethod
+    def validar_fecha_nacimiento(cls, valor: date) -> date:
+        return _validar_fecha_nacimiento(valor)
 
 
 class MascotaUpdate(BaseModel):
@@ -190,6 +199,11 @@ class MascotaUpdate(BaseModel):
     @classmethod
     def campos_opcionales_no_vacios(cls, valor: Optional[str]) -> Optional[str]:
         return _validar_texto_opcional(valor)
+
+    @field_validator("fecha_nacimiento")
+    @classmethod
+    def validar_fecha_nacimiento(cls, valor: Optional[date]) -> Optional[date]:
+        return _validar_fecha_nacimiento(valor) if valor is not None else valor
 
 
 class MascotaResponse(MascotaBase):

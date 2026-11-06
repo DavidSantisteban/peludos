@@ -100,6 +100,11 @@ class VacunaUpdate(BaseModel):
     def validar_veterinario_nombre(cls, valor: Optional[str]) -> Optional[str]:
         return _validar_texto_opcional(valor, 100)
 
+    @model_validator(mode="after")
+    def validar_rango_fechas(self):
+        _validar_rango_fechas(self.fecha_aplicacion, self.fecha_proxima_dosis)
+        return self
+
 
 class VacunaResponse(VacunaBase):
     """Lo que se devuelve al cliente."""
