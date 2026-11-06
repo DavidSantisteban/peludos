@@ -58,6 +58,16 @@ class UsuarioRolUpdate(BaseModel):
         return valor
 
 
+class UsuarioActivoUpdate(BaseModel):
+    """Lo que el admin envia para activar o desactivar la cuenta de otro.
+
+    Desactivar es el soft delete de la cuenta: el usuario deja de poder
+    iniciar sesion sin perder su historial.
+    """
+
+    activo: bool
+
+
 class UsuarioLogin(BaseModel):
     """Lo que se recibe al hacer login."""
 
