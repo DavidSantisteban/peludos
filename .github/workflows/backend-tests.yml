@@ -21,6 +21,18 @@ jobs:
           python-version: "3.11"
           cache: pip
 
+      # app/config.py exige 9 variables (pydantic-settings). El .env real
+      # nunca viaja en git: en CI se arma uno dummy (sintacticamente valido,
+      # sin secretos) para que los imports de la app no exploten.
+      - name: Crear .env de CI
+        run: |
+          cp .env.example .env
+          sed -i 's|^POSTGRES_USER=.*|POSTGRES_USER=ci_user|' .env
+          sed -i 's|^POSTGRES_PASSWORD=.*|POSTGRES_PASSWORD=ci_pass|' .env
+          sed -i 's|^POSTGRES_DB=.*|POSTGRES_DB=ci_db|' .env
+          sed -i 's|^DATABASE_URL=.*|DATABASE_URL=postgresql://ci_user:ci_pass@db:5432/ci_db|' .env
+          sed -i 's|^SECRET_KEY=.*|SECRET_KEY=ci-clave-falsa-solo-sintaxis|' .env
+
       - name: Instalar dependencias
         run: pip install -r requirements.txt
 
@@ -31,6 +43,19 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
+      # docker compose declara env_file: .env en el servicio api; el runner
+      # no tiene ese archivo y no lo va a tener (nunca commiteamos secrets).
+      # Generamos uno dummy con la misma receta del job pytest.
+      - name: Crear .env de CI
+        run: |
+          cd pet-care-backend
+          cp .env.example .env
+          sed -i 's|^POSTGRES_USER=.*|POSTGRES_USER=ci_user|' .env
+          sed -i 's|^POSTGRES_PASSWORD=.*|POSTGRES_PASSWORD=ci_pass|' .env
+          sed -i 's|^POSTGRES_DB=.*|POSTGRES_DB=ci_db|' .env
+          sed -i 's|^DATABASE_URL=.*|DATABASE_URL=postgresql://ci_user:ci_pass@db:5432/ci_db|' .env
+          sed -i 's|^SECRET_KEY=.*|SECRET_KEY=ci-clave-falsa-solo-sintaxis|' .env
 
       - name: Levantar el stack
         run: docker compose up -d --build
