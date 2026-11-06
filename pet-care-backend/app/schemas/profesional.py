@@ -1,6 +1,6 @@
 from typing import Optional
 
-from pydantic import BaseModel, ConfigDict, field_validator
+from pydantic import BaseModel, ConfigDict, EmailStr, field_validator
 
 
 def _validar_y_formatear_nombre_completo(valor: str) -> str:
@@ -136,4 +136,25 @@ class ProfesionalResponse(ProfesionalBase):
     model_config = ConfigDict(from_attributes=True)
 
     id_profesional: int
+    id_usuario: Optional[int] = None
     activo: bool
+
+
+class CuentaProfesionalCreate(BaseModel):
+    """Lo que el admin envia para crear la cuenta de un profesional.
+
+    No hay envio de correo: la contrasena inicial se comparte por otro canal
+    y el profesional debe cambiarla en su primer login (fuera de alcance).
+    """
+
+    correo_electronico: EmailStr
+    contrasena: str
+
+    @field_validator("contrasena")
+    @classmethod
+    def validar_contrasena(cls, valor: str) -> str:
+        if len(valor) < 8:
+            raise ValueError("debe tener al menos 8 caracteres")
+        if len(valor) > 72:
+            raise ValueError("no puede superar los 72 caracteres (limite de bcrypt)")
+        return valor

@@ -20,6 +20,7 @@ from app.models.carrito_compra import CarritoCompra
 from app.models.detalle_carrito import DetalleCarrito
 from app.models.pedido import Pedido
 from app.models.resena import Resena
+from app.models.mensaje import Mensaje
 
 # Configuración de logging de Alembic
 config = context.config

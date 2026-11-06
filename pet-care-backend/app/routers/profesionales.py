@@ -4,18 +4,21 @@ from sqlalchemy.orm import Session
 
 from app.core.security import get_current_user, require_roles
 from app.crud.profesional import (
+    crear_cuenta_de_profesional,
     create_profesional,
     desactivar_profesional,
+    get_profesional_by_id_usuario,
     get_profesionales_activos,
     get_profesionales_activos_by_veterinaria,
     update_profesional,
 )
+from app.crud.usuario import get_usuario_by_correo
 from app.crud.veterinaria import get_veterinaria_by_id
 from app.database import get_db
 from app.models.profesional import Profesional
 from app.models.usuario import Usuario
 from app.models.veterinaria import Veterinaria
-from app.schemas.profesional import ProfesionalCreate, ProfesionalResponse, ProfesionalUpdate
+from app.schemas.profesional import CuentaProfesionalCreate, ProfesionalCreate, ProfesionalResponse, ProfesionalUpdate
 
 router = APIRouter(prefix="/profesionales", tags=["Profesionales"])
 
@@ -68,6 +71,66 @@ def create_profesional_for_current_user(
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="No se pudo crear el profesional",
+        )
+
+
+@router.get("/me", response_model=ProfesionalResponse)
+def get_my_profesional(
+    usuario_actual: Usuario = Depends(require_roles("profesional")),
+    db: Session = Depends(get_db),
+):
+    """Ficha del profesional autenticado, con su veterinaria.
+
+    Es de solo lectura en esta entrega: correo, telefono y nombre los
+    gestiona el admin.
+    """
+    profesional = get_profesional_by_id_usuario(db, usuario_actual.id_usuario)
+    if profesional is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="El usuario autenticado no tiene una ficha de profesional",
+        )
+    return profesional
+
+
+@router.post(
+    "/{id_profesional}/cuenta",
+    response_model=ProfesionalResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+def create_cuenta_profesional(
+    id_profesional: int,
+    cuenta_data: CuentaProfesionalCreate,
+    _administrador: Usuario = Depends(require_roles(*ROLES_GESTION_PROFESIONALES)),
+    db: Session = Depends(get_db),
+):
+    """Crea la cuenta (rol 'profesional') de la ficha y las vincula.
+
+    Solo administradores. La contrasena inicial no se envia por correo:
+    el admin la comparte con el profesional por otro canal.
+    """
+    del _administrador
+    profesional = get_profesional_activo(db, id_profesional)
+    if profesional.id_usuario is not None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="El profesional ya tiene una cuenta asignada",
+        )
+    if (
+        get_usuario_by_correo(db, cuenta_data.correo_electronico)
+        is not None
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Ya existe un usuario registrado con este correo electrónico",
+        )
+    try:
+        return crear_cuenta_de_profesional(db, profesional, cuenta_data)
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="No se pudo crear la cuenta del profesional",
         )
 
 

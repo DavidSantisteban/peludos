@@ -95,6 +95,35 @@ class CitaVeterinariaUpdate(BaseModel):
         return _validar_notas(valor)
 
 
+class CitaEstadoUpdate(BaseModel):
+    """Lo que se recibe para cambiar el estado de una cita.
+
+    El profesional asignado lo usa para confirmar, completar o cancelar;
+    el admin puede escribir cualquier estado valido.
+    """
+
+    estado: str
+
+    @field_validator("estado")
+    @classmethod
+    def validar_estado(cls, valor: str) -> str:
+        return _validar_estado(valor)
+
+
+class CitaContactoResponse(BaseModel):
+    """IDs necesarios para abrir una conversacion de una cita.
+
+    Con la contraparte resuelta en el backend, la UI no tiene que adivinar
+    a quien enviar el mensaje.
+    """
+
+    id_cita: int
+    id_usuario_cliente: int
+    id_usuario_profesional: Optional[int] = None
+    id_profesional: int
+    id_veterinaria: int
+
+
 class CitaVeterinariaResponse(CitaVeterinariaBase):
     """Lo que se devuelve al cliente."""
 
