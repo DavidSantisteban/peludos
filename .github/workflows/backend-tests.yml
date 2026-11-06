@@ -30,7 +30,7 @@ jobs:
           sed -i 's|^POSTGRES_USER=.*|POSTGRES_USER=ci_user|' .env
           sed -i 's|^POSTGRES_PASSWORD=.*|POSTGRES_PASSWORD=ci_pass|' .env
           sed -i 's|^POSTGRES_DB=.*|POSTGRES_DB=ci_db|' .env
-          sed -i 's|^DATABASE_URL=.*|DATABASE_URL=postgresql://ci_user:ci_pass@db:5432/ci_db|' .env
+          sed -i 's|^DATABASE_URL=.*|DATABASE_URL=postgresql://peludos_user:peludos_pass@db:5432/peludos_db|' .env
           sed -i 's|^SECRET_KEY=.*|SECRET_KEY=ci-clave-falsa-solo-sintaxis|' .env
 
       - name: Instalar dependencias
@@ -54,7 +54,7 @@ jobs:
           sed -i 's|^POSTGRES_USER=.*|POSTGRES_USER=ci_user|' .env
           sed -i 's|^POSTGRES_PASSWORD=.*|POSTGRES_PASSWORD=ci_pass|' .env
           sed -i 's|^POSTGRES_DB=.*|POSTGRES_DB=ci_db|' .env
-          sed -i 's|^DATABASE_URL=.*|DATABASE_URL=postgresql://ci_user:ci_pass@db:5432/ci_db|' .env
+          sed -i 's|^DATABASE_URL=.*|DATABASE_URL=postgresql://peludos_user:peludos_pass@db:5432/peludos_db|' .env
           sed -i 's|^SECRET_KEY=.*|SECRET_KEY=ci-clave-falsa-solo-sintaxis|' .env
 
       - name: Levantar el stack
