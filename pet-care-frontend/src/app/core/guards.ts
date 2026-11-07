@@ -48,3 +48,20 @@ export const adminGuard: CanActivateFn = async (route, state) => {
 
   return auth.esAdmin() ? true : router.createUrlTree(['/']);
 };
+
+/**
+ * profesionalGuard: exige sesión Y rol 'profesional'.
+ * La cuenta profesional se crea desde el panel; un cliente que intenta
+ * /profesional vuelve a /.
+ */
+export const profesionalGuard: CanActivateFn = async (route, state) => {
+  const auth = inject(AuthService);
+  const router = inject(Router);
+
+  const sesionOk = await verificarSesion(router, state);
+  if (sesionOk !== true) {
+    return sesionOk;
+  }
+
+  return auth.esProfesional() ? true : router.createUrlTree(['/']);
+};

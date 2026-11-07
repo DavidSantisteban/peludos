@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { authGuard, adminGuard } from './core/guards';
+import { authGuard, adminGuard, profesionalGuard } from './core/guards';
 
 export const routes: Routes = [
   {
@@ -60,6 +60,12 @@ export const routes: Routes = [
       {
         path: 'pedidos',
         loadComponent: () => import('./features/tienda/pedidos').then((m) => m.Pedidos),
+      },
+      {
+        path: 'profesional',
+        canActivate: [profesionalGuard],
+        loadComponent: () =>
+          import('./features/profesional/profesional').then((m) => m.ProfesionalPortal),
       },
       {
         path: 'admin',
