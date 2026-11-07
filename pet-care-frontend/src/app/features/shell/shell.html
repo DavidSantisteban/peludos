@@ -21,6 +21,18 @@
           >
             Mis mascotas
           </a>
+          <a
+            routerLink="/citas"
+            routerLinkActive="bg-emerald-50 text-emerald-700"
+            class="relative rounded-lg px-3 py-1.5 text-sm font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-900"
+          >
+            Citas
+            @if (noLeidos() > 0) {
+              <span class="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-bold text-white">
+                {{ noLeidos() }}
+              </span>
+            }
+          </a>
           <span class="rounded-lg px-3 py-1.5 text-sm font-medium text-slate-400" title="Llega más adelante en F2">
             Tienda
           </span>

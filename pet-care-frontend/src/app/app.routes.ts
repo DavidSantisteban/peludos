@@ -38,6 +38,18 @@ export const routes: Routes = [
         loadComponent: () => import('./features/salud/salud').then((m) => m.Salud),
       },
       {
+        path: 'citas/nueva',
+        loadComponent: () => import('./features/citas/cita-nueva').then((m) => m.CitaNueva),
+      },
+      {
+        path: 'citas/:id',
+        loadComponent: () => import('./features/citas/cita').then((m) => m.CitaDetalle),
+      },
+      {
+        path: 'citas',
+        loadComponent: () => import('./features/citas/citas').then((m) => m.Citas),
+      },
+      {
         path: 'admin',
         canActivate: [adminGuard],
         loadComponent: () =>

@@ -1,0 +1,33 @@
+/* Estilos del chat (CSS plano porque son clases propias de burbujas). */
+
+.align-derecha {
+  align-self: flex-end;
+}
+.align-izquierda {
+  align-self: flex-start;
+}
+
+.quien {
+  font-size: 0.7rem;
+  color: rgb(148 163 184);
+  margin-bottom: 0.125rem;
+}
+.align-derecha > .quien {
+  text-align: right;
+}
+
+.cuadro {
+  max-width: 24rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 1rem;
+  font-size: 0.875rem;
+  word-break: break-word;
+}
+.cuadro.mio {
+  background: rgb(16 185 129);
+  color: white;
+}
+.cuadro.suio {
+  background: rgb(241 245 249);
+  color: rgb(30 41 59);
+}

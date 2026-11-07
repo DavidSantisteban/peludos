@@ -1,0 +1,24 @@
+/* Clases del formulario (CSS plano, sin @apply). */
+.input {
+  display: block;
+  width: 100%;
+  border: 1px solid rgb(203 213 225);
+  border-radius: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.875rem;
+  outline: none;
+}
+.input:focus {
+  border-color: rgb(16 185 129);
+  box-shadow: 0 0 0 2px rgb(167 243 208);
+}
+textarea.input {
+  resize: vertical;
+}
+.lbl {
+  display: block;
+  margin-bottom: 0.25rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: rgb(51 65 85);
+}
