@@ -3,6 +3,7 @@ import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { ActivatedRoute, Router } from '@angular/router';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/auth.service';
+import { mensajeDeError } from '../../../core/api-error';
 
 @Component({
   selector: 'app-login',
@@ -47,17 +48,4 @@ export class Login {
       this.enviando.set(false);
     }
   }
-}
-
-/** Extrae el mensaje 'detail' del backend si existe; si no, el genérico. */
-export function mensajeDeError(err: unknown, generico: string): string {
-  if (err && typeof err === 'object' && 'error' in err) {
-    const e = (err as { error?: { detail?: unknown } }).error;
-    if (typeof e?.detail === 'string') return e.detail;
-    if (Array.isArray(e?.detail)) {
-      const primero = e.detail[0] as { msg?: string };
-      if (primero?.msg) return primero.msg;
-    }
-  }
-  return generico;
 }

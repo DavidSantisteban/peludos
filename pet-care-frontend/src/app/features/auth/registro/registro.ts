@@ -1,8 +1,8 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { RouterLink, Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/auth.service';
-import { mensajeDeError } from '../login/login';
+import { mensajeDeError } from '../../../core/api-error';
 
 @Component({
   selector: 'app-registro',

@@ -20,6 +20,20 @@ export const routes: Routes = [
         loadComponent: () => import('./features/home/home').then((m) => m.Home),
       },
       {
+        path: 'mascotas',
+        loadComponent: () => import('./features/mascotas/mascotas').then((m) => m.Mascotas),
+      },
+      {
+        path: 'mascotas/nueva',
+        loadComponent: () =>
+          import('./features/mascotas/mascota-form/mascota-form').then((m) => m.MascotaForm),
+      },
+      {
+        path: 'mascotas/:id',
+        loadComponent: () =>
+          import('./features/mascotas/mascota-form/mascota-form').then((m) => m.MascotaForm),
+      },
+      {
         path: 'admin',
         canActivate: [adminGuard],
         loadComponent: () =>
