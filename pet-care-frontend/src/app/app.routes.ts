@@ -50,6 +50,18 @@ export const routes: Routes = [
         loadComponent: () => import('./features/citas/citas').then((m) => m.Citas),
       },
       {
+        path: 'tienda',
+        loadComponent: () => import('./features/tienda/tienda').then((m) => m.Tienda),
+      },
+      {
+        path: 'carrito',
+        loadComponent: () => import('./features/tienda/carrito').then((m) => m.CarritoPage),
+      },
+      {
+        path: 'pedidos',
+        loadComponent: () => import('./features/tienda/pedidos').then((m) => m.Pedidos),
+      },
+      {
         path: 'admin',
         canActivate: [adminGuard],
         loadComponent: () =>

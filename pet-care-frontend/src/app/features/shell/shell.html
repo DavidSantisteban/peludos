@@ -33,8 +33,12 @@
               </span>
             }
           </a>
-          <span class="rounded-lg px-3 py-1.5 text-sm font-medium text-slate-400" title="Llega más adelante en F2">
-            Tienda
+          <span class="rounded-lg px-3 py-1.5 text-sm font-medium text-slate-600 transition hover:bg-slate-100" [class.bg-emerald-50]="false">
+            <a routerLink="/tienda" routerLinkActive="text-emerald-700 font-semibold" class="px-1">Tienda</a>
+            ·
+            <a routerLink="/carrito" class="px-1" title="Tu carrito">🛒{{ cantidadCarrito() > 0 ? ' ' + cantidadCarrito() : '' }}</a>
+            ·
+            <a routerLink="/pedidos" routerLinkActive="text-emerald-700 font-semibold" class="px-1">Pedidos</a>
           </span>
         }
 
