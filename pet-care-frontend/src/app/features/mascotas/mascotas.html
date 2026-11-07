@@ -1,7 +1,7 @@
 <div class="flex items-center justify-between">
   <div>
     <h1 class="text-2xl font-bold text-slate-800">Mis mascotas</h1>
-    <p class="mt-1 text-sm text-slate-500">Todas las mascotas que tenés registradas.</p>
+    <p class="mt-1 text-sm text-slate-500">Todas las mascotas que tienes registradas.</p>
   </div>
   <a
     routerLink="/mascotas/nueva"
@@ -23,8 +23,8 @@
 } @else if (lista().length === 0) {
   <div class="mt-8 rounded-2xl bg-white p-10 text-center shadow-sm">
     <span class="text-5xl">🐕</span>
-    <p class="mt-3 font-semibold text-slate-800">Todavía no tenés mascotas registradas</p>
-    <p class="mt-1 text-sm text-slate-500">Sumá la primera para empezar a gestionar su salud y citas.</p>
+    <p class="mt-3 font-semibold text-slate-800">Aún no tienes mascotas registradas</p>
+    <p class="mt-1 text-sm text-slate-500">Agrega la primera para empezar a gestionar su salud y sus citas.</p>
     <a
       routerLink="/mascotas/nueva"
       class="mt-5 inline-block rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-700"

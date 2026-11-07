@@ -3,7 +3,7 @@
     <div class="mb-8 text-center">
       <span class="text-4xl">🐾</span>
       <h1 class="mt-2 text-2xl font-bold text-slate-800">PeludOS</h1>
-      <p class="mt-1 text-sm text-slate-500">Ingresá con tu cuenta</p>
+      <p class="mt-1 text-sm text-slate-500">Ingresa con tu cuenta</p>
     </div>
 
     <form [formGroup]="form" (ngSubmit)="submit()" class="space-y-4">
@@ -18,7 +18,7 @@
           class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200"
         />
         @if (form.controls.correo.touched && form.controls.correo.invalid) {
-          <p class="mt-1 text-xs text-rose-600">Ingresá un correo válido.</p>
+          <p class="mt-1 text-xs text-rose-600">Ingresa un correo válido.</p>
         }
       </div>
 
@@ -54,8 +54,8 @@
     </form>
 
     <p class="mt-6 text-center text-sm text-slate-600">
-      ¿No tenés cuenta?
-      <a routerLink="/registro" class="font-semibold text-emerald-600 hover:text-emerald-700">Registrate</a>
+      ¿No tienes cuenta?
+      <a routerLink="/registro" class="font-semibold text-emerald-600 hover:text-emerald-700">Regístrate</a>
     </p>
   </div>
 </div>
