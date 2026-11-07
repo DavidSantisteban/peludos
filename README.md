@@ -44,18 +44,38 @@ cd peludos
 ```
 
 2. **Configurar variables de entorno**
+
+El `.env.example` ya viene alineado con los valores por defecto de `docker-compose.yml` (solo tenés que cambiar `SECRET_KEY` antes de nada en serio):
+
 ```bash
 cd pet-care-backend
 cp .env.example .env
-# Edita .env con tus configuraciones
 ```
 
 3. **Levantar los servicios**
+
 ```bash
-docker-compose up -d
+docker compose up -d
 ```
 
 La API estará disponible en: `http://localhost:8000`
+
+4. **Crear las tablas de la base de datos** (una DB recién creada no tiene tablas: sin este paso, `POST /auth/register` responde 500)
+
+```bash
+docker compose exec -T api alembic upgrade head
+```
+
+5. **(Opcional) Crear el primer administrador**
+
+El registro público solo crea clientes y los endpoints de administración exigen seser admin, así que el bootstrap del primer admin es un script:
+
+```bash
+docker compose exec -T -e PYTHONPATH=/app api \
+  python scripts/create_admin.py --correo admin@peludos.com --contrasena "cambia-esto"
+```
+
+Si el correo ya existe, el usuario se promueve a administrador (no cambia la contraseña).
 
 ### Instalación Manual (Desarrollo)
 
@@ -226,7 +246,7 @@ alembic upgrade head
 ```bash
 # Asegúrate de que PostgreSQL está corriendo
 # O reinicia Docker Compose
-docker-compose restart db
+docker compose restart db
 ```
 
 ### Puerto ya en uso
