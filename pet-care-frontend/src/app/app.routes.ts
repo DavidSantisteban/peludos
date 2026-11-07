@@ -34,6 +34,10 @@ export const routes: Routes = [
           import('./features/mascotas/mascota-form/mascota-form').then((m) => m.MascotaForm),
       },
       {
+        path: 'mascotas/:id/salud',
+        loadComponent: () => import('./features/salud/salud').then((m) => m.Salud),
+      },
+      {
         path: 'admin',
         canActivate: [adminGuard],
         loadComponent: () =>

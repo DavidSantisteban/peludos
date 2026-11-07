@@ -1,0 +1,60 @@
+/* Clases comunes de las secciones de salud (CSS plano, sin @apply). */
+.salud-form {
+  background: rgb(248 250 252);
+}
+.fld {
+  display: block;
+}
+.fld > span {
+  display: block;
+  margin-bottom: 0.25rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: rgb(51 65 85);
+}
+.fld > input {
+  display: block;
+  width: 100%;
+  border: 1px solid rgb(203 213 225);
+  border-radius: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.875rem;
+  outline: none;
+}
+.fld > input:focus {
+  border-color: rgb(16 185 129);
+  box-shadow: 0 0 0 2px rgb(167 243 208);
+}
+.btn-primary {
+  border-radius: 0.5rem;
+  background: rgb(5 150 105);
+  padding: 0.5rem 1rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: white;
+}
+.btn-primary:disabled {
+  opacity: 0.6;
+}
+.btn-ghost {
+  border-radius: 0.5rem;
+  border: 1px solid rgb(203 213 225);
+  padding: 0.5rem 1rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: rgb(51 65 85);
+}
+.btn-ghost:hover {
+  background: rgb(248 250 252);
+}
+.btn-danger {
+  border-radius: 0.5rem;
+  border: 1px solid rgb(253 164 175);
+  padding: 0.5rem 1rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: rgb(225 29 72);
+}
+.btn-danger:hover {
+  background: rgb(255 241 242);
+}

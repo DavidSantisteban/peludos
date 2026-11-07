@@ -66,10 +66,16 @@
           <button
             type="button"
             (click)="abrir(m)"
-            class="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+            class="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
           >
             Editar
           </button>
+          <a
+            [routerLink]="['/mascotas', m.id_mascota, 'salud']"
+            class="flex-1 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-center text-sm font-medium text-emerald-700 transition hover:bg-emerald-100"
+          >
+            Salud
+          </a>
           <button
             type="button"
             (click)="darDeBaja(m)"
