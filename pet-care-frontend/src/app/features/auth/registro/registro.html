@@ -1,0 +1,67 @@
+<div class="flex min-h-dvh items-center justify-center bg-slate-100 px-4 py-8">
+  <div class="w-full max-w-md rounded-2xl bg-white p-8 shadow-lg">
+    <div class="mb-8 text-center">
+      <span class="text-4xl">🐾</span>
+      <h1 class="mt-2 text-2xl font-bold text-slate-800">PeludOS</h1>
+      <p class="mt-1 text-sm text-slate-500">Creá tu cuenta de cliente</p>
+    </div>
+
+    <form [formGroup]="form" (ngSubmit)="submit()" class="space-y-4">
+      <div>
+        <label for="nombre" class="mb-1 block text-sm font-medium text-slate-700">Nombre completo</label>
+        <input id="nombre" type="text" formControlName="nombre" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200" />
+        @if (form.controls.nombre.touched && form.controls.nombre.invalid) {
+          <p class="mt-1 text-xs text-rose-600">El nombre es obligatorio.</p>
+        }
+      </div>
+
+      <div>
+        <label for="correo" class="mb-1 block text-sm font-medium text-slate-700">Correo electrónico</label>
+        <input id="correo" type="email" formControlName="correo" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200" />
+        @if (form.controls.correo.touched && form.controls.correo.invalid) {
+          <p class="mt-1 text-xs text-rose-600">Ingresá un correo válido.</p>
+        }
+      </div>
+
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div>
+          <label for="telefono" class="mb-1 block text-sm font-medium text-slate-700">Teléfono <span class="text-slate-400">(opcional)</span></label>
+          <input id="telefono" type="tel" formControlName="telefono" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200" />
+        </div>
+        <div>
+          <label for="direccion" class="mb-1 block text-sm font-medium text-slate-700">Dirección <span class="text-slate-400">(opcional)</span></label>
+          <input id="direccion" type="text" formControlName="direccion" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200" />
+        </div>
+      </div>
+
+      <div>
+        <label for="contrasena" class="mb-1 block text-sm font-medium text-slate-700">Contraseña</label>
+        <input id="contrasena" type="password" formControlName="contrasena" autocomplete="new-password" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200" />
+        @if (form.controls.contrasena.touched && form.controls.contrasena.invalid) {
+          <p class="mt-1 text-xs text-rose-600">Mínimo 8 caracteres.</p>
+        }
+      </div>
+
+      @if (error()) {
+        <p class="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{{ error() }}</p>
+      }
+
+      <button
+        type="submit"
+        [disabled]="enviando()"
+        class="w-full rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
+      >
+        @if (enviando()) {
+          Creando cuenta...
+        } @else {
+          Crear cuenta
+        }
+      </button>
+    </form>
+
+    <p class="mt-6 text-center text-sm text-slate-600">
+      ¿Ya tenés cuenta?
+      <a routerLink="/login" class="font-semibold text-emerald-600 hover:text-emerald-700">Ingresá</a>
+    </p>
+  </div>
+</div>

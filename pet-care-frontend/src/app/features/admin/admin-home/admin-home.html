@@ -1,0 +1,9 @@
+<div class="rounded-2xl bg-white p-8 shadow-sm">
+  <h1 class="text-2xl font-bold text-slate-800">Panel de administración</h1>
+  <p class="mt-2 text-slate-600">
+    Solo visible para rol <strong>administrador</strong> (protegido por adminGuard).
+  </p>
+  <p class="mt-1 text-sm text-slate-500">
+    Usuarios registrándose como: {{ auth.usuario()?.correo_electronico }} — los módulos de gestión llegan en la fase F3.
+  </p>
+</div>
