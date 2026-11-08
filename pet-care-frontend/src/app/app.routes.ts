@@ -70,8 +70,25 @@ export const routes: Routes = [
       {
         path: 'admin',
         canActivate: [adminGuard],
-        loadComponent: () =>
-          import('./features/admin/admin-home/admin-home').then((m) => m.AdminHome),
+        children: [
+          {
+            path: '',
+            loadComponent: () =>
+              import('./features/admin/admin-home/admin-home').then((m) => m.AdminHome),
+          },
+          {
+            path: 'usuarios',
+            loadComponent: () =>
+              import('./features/admin/usuarios/usuarios').then((m) => m.AdminUsuarios),
+          },
+          {
+            path: 'profesionales',
+            loadComponent: () =>
+              import('./features/admin/profesionales/profesionales').then(
+                (m) => m.AdminProfesionales,
+              ),
+          },
+        ],
       },
     ],
   },

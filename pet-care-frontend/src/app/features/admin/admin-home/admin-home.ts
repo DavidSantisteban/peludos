@@ -1,10 +1,11 @@
 import { Component, inject } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/auth.service';
 
-/** Placeholder del panel admin. Los módulos reales llegan en la fase F3. */
+/** Hub del panel admin: accesos a los modulos de gestion. */
 @Component({
   selector: 'app-admin-home',
-  imports: [],
+  imports: [RouterLink],
   templateUrl: './admin-home.html',
   styleUrl: './admin-home.css',
 })

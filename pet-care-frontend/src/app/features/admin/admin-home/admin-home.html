@@ -1,9 +1,32 @@
 <div class="rounded-2xl bg-white p-8 shadow-sm">
   <h1 class="text-2xl font-bold text-slate-800">Panel de administración</h1>
-  <p class="mt-2 text-slate-600">
-    Solo visible para rol <strong>administrador</strong> (protegido por adminGuard).
-  </p>
-  <p class="mt-1 text-sm text-slate-500">
-    Usuarios registrándose como: {{ auth.usuario()?.correo_electronico }} — los módulos de gestión llegan en la fase F3.
-  </p>
+  <p class="mt-1 text-slate-500">Gestión de la Plataforma PeludOS.</p>
+
+  <div class="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+    <a routerLink="/admin/usuarios" class="rounded-xl border border-slate-200 p-5 transition hover:border-emerald-300 hover:bg-emerald-50/50">
+      <span class="text-2xl">👥</span>
+      <p class="mt-2 font-semibold text-slate-800">Usuarios</p>
+      <p class="text-sm text-slate-500">Roles, activación y estado de las cuentas.</p>
+    </a>
+    <a routerLink="/admin/profesionales" class="rounded-xl border border-slate-200 p-5 transition hover:border-emerald-300 hover:bg-emerald-50/50">
+      <span class="text-2xl">🩺</span>
+      <p class="mt-2 font-semibold text-slate-800">Profesionales</p>
+      <p class="text-sm text-slate-500">Fichas, cuentas de login y veterinarias.</p>
+    </a>
+    <span class="rounded-xl border border-dashed border-slate-300 p-5 text-slate-400">
+      <span class="text-2xl">🏥</span>
+      <p class="mt-2 font-semibold text-slate-300">Veterinarias y productos</p>
+      <p class="text-sm">Siguiente sub-bloque de la fase F3.</p>
+    </span>
+    <span class="rounded-xl border border-dashed border-slate-300 p-5 text-slate-400">
+      <span class="text-2xl">📦</span>
+      <p class="mt-2 font-semibold text-slate-300">Pedidos</p>
+      <p class="text-sm">Estados y seguimiento de compras.</p>
+    </span>
+    <span class="rounded-xl border border-dashed border-slate-300 p-5 text-slate-400">
+      <span class="text-2xl">📅</span>
+      <p class="mt-2 font-semibold text-slate-300">Citas</p>
+      <p class="text-sm">Seguimiento global de citas.</p>
+    </span>
+  </div>
 </div>
