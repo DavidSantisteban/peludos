@@ -27,9 +27,15 @@ export class CitaNueva implements OnInit {
   veterinarias = signal<Veterinaria[]>([]);
   profesionales = signal<ProfesionalPublico[]>([]);
 
+  /** veterinaria elegida en el select (los form controls no disparan
+   *  recalculo de computed: se copia a un signal). */
+  vetSeleccionada = signal('');
+
   /** profesionales de la veterinaria elegida (backend exige correspondencia). */
   proDeVet = computed(() =>
-    this.profesionales().filter((p) => p.id_veterinaria === Number(this.form.controls.id_veterinaria.value)),
+    this.profesionales().filter(
+      (p) => p.id_veterinaria === Number(this.vetSeleccionada()),
+    ),
   );
 
   /** min local para el datetime. */
@@ -49,7 +55,8 @@ export class CitaNueva implements OnInit {
   }
 
   /** Al cambiar de veterinaria, invalida el profesional elegido. */
-  vetCambiada(): void {
+  vetCambiada(vetId: string): void {
+    this.vetSeleccionada.set(vetId);
     this.form.controls.id_profesional.setValue('');
   }
 
@@ -74,7 +81,7 @@ export class CitaNueva implements OnInit {
       this.veterinarias.set(v);
       this.profesionales.set(p);
       if (m.length === 0) {
-        this.errorCarga.set('Primero registrá una mascota para pedir una cita.');
+        this.errorCarga.set('Primero registra una mascota para pedir una cita.');
       }
     } catch (err) {
       this.errorCarga.set(mensajeDeError(err, 'No se pudieron cargar los datos del formulario'));

@@ -25,7 +25,7 @@
 
       <div>
         <label for="id_veterinaria" class="lbl">Veterinaria *</label>
-        <select id="id_veterinaria" formControlName="id_veterinaria" (change)="vetCambiada()" class="input">
+        <select id="id_veterinaria" formControlName="id_veterinaria" (change)="vetCambiada($any($event.target).value)" class="input">
           <option value="" disabled>Elegir veterinaria...</option>
           @for (v of veterinarias(); track v.id_veterinaria) {
             <option [value]="v.id_veterinaria">{{ v.nombre_comercial }} — {{ v.direccion }}</option>
@@ -42,7 +42,7 @@
           }
         </select>
         @if (form.controls.id_veterinaria.value && proDeVet().length === 0) {
-          <p class="mt-1 text-xs text-amber-600">Esta veterinaria no tiene profesionales activos; probá otra.</p>
+          <p class="mt-1 text-xs text-amber-600">Esta veterinaria no tiene profesionales activos; prueba con otra.</p>
         }
       </div>
 
