@@ -1,4 +1,4 @@
-import { Component, DestroyRef, computed, inject, input, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, computed, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CitasService } from '../citas.service';
 import { Mensaje } from '../cita.models';
@@ -14,7 +14,7 @@ import { mensajeDeError } from '../../../core/api-error';
   templateUrl: './chat.html',
   styleUrl: './chat.css',
 })
-export class Chat {
+export class Chat implements OnInit {
   private citasService = inject(CitasService);
   private auth = inject(AuthService);
   private destroyRef = inject(DestroyRef);
@@ -37,7 +37,16 @@ export class Chat {
   ordenado = computed(() => [...this.hilo()].sort((a, b) => a.fecha_envio.localeCompare(b.fecha_envio)));
 
   constructor() {
+    // miId se lee aqui: usuario() ya esta cargado cuando el chat se monta
+    // dentro de una pagina con sesion activa.
     this.miId = this.auth.usuario()?.id_usuario ?? 0;
+  }
+
+  /** En ngOnInit, no en el constructor: idCita es input.required y leerlo
+   *  en el constructor lanza NG0953 (los inputs se escriben despues de
+   *  construir el componente). Era la causa del 'No se pudo abrir el chat'.
+   */
+  ngOnInit(): void {
     void this.iniciar().then(() => {
       this.intervalo = setInterval(() => void this.refrescar(), 4000);
       this.destroyRef.onDestroy(() => {
