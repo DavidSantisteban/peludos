@@ -32,6 +32,27 @@ export interface DetalleCarrito {
   subtotal: string | number;
 }
 
+/** Etiquetas y clase de badge por estado de pedido (espanol neutro). */
+export const ESTADOS_PEDIDO: Record<string, { clase: string; label: string }> = {
+  pendiente: { clase: 'bg-amber-100 text-amber-700', label: 'Pendiente' },
+  confirmado: { clase: 'bg-blue-100 text-blue-700', label: 'Confirmado' },
+  procesando: { clase: 'bg-violet-100 text-violet-700', label: 'Procesando' },
+  enviado: { clase: 'bg-indigo-100 text-indigo-700', label: 'Enviado' },
+  entregado: { clase: 'bg-emerald-100 text-emerald-700', label: 'Entregado' },
+  cancelado: { clase: 'bg-slate-200 text-slate-500', label: 'Cancelado' },
+};
+
+/** Transiciones permitidas: espejo de TRANSICIONES_PEDIDO del backend
+ * (app/routers/pedidos.py). El backend las revalida siempre. */
+export const TRANSICIONES_PEDIDO: Record<string, string[]> = {
+  pendiente: ['confirmado', 'cancelado'],
+  confirmado: ['procesando', 'cancelado'],
+  procesando: ['enviado'],
+  enviado: ['entregado'],
+  entregado: [],
+  cancelado: [],
+};
+
 /** Pedido (PedidoResponse). */
 export interface Pedido {
   id_pedido: number;
