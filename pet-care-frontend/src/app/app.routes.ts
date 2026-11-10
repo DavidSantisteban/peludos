@@ -88,6 +88,18 @@ export const routes: Routes = [
                 (m) => m.AdminProfesionales,
               ),
           },
+          {
+            path: 'veterinarias',
+            loadComponent: () =>
+              import('./features/admin/veterinarias/veterinarias').then(
+                (m) => m.AdminVeterinarias,
+              ),
+          },
+          {
+            path: 'productos',
+            loadComponent: () =>
+              import('./features/admin/productos/productos').then((m) => m.AdminProductos),
+          },
         ],
       },
     ],
