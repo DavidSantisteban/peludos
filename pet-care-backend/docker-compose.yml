@@ -28,5 +28,18 @@ services:
       - db
     command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
 
+  # Front de Angular servido por nginx (imagen construida desde ../pet-care-frontend).
+  # El nginx de la imagen reenvia los prefijos de la API a `api:8000`.
+  # Alternativa de desarrollo: npm start en pet-care-frontend/ (no correr ambos
+  # a la vez: comparten el puerto 4200 del host).
+  front:
+    build: ../pet-care-frontend
+    container_name: peludos_front
+    restart: always
+    ports:
+      - "4200:80"
+    depends_on:
+      - api
+
 volumes:
   peludos_pgdata:
