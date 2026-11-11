@@ -151,3 +151,6 @@ class CitaVeterinariaResponse(CitaVeterinariaBase):
 
     id_cita: int
     fecha_creacion: datetime
+    # nombre de la mascota, resuelto por el backend (column_property):
+    # profesional y admin no pueden leer fichas ajenas para resolverlo.
+    mascota_nombre: Optional[str] = None

@@ -138,6 +138,60 @@ def test_create_and_list_citas_for_current_user():
     )
     assert listing.status_code == 200
     assert len(listing.json()) == 1
+    # el backend resuelve el nombre de la mascota (column_property):
+    # el profesional no puede leer fichas ajenas para resolverlo
+    assert listing.json()[0]["mascota_nombre"] == "Luna"
+
+
+def test_profesional_ve_el_nombre_de_la_mascota_de_sus_citas():
+    reset_db()
+    id_mascota, token_cliente, _, id_veterinaria = create_appointment_context()
+
+    # usuario con rol profesional y ficha vinculada (get_citas_by_profesional
+    # une por Profesional.id_usuario)
+    db = TestingSessionLocal()
+    usuario = create_usuario(
+        db,
+        UsuarioCreate(
+            nombre_completo="Juan Perez",
+            correo_electronico="pro.cita@test.com",
+            contrasena="secret123",
+            rol="profesional",
+        ),
+    )
+    # el crud no asigna rol al crear (por diseño); en tests se setea directo
+    usuario.rol = "profesional"
+    db.flush()
+    ficha_pro = Profesional(
+        id_veterinaria=id_veterinaria,
+        id_usuario=usuario.id_usuario,
+        nombre_completo="Juan Perez",
+        especialidad="Cirugia General",
+        numero_registro_profesional="REG-99999",
+    )
+    db.add(ficha_pro)
+    db.commit()
+    db.refresh(ficha_pro)
+    id_ficha = ficha_pro.id_profesional
+    token_pro = create_access_token({"sub": str(usuario.id_usuario)})
+    db.close()
+
+    # el cliente agenda con la ficha del profesional autenticado
+    response = client.post(
+        "/citas-veterinarias",
+        json=appointment_payload(id_mascota, id_ficha, id_veterinaria),
+        headers={"Authorization": f"Bearer {token_cliente}"},
+    )
+    assert response.status_code == 201
+
+    # el listado propio del profesional resuelve el nombre de la mascota
+    listing = client.get(
+        "/citas-veterinarias/mias",
+        headers={"Authorization": f"Bearer {token_pro}"},
+    )
+    assert listing.status_code == 200
+    assert len(listing.json()) == 1
+    assert listing.json()[0]["mascota_nombre"] == "Luna"
 
 
 def test_update_and_cancel_cita():
