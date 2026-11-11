@@ -75,6 +75,36 @@ def auth(token: str) -> dict:
     return {"Authorization": f"Bearer {token}"}
 
 
+def crear_gestor(email: str, id_veterinaria: int) -> str:
+    """Cuenta con rol 'gestor' + ficha vinculada a la veterinaria."""
+    db = TestingSessionLocal()
+    from app.crud.gestor_veterinaria import create_gestor
+    from app.schemas.gestor_veterinaria import GestorVeterinariaCreate
+
+    usuario = create_usuario(
+        db,
+        UsuarioCreate(
+            nombre_completo=email.split("@")[0],
+            correo_electronico=email,
+            contrasena="secret123",
+        ),
+    )
+    usuario.rol = "gestor"
+    db.flush()
+    ficha = create_gestor(
+        db,
+        GestorVeterinariaCreate(
+            id_veterinaria=id_veterinaria,
+            nombre_completo="Rocio Encargada",
+        ),
+    )
+    ficha.id_usuario = usuario.id_usuario
+    db.commit()
+    token = create_access_token({"sub": str(usuario.id_usuario)})
+    db.close()
+    return token
+
+
 def crear_profesional(email: str, id_veterinaria: int) -> str:
     """Cuenta con rol 'profesional' + ficha vinculada a la veterinaria."""
     db = TestingSessionLocal()
@@ -221,20 +251,31 @@ def test_profesional_sin_ficha_no_despacha():
     assert response.status_code == 403
 
 
-def test_admin_sigue_gestionando_estados():
+def test_gestor_despacha_estados_de_su_veterinaria():
     reset_db()
-    id_vet, id_prod = crear_veterinaria_con_producto("admin")
-    token_cliente = create_user("cliente-admin@test.com")
-    token_admin = create_user("admin-gestion@test.com", rol="administrador")
+    id_vet, id_prod = crear_veterinaria_con_producto("gestor-estados")
+    token_cliente = create_user("cliente-gestor-estados@test.com")
+    token_gestor = crear_gestor("gestor-estados@test.com", id_vet)
     id_pedido = crear_pedido(token_cliente, id_vet, id_prod)
 
     response = client.patch(
         f"/pedidos/{id_pedido}/estado",
         json={"estado_pedido": "confirmado"},
-        headers=auth(token_admin),
+        headers=auth(token_gestor),
     )
     assert response.status_code == 200
     assert response.json()["estado_pedido"] == "confirmado"
+
+    # y el admin del sistema ya no despacha: 403
+    token_admin = create_user("admin-gestion@test.com", rol="administrador")
+    assert (
+        client.patch(
+            f"/pedidos/{id_pedido}/estado",
+            json={"estado_pedido": "procesando"},
+            headers=auth(token_admin),
+        ).status_code
+        == 403
+    )
 
 
 def test_transicion_invalida_sigue_en_400():
@@ -324,6 +365,8 @@ def test_todos_para_admin_y_403_para_el_resto():
     token_pro = crear_profesional("pro-todos@test.com", id_vet_a)
     assert client.get("/pedidos/todos", headers=auth(token_pro)).status_code == 403
     assert client.get("/pedidos/todos", headers=auth(token_cliente_a)).status_code == 403
+    token_gestor = crear_gestor("gestor-todos@test.com", id_vet_a)
+    assert client.get("/pedidos/todos", headers=auth(token_gestor)).status_code == 403
 
 
 # ---- cliente sobre su propio pedido ----
@@ -469,21 +512,40 @@ def test_profesional_no_marca_entregado():
     assert estado["estado_pedido"] == "enviado"
 
 
-def test_admin_mantiene_todas_las_transiciones():
-    """El admin supervisa y conserva el ciclo completo, incluso la entrega."""
+def test_gestor_despacha_y_el_cliente_confirma_recepcion():
+    """La clinica despacha hasta enviado; el cliente que recibio el
+    paquete confirma la entrega. Nadie mas cierra el ciclo."""
     reset_db()
-    id_vet, id_prod = crear_veterinaria_con_producto("admin-entrega")
-    token_cliente = create_user("cliente-admin-entrega@test.com")
-    token_admin = create_user("admin-entrega@test.com", rol="administrador")
+    id_vet, id_prod = crear_veterinaria_con_producto("gestor-entrega")
+    token_cliente = create_user("cliente-gestor-entrega@test.com")
+    token_gestor = crear_gestor("gestor-entrega@test.com", id_vet)
     id_pedido = crear_pedido(token_cliente, id_vet, id_prod)
 
-    for estado in ("confirmado", "procesando", "enviado", "entregado"):
+    for estado in ("confirmado", "procesando", "enviado"):
         response = client.patch(
             f"/pedidos/{id_pedido}/estado",
             json={"estado_pedido": estado},
-            headers=auth(token_admin),
+            headers=auth(token_gestor),
         )
         assert response.status_code == 200
+
+    # el gestor no marca la entrega
+    assert (
+        client.patch(
+            f"/pedidos/{id_pedido}/estado",
+            json={"estado_pedido": "entregado"},
+            headers=auth(token_gestor),
+        ).status_code
+        == 400
+    )
+
+    # el cliente que lo recibio, si
+    response = client.patch(
+        f"/pedidos/{id_pedido}/estado",
+        json={"estado_pedido": "entregado"},
+        headers=auth(token_cliente),
+    )
+    assert response.status_code == 200
     assert response.json()["estado_pedido"] == "entregado"
 
 

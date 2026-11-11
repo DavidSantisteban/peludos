@@ -47,9 +47,13 @@ def set_db_override():
     app.dependency_overrides.clear()
 
 
+_GESTOR_TOKENS: dict[int, str] = {}
+
+
 def reset_db():
     Base.metadata.drop_all(bind=engine)
     Base.metadata.create_all(bind=engine)
+    _GESTOR_TOKENS.clear()
 
 
 def create_user(email: str, rol: str = "cliente") -> tuple[Usuario, str]:
@@ -147,22 +151,64 @@ def login(correo: str) -> str:
     return login.json()["access_token"]
 
 
-def crear_cuenta(
-    token_admin: str, id_profesional: int, correo: str
-):
+def token_gestor_de_profesional(id_profesional: int) -> str:
+    """Cuenta gestor de la veterinaria del profesional.
+
+    Desde F3, quien crea cuentas de personal es el gestor de la
+    clinica, no el admin del sistema. Memoizada por ficha: varias
+    cuentas para el mismo profesional comparten el mismo gestor.
+    """
+    if id_profesional in _GESTOR_TOKENS:
+        return _GESTOR_TOKENS[id_profesional]
+    db = TestingSessionLocal()
+    from app.crud.gestor_veterinaria import create_gestor
+    from app.crud.profesional import get_profesional_by_id
+    from app.schemas.gestor_veterinaria import GestorVeterinariaCreate
+
+    prof = get_profesional_by_id(db, id_profesional)
+    usuario = create_usuario(
+        db,
+        UsuarioCreate(
+            nombre_completo="Rocio Encargada",
+            correo_electronico=f"gestor-ficha-{id_profesional}@test.com",
+            contrasena="secret123",
+        ),
+    )
+    usuario.rol = "gestor"
+    db.flush()
+    ficha = create_gestor(
+        db,
+        GestorVeterinariaCreate(
+            id_veterinaria=prof.id_veterinaria,
+            nombre_completo="Rocio Encargada",
+        ),
+    )
+    ficha.id_usuario = usuario.id_usuario
+    db.commit()
+    token = create_access_token({"sub": str(usuario.id_usuario)})
+    db.close()
+    _GESTOR_TOKENS[id_profesional] = token
+    return token
+
+
+def crear_cuenta(token: str | None, id_profesional: int, correo: str):
+    """Crea la cuenta del profesional. token=None usa al gestor de la
+    veterinaria del profesional (el caso normal desde F3)."""
+    headers = auth(token) if token is not None else auth(
+        token_gestor_de_profesional(id_profesional)
+    )
     return client.post(
         f"/profesionales/{id_profesional}/cuenta",
         json={"correo_electronico": correo, "contrasena": "secret123"},
-        headers=auth(token_admin),
+        headers=headers,
     )
 
 
-def test_admin_crea_cuenta_y_el_profesional_puede_iniciar_sesion():
+def test_gestor_crea_cuenta_y_el_profesional_puede_iniciar_sesion():
     reset_db()
-    _, token_admin = create_user("admin@test.com", rol="administrador")
     id_prof, _, _ = crear_ficha()
 
-    response = crear_cuenta(token_admin, id_prof, "prof@test.com")
+    response = crear_cuenta(None, id_prof, "prof@test.com")
     assert response.status_code == 201, response.json()
     assert response.json()["id_usuario"] is not None
 
@@ -189,44 +235,48 @@ def test_cliente_no_puede_crear_cuentas_de_profesional():
     response = crear_cuenta(token_cliente, id_prof, "prof2@test.com")
     assert response.status_code == 403
 
+    # el admin del sistema tampoco contrata personal de clinicas
+    _, token_admin = create_user("cliente-admin@test.com", rol="administrador")
+    assert (
+        crear_cuenta(token_admin, id_prof, "prof2b@test.com").status_code
+        == 403
+    )
+
 
 def test_cuenta_duplicada_o_ya_vinculada_es_rechazada():
     reset_db()
-    _, token_admin = create_user("admin2@test.com", rol="administrador")
     id_prof, _, _ = crear_ficha()
 
-    primera = crear_cuenta(token_admin, id_prof, "prof3@test.com")
+    primera = crear_cuenta(None, id_prof, "prof3@test.com")
     assert primera.status_code == 201
 
-    reusada = crear_cuenta(token_admin, id_prof, "prof4@test.com")
+    reusada = crear_cuenta(None, id_prof, "prof4@test.com")
     assert reusada.status_code == 400
 
-    correo_duplicado = crear_cuenta(token_admin, id_prof, "prof3@test.com")
+    correo_duplicado = crear_cuenta(None, id_prof, "prof3@test.com")
     assert correo_duplicado.status_code == 400
 
     # una cuenta ya existente (cliente) no puede reutilizarse como profesional
-    existente = crear_cuenta(token_admin, id_prof, "cliente@test.com")
+    existente = crear_cuenta(None, id_prof, "cliente@test.com")
     assert existente.status_code == 400
 
 
 def test_contrasena_de_cuenta_validada():
     reset_db()
-    _, token_admin = create_user("admin3@test.com", rol="administrador")
     id_prof, _, _ = crear_ficha()
 
     corta = client.post(
         f"/profesionales/{id_prof}/cuenta",
         json={"correo_electronico": "prof5@test.com", "contrasena": "corta"},
-        headers=auth(token_admin),
+        headers=auth(token_gestor_de_profesional(id_prof)),
     )
     assert corta.status_code == 422
 
 
 def test_profesional_lista_solo_sus_citas():
     reset_db()
-    _, token_admin = create_user("admin4@test.com", rol="administrador")
     id_prof, _, id_cita = crear_ficha()
-    crear_cuenta(token_admin, id_prof, "prof6@test.com")
+    crear_cuenta(None, id_prof, "prof6@test.com")
     token_prof = login("prof6@test.com")
 
     # una cita de otro profesional no debe aparecer
@@ -300,9 +350,8 @@ def crear_cita_ajena(id_profesional: int, id_veterinaria: int) -> int:
 
 def test_profesional_confirma_y_completa_sus_citas():
     reset_db()
-    _, token_admin = create_user("admin5@test.com", rol="administrador")
     id_prof, _, id_cita = crear_ficha()
-    crear_cuenta(token_admin, id_prof, "prof7@test.com")
+    crear_cuenta(None, id_prof, "prof7@test.com")
     token_prof = login("prof7@test.com")
 
     confirmada = client.patch(
@@ -326,7 +375,7 @@ def test_estado_de_cita_solo_profesional_asignado_o_gestor():
     reset_db()
     _, token_admin = create_user("admin6@test.com", rol="administrador")
     id_prof, _, id_cita = crear_ficha()
-    crear_cuenta(token_admin, id_prof, "prof8@test.com")
+    crear_cuenta(None, id_prof, "prof8@test.com")
     token_prof = login("prof8@test.com")
 
     # cliente: 403
@@ -354,7 +403,7 @@ def test_estado_de_cita_solo_profesional_asignado_o_gestor():
     # otro profesional asignado a otra cita: 403
     id_vet_ajena, id_otro_prof = crear_ficha_ajena()
     crear_cita_ajena(id_otro_prof, id_vet_ajena)
-    otra = crear_cuenta(token_admin, id_otro_prof, "prof8b@test.com")
+    otra = crear_cuenta(None, id_otro_prof, "prof8b@test.com")
     assert otra.status_code == 201, otra.json()
     token_otro_prof = login("prof8b@test.com")
     assert (
@@ -379,9 +428,8 @@ def test_estado_de_cita_solo_profesional_asignado_o_gestor():
 
 def test_contacto_de_cita_para_participantes():
     reset_db()
-    _, token_admin = create_user("admin7@test.com", rol="administrador")
     id_prof, _, id_cita = crear_ficha()
-    cuenta = crear_cuenta(token_admin, id_prof, "prof9@test.com")
+    cuenta = crear_cuenta(None, id_prof, "prof9@test.com")
     id_prof_usuario = cuenta.json()["id_usuario"]
     token_prof = login("prof9@test.com")
     _, token_tercero = create_user("tercero@test.com")
@@ -418,10 +466,17 @@ def test_desactivar_profesional_desactiva_su_cuenta():
     reset_db()
     _, token_admin = create_user("admin8@test.com", rol="administrador")
     id_prof, _, _ = crear_ficha()
-    crear_cuenta(token_admin, id_prof, "prof10@test.com")
+    crear_cuenta(None, id_prof, "prof10@test.com")
+    token_gestor = token_gestor_de_profesional(id_prof)
+
+    # el admin del sistema ya no desactiva personal ajeno: 403
+    assert (
+        client.delete(f"/profesionales/{id_prof}", headers=auth(token_admin)).status_code
+        == 403
+    )
 
     desactivado = client.delete(
-        f"/profesionales/{id_prof}", headers=auth(token_admin)
+        f"/profesionales/{id_prof}", headers=auth(token_gestor)
     )
     assert desactivado.status_code == 200
 

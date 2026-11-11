@@ -15,6 +15,7 @@ from app.crud.pedido import (
 )
 from app.crud.producto import get_producto_by_id
 from app.crud.profesional import get_profesional_by_id_usuario
+from app.crud.gestor_veterinaria import get_gestor_by_id_usuario
 from app.crud.veterinaria import get_veterinaria_by_id
 from app.database import get_db
 from app.models.pedido import Pedido
@@ -29,16 +30,6 @@ from app.schemas.pedido import (
 
 router = APIRouter(prefix="/pedidos", tags=["Pedidos"])
 
-# Todas las transiciones: solo el administrador (supervision) las usa todas.
-TRANSICIONES_PEDIDO = {
-    "pendiente": {"confirmado", "cancelado"},
-    "confirmado": {"procesando", "cancelado"},
-    "procesando": {"enviado"},
-    "enviado": {"entregado"},
-    "entregado": set(),
-    "cancelado": set(),
-}
-
 # Cliente sobre su propio pedido: cancelar mientras la veterinaria aun no
 # lo prepara, y confirmar la recepcion cuando llega. Quien recibe el
 # paquete cierra el ciclo, no quien despacha.
@@ -50,6 +41,7 @@ TRANSICIONES_CLIENTE = {
 
 # Profesional despacha: todo el ciclo de su veterinaria hasta 'enviado'.
 # No marca la entrega: esa la confirma el cliente que recibio el paquete.
+# El gestor (recepcion de la clinica) despacha con las mismas reglas.
 TRANSICIONES_PROFESIONAL = {
     "pendiente": {"confirmado", "cancelado"},
     "confirmado": {"procesando", "cancelado"},
@@ -219,20 +211,31 @@ def list_todos_pedidos(
 
 @router.get("/mi-veterinaria", response_model=list[PedidoResponse])
 def list_pedidos_mi_veterinaria(
-    usuario_actual: Usuario = Depends(require_roles("profesional")),
+    usuario_actual: Usuario = Depends(require_roles("profesional", "gestor")),
     db: Session = Depends(get_db),
 ):
-    """Pedidos de la veterinaria del profesional autenticado, para despacharlos.
+    """Pedidos de la veterinaria del autenticado, para despacharlos.
 
-    Error 404 si la cuenta profesional no tiene una ficha vinculada.
+    Profesional: via su ficha. Gestor: via su ficha (es la recepcion de
+    la clinica). Error 404 si la cuenta no tiene ficha vinculada.
     """
-    profesional = get_profesional_by_id_usuario(db, usuario_actual.id_usuario)
-    if profesional is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="El usuario autenticado no tiene una ficha de profesional",
-        )
-    return get_pedidos_by_veterinaria(db, profesional.id_veterinaria)
+    if usuario_actual.rol == "gestor":
+        ficha = get_gestor_by_id_usuario(db, usuario_actual.id_usuario)
+        if ficha is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="El usuario autenticado no tiene una ficha de gestor",
+            )
+        id_veterinaria = ficha.id_veterinaria
+    else:
+        profesional = get_profesional_by_id_usuario(db, usuario_actual.id_usuario)
+        if profesional is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="El usuario autenticado no tiene una ficha de profesional",
+            )
+        id_veterinaria = profesional.id_veterinaria
+    return get_pedidos_by_veterinaria(db, id_veterinaria)
 
 
 @router.get("/{id_pedido}", response_model=PedidoResponse)
@@ -288,7 +291,9 @@ def update_pedido_estado(
       preparacion o despues, no puede.
     - Profesional: despacha el pedido de su veterinaria hasta 'enviado';
       no marca la entrega.
-    - Administrador: supervisa y conserva todas las transiciones.
+    - Gestor: despacha con las mismas reglas del profesional para los
+      pedidos de su veterinaria (es la recepcion de la clinica).
+    El administrador del sistema no despacha: ve con GET /pedidos/todos.
     """
     pedido = get_pedido_by_id(db, id_pedido)
     if pedido is None:
@@ -312,16 +317,26 @@ def update_pedido_estado(
         ):
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
-                detail="Solo el administrador o el personal de la veterinaria del pedido puede cambiar su estado",
+                detail="Solo el personal de la veterinaria del pedido puede cambiar su estado",
+            )
+        permitidos = TRANSICIONES_PROFESIONAL[pedido.estado_pedido]
+    elif rol == "gestor":
+        ficha = get_gestor_by_id_usuario(db, usuario_actual.id_usuario)
+        if (
+            ficha is None
+            or not ficha.activo
+            or ficha.id_veterinaria != pedido.id_veterinaria
+        ):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Solo el personal de la veterinaria del pedido puede cambiar su estado",
             )
         permitidos = TRANSICIONES_PROFESIONAL[pedido.estado_pedido]
     else:
-        if rol != "administrador":
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Rol sin permisos para cambiar el estado de pedidos",
-            )
-        permitidos = TRANSICIONES_PEDIDO[pedido.estado_pedido]
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Rol sin permisos para cambiar el estado de pedidos",
+        )
     nuevo = estado_data.estado_pedido
     if nuevo not in permitidos:
         raise HTTPException(

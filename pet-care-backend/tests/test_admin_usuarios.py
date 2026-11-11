@@ -41,6 +41,7 @@ def _override_db():
 def reset_db():
     Base.metadata.drop_all(bind=engine)
     Base.metadata.create_all(bind=engine)
+    _GESTOR_TOKENS.clear()
 
 
 def create_user(email: str, rol: str = "cliente") -> tuple[Usuario, str]:
@@ -208,9 +209,7 @@ def test_desactivar_uso_de_profesional_sincroniza_la_ficha():
     reset_db()
     _, token_admin = create_user("admin@test.com", rol="administrador")
     id_vet, id_prof = crear_ficha_profesional()
-    cliente_id, token_prof = crear_cuenta_profesional_y_login(
-        token_admin, id_prof
-    )
+    cliente_id, token_prof = crear_cuenta_profesional_y_login(id_prof)
 
     response = client.patch(
         f"/usuarios/{cliente_id}/activo",
@@ -242,6 +241,48 @@ def test_desactivar_uso_de_profesional_sincroniza_la_ficha():
     assert id_prof in [p["id_profesional"] for p in fichas.json()]
 
 
+_GESTOR_TOKENS: dict[int, str] = {}
+
+
+def token_gestor_de_profesional(id_profesional: int) -> str:
+    """Cuenta gestor de la veterinaria del profesional.
+
+    Desde F3 quien crea cuentas de personal es el gestor de la clinica,
+    no el admin del sistema. Memoizada por ficha.
+    """
+    if id_profesional in _GESTOR_TOKENS:
+        return _GESTOR_TOKENS[id_profesional]
+    db = TestingSessionLocal()
+    from app.crud.gestor_veterinaria import create_gestor
+    from app.crud.profesional import get_profesional_by_id
+    from app.schemas.gestor_veterinaria import GestorVeterinariaCreate
+
+    prof = get_profesional_by_id(db, id_profesional)
+    usuario = create_usuario(
+        db,
+        UsuarioCreate(
+            nombre_completo="Rocio Encargada",
+            correo_electronico=f"gestor-ficha-{id_profesional}@test.com",
+            contrasena="secret123",
+        ),
+    )
+    usuario.rol = "gestor"
+    db.flush()
+    ficha = create_gestor(
+        db,
+        GestorVeterinariaCreate(
+            id_veterinaria=prof.id_veterinaria,
+            nombre_completo="Rocio Encargada",
+        ),
+    )
+    ficha.id_usuario = usuario.id_usuario
+    db.commit()
+    token = create_access_token({"sub": str(usuario.id_usuario)})
+    db.close()
+    _GESTOR_TOKENS[id_profesional] = token
+    return token
+
+
 def crear_ficha_profesional() -> tuple[int, int]:
     from app.crud.profesional import create_profesional
     from app.crud.veterinaria import create_veterinaria
@@ -271,14 +312,15 @@ def crear_ficha_profesional() -> tuple[int, int]:
     return ids
 
 
-def crear_cuenta_profesional_y_login(token_admin: str, id_prof: int) -> tuple[int, str]:
+def crear_cuenta_profesional_y_login(id_prof: int) -> tuple[int, str]:
+    """La cuenta la crea el gestor de la clinica (desde F3 no el admin)."""
     response = client.post(
         f"/profesionales/{id_prof}/cuenta",
         json={
             "correo_electronico": "prof-admin@test.com",
             "contrasena": "secret123",
         },
-        headers=auth(token_admin),
+        headers=auth(token_gestor_de_profesional(id_prof)),
     )
     assert response.status_code == 201, response.json()
     id_usuario = response.json()["id_usuario"]
