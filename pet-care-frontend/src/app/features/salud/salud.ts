@@ -6,11 +6,12 @@ import { mensajeDeError } from '../../core/api-error';
 import { VacunasSection } from './vacunas-section/vacunas-section';
 import { MedicamentosSection } from './medicamentos-section/medicamentos-section';
 import { RecordatoriosSection } from './recordatorios-section/recordatorios-section';
+import { TimelineSalud } from './timeline-salud/timeline-salud';
 
 /** Ficha de salud de una mascota (3 secciones: vacunas, medicamentos, recordatorios). */
 @Component({
   selector: 'app-salud',
-  imports: [RouterLink, VacunasSection, MedicamentosSection, RecordatoriosSection],
+  imports: [RouterLink, VacunasSection, MedicamentosSection, RecordatoriosSection, TimelineSalud],
   templateUrl: './salud.html',
   styleUrl: './salud.css',
 })

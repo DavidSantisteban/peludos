@@ -1,0 +1,46 @@
+<div class="rounded-2xl bg-white p-5 shadow-sm">
+  <h2 class="text-lg font-bold text-slate-800">🗓️ Línea de tiempo</h2>
+  <p class="mt-0.5 text-sm text-slate-500">Vacunas, medicamentos y recordatorios de esta mascota, ordenados por fecha.</p>
+
+  @if (cargando()) {
+    <p class="mt-4 text-sm text-slate-500">Cargando línea de tiempo...</p>
+  } @else if (error()) {
+    <p class="mt-4 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{{ error() }}</p>
+  } @else if (proximos().length === 0 && historial().length === 0) {
+    <p class="mt-4 text-sm text-slate-500">Sin eventos de salud todavía.</p>
+  } @else {
+    @if (proximos().length > 0) {
+      <p class="mt-4 text-xs font-semibold uppercase tracking-wide text-slate-400">Próximos</p>
+      <ul class="mt-2 space-y-3 border-l-2 border-slate-100 pl-5">
+        @for (e of proximos(); track $index) {
+          <li class="relative">
+            <span class="absolute -left-[27px] top-1.5 h-3 w-3 rounded-full ring-4 ring-white" [class]="colorPunto(e)"></span>
+            <p class="text-sm font-semibold text-slate-800">{{ e.icono }} {{ e.titulo }}</p>
+            @if (e.detalle) {
+              <p class="text-xs text-slate-500">{{ e.detalle }}</p>
+            }
+            <p class="text-xs" [class]="claseFecha(e)">
+              {{ fechaLegible(e.fecha) }}@if (e.vencido) { · Vencido }
+            </p>
+          </li>
+        }
+      </ul>
+    }
+
+    @if (historial().length > 0) {
+      <p class="mt-5 text-xs font-semibold uppercase tracking-wide text-slate-400">Historial</p>
+      <ul class="mt-2 space-y-3 border-l-2 border-slate-100 pl-5">
+        @for (e of historial(); track $index) {
+          <li class="relative">
+            <span class="absolute -left-[27px] top-1.5 h-3 w-3 rounded-full ring-4 ring-white" [class]="colorPunto(e)"></span>
+            <p class="text-sm font-semibold text-slate-800">{{ e.icono }} {{ e.titulo }}</p>
+            @if (e.detalle) {
+              <p class="text-xs text-slate-500">{{ e.detalle }}</p>
+            }
+            <p class="text-xs" [class]="claseFecha(e)">{{ fechaLegible(e.fecha) }}</p>
+          </li>
+        }
+      </ul>
+    }
+  }
+</div>
