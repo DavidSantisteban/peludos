@@ -3,25 +3,51 @@
     ¡Hola, {{ auth.usuario()?.nombre_completo }}!
   </h1>
 
-  <p class="mt-2 text-slate-600">
-    Tu sesión funciona y este es el home.
-  </p>
-
-  <div class="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
-    <div class="rounded-xl border border-slate-200 p-4">
-      <span class="text-2xl">🐕</span>
-      <p class="mt-1 font-semibold text-slate-800">Mis mascotas</p>
-      <p class="text-sm text-slate-500">Llega en la fase F2</p>
+  @if (auth.usuario()?.rol === 'administrador') {
+    <p class="mt-2 text-slate-600">Tu panel está en Administración: gestión de toda la plataforma.</p>
+    <a
+      routerLink="/admin"
+      class="mt-6 inline-block rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-700"
+    >
+      Ir al panel de administración →
+    </a>
+  } @else if (auth.usuario()?.rol === 'profesional') {
+    <p class="mt-2 text-slate-600">Tu consultorio, tus citas y los pedidos de tu veterinaria.</p>
+    <div class="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <a routerLink="/profesional" class="rounded-xl border border-slate-200 p-5 transition hover:border-emerald-300 hover:bg-emerald-50/50">
+        <span class="text-2xl">🩺</span>
+        <p class="mt-1 font-semibold text-slate-800">Mi consultorio</p>
+        <p class="text-sm text-slate-500">Tu ficha y tus citas asignadas, con chat por cita.</p>
+      </a>
+      <a routerLink="/profesional/pedidos" class="rounded-xl border border-slate-200 p-5 transition hover:border-emerald-300 hover:bg-emerald-50/50">
+        <span class="text-2xl">🧾</span>
+        <p class="mt-1 font-semibold text-slate-800">Pedidos de mi veterinaria</p>
+        <p class="text-sm text-slate-500">Despacha las compras de tus clientes.</p>
+      </a>
     </div>
-    <div class="rounded-xl border border-slate-200 p-4">
-      <span class="text-2xl">🛒</span>
-      <p class="mt-1 font-semibold text-slate-800">Tienda</p>
-      <p class="text-sm text-slate-500">Llega en la fase F2</p>
+  } @else {
+    <p class="mt-2 text-slate-600">Tus mascotas, la tienda y sus citas, todo desde acá.</p>
+    <div class="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <a routerLink="/mascotas" class="rounded-xl border border-slate-200 p-5 transition hover:border-emerald-300 hover:bg-emerald-50/50">
+        <span class="text-2xl">🐕</span>
+        <p class="mt-1 font-semibold text-slate-800">Mis mascotas</p>
+        <p class="text-sm text-slate-500">Sus fichas, salud y recordatorios.</p>
+      </a>
+      <a routerLink="/tienda" class="rounded-xl border border-slate-200 p-5 transition hover:border-emerald-300 hover:bg-emerald-50/50">
+        <span class="text-2xl">🛒</span>
+        <p class="mt-1 font-semibold text-slate-800">Tienda</p>
+        <p class="text-sm text-slate-500">Catálogo de tus veterinarias y carrito.</p>
+      </a>
+      <a routerLink="/citas" class="rounded-xl border border-slate-200 p-5 transition hover:border-emerald-300 hover:bg-emerald-50/50">
+        <span class="text-2xl">🩺</span>
+        <p class="mt-1 font-semibold text-slate-800">Mis citas</p>
+        <p class="text-sm text-slate-500">Pide citas y chatea con el profesional.</p>
+      </a>
+      <a routerLink="/pedidos" class="rounded-xl border border-slate-200 p-5 transition hover:border-emerald-300 hover:bg-emerald-50/50">
+        <span class="text-2xl">📦</span>
+        <p class="mt-1 font-semibold text-slate-800">Mis pedidos</p>
+        <p class="text-sm text-slate-500">Cancela, confirma la recepción y reseña.</p>
+      </a>
     </div>
-    <div class="rounded-xl border border-slate-200 p-4">
-      <span class="text-2xl">🩺</span>
-      <p class="mt-1 font-semibold text-slate-800">Salud y citas</p>
-      <p class="text-sm text-slate-500">Llega en la fase F2</p>
-    </div>
-  </div>
+  }
 </div>
