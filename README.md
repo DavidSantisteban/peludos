@@ -45,7 +45,7 @@ El `id_veterinaria` de cada operación sale de la ficha del que pide: un gestor 
 
 ### Requisitos Previos
 - Docker y Docker Compose
-- Python 3.8+
+- Python 3.11+ (la versión que usa el contenedor de la API)
 - Node.js (para frontend)
 
 ### Instalación con Docker Compose
@@ -81,7 +81,7 @@ docker compose exec -T api alembic upgrade head
 
 5. **(Opcional) Crear el primer administrador**
 
-El registro público solo crea clientes y los endpoints de administración exigen seser admin, así que el bootstrap del primer admin es un script:
+El registro público solo crea clientes y los endpoints de administración exigen ser admin, así que el bootstrap del primer admin es un script:
 
 ```bash
 docker compose exec -T -e PYTHONPATH=/app api \
@@ -223,6 +223,16 @@ cd pet-care-backend
 docker compose exec -T api python -m pytest -q          # suite completa
 docker compose exec -T api python -m pytest -q tests/test_mascotas.py   # modulo a modulo
 ```
+
+El frontend corre la suya con vitest (a través del builder de Angular):
+
+```bash
+cd pet-care-frontend
+npx ng test --watch=false                    # suite completa
+npx ng test --watch=false --include='**/cita-nueva.spec.ts'   # archivo por archivo
+```
+
+El build del front (`npx ng build`) es el chequeo de tipos de TypeScript de toda la app.
 
 ## 📝 Variables de Entorno
 
