@@ -39,6 +39,16 @@ def get_citas_by_profesional(
     )
 
 
+def get_citas_by_veterinaria(db: Session, id_veterinaria: int) -> list[CitaVeterinaria]:
+    """Agenda completa de una veterinaria (todos los profesionales y estados)."""
+    return (
+        db.query(CitaVeterinaria)
+        .filter(CitaVeterinaria.id_veterinaria == id_veterinaria)
+        .order_by(CitaVeterinaria.fecha_cita)
+        .all()
+    )
+
+
 def create_cita(db: Session, cita_data: CitaVeterinariaCreate) -> CitaVeterinaria:
     """Crea una nueva cita veterinaria."""
     nueva_cita = CitaVeterinaria(**cita_data.model_dump())
