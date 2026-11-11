@@ -2,7 +2,7 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { AdminPedidosService } from './pedidos.service';
-import { ESTADOS_PEDIDO, TRANSICIONES_PEDIDO, Pedido } from '../../tienda/tienda.models';
+import { ESTADOS_PEDIDO, Pedido } from '../../tienda/tienda.models';
 import { mensajeDeError } from '../../../core/api-error';
 
 @Component({
@@ -17,9 +17,6 @@ export class AdminPedidos implements OnInit {
   cargando = signal(true);
   error = signal<string | null>(null);
   lista = signal<Pedido[]>([]);
-  /** pedido cuyo cambio de estado esta en vuelo */
-  enCurso = signal<number | null>(null);
-  avisos = signal<Record<number, string>>({});
 
   /** 0 = todos los estados */
   filtroEstado = signal('');
@@ -43,7 +40,6 @@ export class AdminPedidos implements OnInit {
   async cargar(): Promise<void> {
     this.cargando.set(true);
     this.error.set(null);
-    this.avisos.set({});
     try {
       this.lista.set(
         (await this.service.listar()).sort((a, b) =>
@@ -54,29 +50,6 @@ export class AdminPedidos implements OnInit {
       this.error.set(mensajeDeError(err, 'No se pudieron cargar los pedidos'));
     } finally {
       this.cargando.set(false);
-    }
-  }
-
-  opciones(estado: string): string[] {
-    return TRANSICIONES_PEDIDO[estado] ?? [];
-  }
-
-  async cambiar(p: Pedido, destino: string): Promise<void> {
-    if (this.enCurso() !== null) return;
-    this.enCurso.set(p.id_pedido);
-    try {
-      const actualizado = await this.service.cambiarEstado(p.id_pedido, destino);
-      this.lista.set(
-        this.lista().map((q) => (q.id_pedido === actualizado.id_pedido ? actualizado : q)),
-      );
-      this.avisos.set({ ...this.avisos(), [p.id_pedido]: '✔ ' + ESTADOS_PEDIDO[destino].label });
-    } catch (err) {
-      this.avisos.set({
-        ...this.avisos(),
-        [p.id_pedido]: mensajeDeError(err, 'No se pudo cambiar el estado'),
-      });
-    } finally {
-      this.enCurso.set(null);
     }
   }
 

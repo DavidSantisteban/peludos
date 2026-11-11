@@ -15,14 +15,9 @@ export interface FichaProfesional {
   activo: boolean;
 }
 
-/** Veterinaria GET /veterinarias (para el select del form). */
-export interface VeterinariaOption {
-  id_veterinaria: number;
-  nombre_comercial: string;
-  activo?: boolean;
-}
-
-/** Payload de ficha (ProfesionalCreate/ProfesionalUpdate). */
+/** Payload de ProfesionalCreate/ProfesionalUpdate. El id_veterinaria lo
+ * fija la pagina con la veterinaria de la ficha del gestor: el backend
+ * rechaza (400) cualquier valor distinto. */
 export interface FichaProfesionalDatos {
   id_veterinaria: number;
   nombre_completo: string;
@@ -32,35 +27,30 @@ export interface FichaProfesionalDatos {
   correo_electronico?: string;
 }
 
-/**
- * Gestion de fichas de profesionales (solo admin). Contratos:
- * app/routers/profesionales.py.
- */
+/** Personal de la clinica. Contratos: app/routers/profesionales.py (F3):
+ * el gestor de la veterinaria es quien contrata; otro gestor recibe
+ * 400 (create) o 404 (patch/delete/cuenta). GET es publico entre
+ * autenticados, la pagina filtra por su veterinaria. */
 @Injectable({ providedIn: 'root' })
-export class AdminProfesionalesService {
+export class PersonalService {
   private http = inject(HttpClient);
 
-  /** GET /profesionales: fichas activas de todas las veterinarias. */
   listar(): Promise<FichaProfesional[]> {
     return firstValueFrom(this.http.get<FichaProfesional[]>('/profesionales'));
   }
 
-  /** POST /profesionales: nueva ficha (sin cuenta). */
   crear(datos: FichaProfesionalDatos): Promise<FichaProfesional> {
     return firstValueFrom(this.http.post<FichaProfesional>('/profesionales', datos));
   }
 
-  /** PATCH /profesionales/{id}: editar campos de la ficha. */
   editar(id: number, cambios: Partial<FichaProfesionalDatos>): Promise<FichaProfesional> {
     return firstValueFrom(this.http.patch<FichaProfesional>(`/profesionales/${id}`, cambios));
   }
 
-  /** DELETE /profesionales/{id}: baja logica de ficha (+ cuenta vinculada). */
   desactivar(id: number): Promise<FichaProfesional> {
     return firstValueFrom(this.http.delete<FichaProfesional>(`/profesionales/${id}`));
   }
 
-  /** POST /profesionales/{id}/cuenta: crea la cuenta de login (rol profesional). */
   crearCuenta(id: number, correo: string, contrasena: string): Promise<FichaProfesional> {
     return firstValueFrom(
       this.http.post<FichaProfesional>(`/profesionales/${id}/cuenta`, {
@@ -68,10 +58,5 @@ export class AdminProfesionalesService {
         contrasena,
       }),
     );
-  }
-
-  /** GET /veterinarias: para el select del form. */
-  veterinarias(): Promise<VeterinariaOption[]> {
-    return firstValueFrom(this.http.get<VeterinariaOption[]>('/veterinarias'));
   }
 }

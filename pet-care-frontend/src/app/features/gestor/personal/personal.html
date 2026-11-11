@@ -1,0 +1,141 @@
+<div class="flex flex-wrap items-center justify-between gap-3">
+  <div>
+    <h1 class="text-2xl font-bold text-slate-800">Personal</h1>
+    @if (ficha(); as f) {
+      <p class="mt-1 text-sm text-slate-500">
+        Equipo de {{ refs.nombreVeterinaria(f.id_veterinaria) }} · sus cuentas de login se crean aquí.
+      </p>
+    }
+  </div>
+  <div class="flex gap-2">
+    <button type="button" (click)="abrirNueva()" class="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-700">
+      + Nueva ficha
+    </button>
+    <a routerLink="/gestor" class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50">
+      ← Agenda
+    </a>
+  </div>
+</div>
+
+@if (cargando()) {
+  <p class="mt-8 text-sm text-slate-500">Cargando personal...</p>
+} @else if (error()) {
+  <div class="mt-8 rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-700">{{ error() }}</div>
+} @else if (lista().length === 0) {
+  <div class="mt-8 rounded-2xl bg-white p-10 text-center shadow-sm">
+    <span class="text-5xl">🩺</span>
+    <p class="mt-3 font-semibold text-slate-800">No hay fichas de profesionales</p>
+    <button type="button" (click)="abrirNueva()" class="mt-4 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white">Crear la primera</button>
+  </div>
+} @else {
+  <div class="mt-5 space-y-3">
+    @for (f of lista(); track f.id_profesional) {
+      <div class="rounded-2xl bg-white p-5 shadow-sm" [class.opacity-60]="!f.activo">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <p class="font-semibold text-slate-800">{{ f.nombre_completo }}</p>
+            <p class="text-sm text-slate-500">{{ f.especialidad }} · Registro {{ f.numero_registro_profesional }}</p>
+            <p class="text-xs text-slate-400">
+              @if (f.correo_electronico) { ✉️ {{ f.correo_electronico }} }
+              @if (f.telefono) { · 📞 {{ f.telefono }} }
+              · {{ f.activo ? 'activa' : 'inactiva' }}
+            </p>
+          </div>
+          <div class="flex items-center gap-2">
+            @if (f.id_usuario) {
+              <span class="rounded-full bg-blue-100 px-2.5 py-0.5 text-xs font-medium text-blue-700">cuenta creada</span>
+            } @else {
+              <button
+                type="button"
+                (click)="toggleCuenta(f.id_profesional)"
+                class="rounded-lg bg-amber-100 px-2.5 py-1.5 text-xs font-semibold text-amber-700 transition hover:bg-amber-200"
+              >
+                Crear cuenta de login
+              </button>
+            }
+            <button type="button" (click)="abrirEdicion(f)" class="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-slate-50">
+              Editar
+            </button>
+            <button type="button" (click)="desactivar(f)" class="rounded-lg border border-rose-200 px-2.5 py-1.5 text-xs font-medium text-rose-600 transition hover:bg-rose-50">
+              Desactivar
+            </button>
+          </div>
+        </div>
+
+        @if (cuentaAbierta() === f.id_profesional) {
+          <div class="mt-4 rounded-xl bg-slate-50 p-4">
+            <p class="text-xs font-medium text-slate-600">Cuenta de login para {{ f.nombre_completo }} (rol profesional)</p>
+            <div class="mt-2 flex flex-wrap items-end gap-2">
+              <input type="email" [(ngModel)]="cuentaCorreo" name="correo-{{ f.id_profesional }}" placeholder="correo@peludos.com"
+                class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm" />
+              <input type="password" [(ngModel)]="cuentaClave" name="clave-{{ f.id_profesional }}" placeholder="Contraseña inicial (8+)"
+                class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm" />
+              <button
+                type="button"
+                (click)="crearCuenta(f)"
+                [disabled]="guardando()"
+                class="rounded-lg bg-emerald-600 px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-60"
+              >
+                Crear
+              </button>
+            </div>
+            <p class="mt-1.5 text-xs text-slate-400">La contraseña se comparte con el profesional por otro canal: no hay envío de correo.</p>
+            @if (cuentaError()) {
+              <p class="mt-2 rounded-lg bg-rose-50 px-3 py-1.5 text-xs text-rose-700">{{ cuentaError() }}</p>
+            }
+          </div>
+        }
+      </div>
+    }
+  </div>
+}
+
+<!-- modal ficha: la veterinaria es siempre la del gestor, no se elige -->
+@if (modal() !== null) {
+  <div class="fixed inset-0 z-20 flex items-center justify-center bg-black/40 p-4">
+    <div class="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
+      <h2 class="text-lg font-bold text-slate-800">{{ modal() === 'nueva' ? 'Nueva ficha de profesional' : 'Editar ficha' }}</h2>
+
+      <div class="mt-4 space-y-3 text-sm">
+        <div>
+          <label for="nombre" class="block text-sm font-medium text-slate-700">Nombre completo *</label>
+          <input id="nombre" type="text" [(ngModel)]="nombre" name="nombre" class="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2" />
+        </div>
+        <div>
+          <label for="especialidad" class="block text-sm font-medium text-slate-700">Especialidad *</label>
+          <input id="especialidad" type="text" [(ngModel)]="especialidad" name="especialidad" placeholder="Clinica general, cirugia..." class="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2" />
+        </div>
+        <div>
+          <label for="registro" class="block text-sm font-medium text-slate-700">Número de registro *</label>
+          <input id="registro" type="text" [(ngModel)]="numeroRegistro" name="numeroRegistro" class="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="tel" class="block text-sm font-medium text-slate-700">Teléfono</label>
+            <input id="tel" type="text" [(ngModel)]="telefono" name="telefono" class="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2" />
+          </div>
+          <div>
+            <label for="correoFicha" class="block text-sm font-medium text-slate-700">Correo</label>
+            <input id="correoFicha" type="email" [(ngModel)]="correo" name="correo" class="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2" />
+          </div>
+        </div>
+      </div>
+
+      @if (errorModal()) {
+        <p class="mt-3 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{{ errorModal() }}</p>
+      }
+
+      <div class="mt-5 flex justify-end gap-2">
+        <button type="button" (click)="cerrarModal()" class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Cancelar</button>
+        <button
+          type="button"
+          (click)="guardarFicha()"
+          [disabled]="guardando()"
+          class="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-60"
+        >
+          {{ guardando() ? 'Guardando...' : 'Guardar' }}
+        </button>
+      </div>
+    </div>
+  </div>
+}

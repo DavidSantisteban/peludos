@@ -42,18 +42,6 @@ export const ESTADOS_PEDIDO: Record<string, { clase: string; label: string }> = 
   cancelado: { clase: 'bg-slate-200 text-slate-500', label: 'Cancelado' },
 };
 
-/** Todas las transiciones del ciclo (las usa el administrador, que
- * supervisa). Espejo de TRANSICIONES_PEDIDO del backend
- * (app/routers/pedidos.py); el backend las revalida siempre. */
-export const TRANSICIONES_PEDIDO: Record<string, string[]> = {
-  pendiente: ['confirmado', 'cancelado'],
-  confirmado: ['procesando', 'cancelado'],
-  procesando: ['enviado'],
-  enviado: ['entregado'],
-  entregado: [],
-  cancelado: [],
-};
-
 /** Transiciones del cliente sobre su propio pedido: cancelar mientras la
  * veterinaria aun no prepara, y confirmar la recepcion cuando llega.
  * Espejo de TRANSICIONES_CLIENTE del backend. */

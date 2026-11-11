@@ -65,3 +65,20 @@ export const profesionalGuard: CanActivateFn = async (route, state) => {
 
   return auth.esProfesional() ? true : router.createUrlTree(['/']);
 };
+
+/**
+ * gestorGuard: exige sesion Y rol 'gestor'.
+ * La cuenta gestor la crea el admin desde el panel; un cliente que
+ * intenta /gestor vuelve a /.
+ */
+export const gestorGuard: CanActivateFn = async (route, state) => {
+  const auth = inject(AuthService);
+  const router = inject(Router);
+
+  const sesionOk = await verificarSesion(router, state);
+  if (sesionOk !== true) {
+    return sesionOk;
+  }
+
+  return auth.esGestor() ? true : router.createUrlTree(['/']);
+};

@@ -1,21 +1,23 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { AdminProfesionalesService, FichaProfesional, FichaProfesionalDatos } from './profesionales.service';
+import { AdminGestoresService, FichaGestor, FichaGestorDatos } from './gestores.service';
 import { mensajeDeError } from '../../../core/api-error';
 
+/** Fichas de gestores de veterinaria: cada clinica tiene su encargado,
+ * con cuenta de login creada por el admin. */
 @Component({
-  selector: 'app-admin-profesionales',
+  selector: 'app-admin-gestores',
   imports: [RouterLink, FormsModule],
-  templateUrl: './profesionales.html',
-  styleUrl: './profesionales.css',
+  templateUrl: './gestores.html',
+  styleUrl: './gestores.css',
 })
-export class AdminProfesionales implements OnInit {
-  private service = inject(AdminProfesionalesService);
+export class AdminGestores implements OnInit {
+  private service = inject(AdminGestoresService);
 
   cargando = signal(true);
   error = signal<string | null>(null);
-  lista = signal<FichaProfesional[]>([]);
+  lista = signal<FichaGestor[]>([]);
   veterinarias = signal<{ id_veterinaria: number; nombre_comercial: string }[]>([]);
 
   /** null = modal cerrado; 'nueva' = alta; numero = edicion de esa ficha. */
@@ -26,8 +28,6 @@ export class AdminProfesionales implements OnInit {
   // datos del modal de ficha
   idVeterinaria = 1;
   nombre = '';
-  especialidad = '';
-  numeroRegistro = '';
   telefono = '';
   correo = '';
   guardando = signal(false);
@@ -54,7 +54,7 @@ export class AdminProfesionales implements OnInit {
       this.lista.set(fichas);
       this.veterinarias.set(vets);
     } catch (err) {
-      this.error.set(mensajeDeError(err, 'No se pudieron cargar los profesionales'));
+      this.error.set(mensajeDeError(err, 'No se pudieron cargar los gestores'));
     } finally {
       this.cargando.set(false);
     }
@@ -63,15 +63,16 @@ export class AdminProfesionales implements OnInit {
   abrirNueva(): void {
     this.modal.set('nueva');
     this.errorModal.set(null);
+    this.nombre = '';
+    this.telefono = '';
+    this.correo = '';
   }
 
-  abrirEdicion(f: FichaProfesional): void {
-    this.modal.set(f.id_profesional);
+  abrirEdicion(f: FichaGestor): void {
+    this.modal.set(f.id_gestor);
     this.errorModal.set(null);
     this.idVeterinaria = f.id_veterinaria;
     this.nombre = f.nombre_completo;
-    this.especialidad = f.especialidad;
-    this.numeroRegistro = f.numero_registro_profesional;
     this.telefono = f.telefono ?? '';
     this.correo = f.correo_electronico ?? '';
   }
@@ -82,15 +83,13 @@ export class AdminProfesionales implements OnInit {
 
   async guardarFicha(): Promise<void> {
     this.errorModal.set(null);
-    if (!this.nombre.trim() || !this.especialidad.trim() || !this.numeroRegistro.trim()) {
-      this.errorModal.set('Nombre, especialidad y número de registro son obligatorios');
+    if (!this.nombre.trim()) {
+      this.errorModal.set('El nombre es obligatorio');
       return;
     }
-    const datos: FichaProfesionalDatos = {
+    const datos: FichaGestorDatos = {
       id_veterinaria: this.idVeterinaria,
       nombre_completo: this.nombre.trim(),
-      especialidad: this.especialidad.trim(),
-      numero_registro_profesional: this.numeroRegistro.trim(),
       ...(this.telefono.trim() ? { telefono: this.telefono.trim() } : {}),
       ...(this.correo.trim() ? { correo_electronico: this.correo.trim() } : {}),
     };
@@ -118,7 +117,7 @@ export class AdminProfesionales implements OnInit {
     this.cuentaClave = '';
   }
 
-  async crearCuenta(f: FichaProfesional): Promise<void> {
+  async crearCuenta(f: FichaGestor): Promise<void> {
     this.cuentaError.set(null);
     if (!this.cuentaCorreo.trim() || this.cuentaClave.length < 8) {
       this.cuentaError.set('Correo válido y contraseña de al menos 8 caracteres');
@@ -126,7 +125,7 @@ export class AdminProfesionales implements OnInit {
     }
     this.guardando.set(true);
     try {
-      await this.service.crearCuenta(f.id_profesional, this.cuentaCorreo.trim(), this.cuentaClave);
+      await this.service.crearCuenta(f.id_gestor, this.cuentaCorreo.trim(), this.cuentaClave);
       this.cuentaAbierta.set(null);
       await this.cargar();
     } catch (err) {
@@ -136,10 +135,10 @@ export class AdminProfesionales implements OnInit {
     }
   }
 
-  async desactivar(f: FichaProfesional): Promise<void> {
+  async desactivar(f: FichaGestor): Promise<void> {
     if (!confirm(`¿Desactivar la ficha de ${f.nombre_completo}? Su cuenta de login también quedará inactiva.`)) return;
     try {
-      await this.service.desactivar(f.id_profesional);
+      await this.service.desactivar(f.id_gestor);
       await this.cargar();
     } catch (err) {
       this.error.set(mensajeDeError(err, 'No se pudo desactivar la ficha'));

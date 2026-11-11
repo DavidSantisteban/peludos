@@ -3,7 +3,7 @@
     <h1 class="text-2xl font-bold text-slate-800">Pedidos de tu veterinaria</h1>
     <p class="mt-1 text-sm text-slate-500">Tú despachas los pedidos; la recepción la confirma el cliente que los recibe.</p>
   </div>
-  <a routerLink="/profesional" class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50">← Consultorio</a>
+  <a [routerLink]="volver()" class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50">{{ volver() === '/gestor' ? '← Mi clínica' : '← Consultorio' }}</a>
 </div>
 
 @if (cargando()) {

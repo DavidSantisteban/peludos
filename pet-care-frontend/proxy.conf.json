@@ -8,6 +8,7 @@
   "/medicamentos": { "target": "http://localhost:8000", "secure": false, "changeOrigin": true },
   "/vacunas": { "target": "http://localhost:8000", "secure": false, "changeOrigin": true },
   "/veterinarias": { "target": "http://localhost:8000", "secure": false, "changeOrigin": true },
+  "/gestores-veterinaria": { "target": "http://localhost:8000", "secure": false, "changeOrigin": true },
   "/productos": { "target": "http://localhost:8000", "secure": false, "changeOrigin": true },
   "/carritos": { "target": "http://localhost:8000", "secure": false, "changeOrigin": true },
   "/pedidos": { "target": "http://localhost:8000", "secure": false, "changeOrigin": true },

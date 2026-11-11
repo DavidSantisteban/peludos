@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { authGuard, adminGuard, profesionalGuard } from './core/guards';
+import { authGuard, adminGuard, profesionalGuard, gestorGuard } from './core/guards';
 
 export const routes: Routes = [
   {
@@ -80,6 +80,37 @@ export const routes: Routes = [
         ],
       },
       {
+        // Portal del gestor: la recepcion de la clinica (agenda, personal,
+        // catalogo y despacho de pedidos). El backend scopea todo a su
+        // veterinaria; los pedidos reutilizan el componente del portal
+        // profesional (mismos endpoints /pedidos/mi-veterinaria).
+        path: 'gestor',
+        canActivate: [gestorGuard],
+        children: [
+          {
+            path: '',
+            loadComponent: () =>
+              import('./features/gestor/agenda/agenda').then((m) => m.AgendaClinica),
+          },
+          {
+            path: 'personal',
+            loadComponent: () =>
+              import('./features/gestor/personal/personal').then((m) => m.PersonalClinica),
+          },
+          {
+            path: 'catalogo',
+            loadComponent: () =>
+              import('./features/gestor/catalogo/catalogo').then((m) => m.CatalogoClinica),
+          },
+          {
+            path: 'pedidos',
+            loadComponent: () =>
+              import('./features/profesional/pedidos/pedidos').then((m) => m.PedidosVeterinaria),
+            data: { volver: '/gestor' },
+          },
+        ],
+      },
+      {
         path: 'admin',
         canActivate: [adminGuard],
         children: [
@@ -94,11 +125,9 @@ export const routes: Routes = [
               import('./features/admin/usuarios/usuarios').then((m) => m.AdminUsuarios),
           },
           {
-            path: 'profesionales',
+            path: 'gestores',
             loadComponent: () =>
-              import('./features/admin/profesionales/profesionales').then(
-                (m) => m.AdminProfesionales,
-              ),
+              import('./features/admin/gestores/gestores').then((m) => m.AdminGestores),
           },
           {
             path: 'veterinarias',
@@ -108,11 +137,8 @@ export const routes: Routes = [
               ),
           },
           {
-            path: 'productos',
-            loadComponent: () =>
-              import('./features/admin/productos/productos').then((m) => m.AdminProductos),
-          },
-          {
+            // Supervision read-only: el admin no despacha (403), la
+            // clinica lo hace con su gestor o profesional.
             path: 'pedidos',
             loadComponent: () =>
               import('./features/admin/pedidos/pedidos').then((m) => m.AdminPedidos),
