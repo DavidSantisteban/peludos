@@ -1,5 +1,5 @@
 // PeludOS — esquema de base de datos (PostgreSQL)
-// Generado por introspección de los modelos SQLAlchemy (alembic head: e2d3c4f5a6b7).
+// Generado por introspección de los modelos SQLAlchemy (alembic head: f7a8b9c0d1e2).
 // Actualizar a mano cuando cambien los modelos (se verifica con introspeccion).
 
 Project peludos {
@@ -15,10 +15,10 @@ Table usuarios {
   telefono varchar(20)
   direccion text
   fecha_registro datetime
-  rol varchar(20) [not null, note: 'cliente | profesional | administrador']
+  rol varchar(20) [not null, note: 'cliente | profesional | gestor | administrador']
   activo boolean [not null, note: 'soft delete: inactivo = no puede iniciar sesión']
 
-  Note: 'Cuentas de login. El rol "profesional" solo se asigna al crear la cuenta de una ficha de profesional, nunca por cambio manual de rol.'
+  Note: 'Cuentas de login. El rol "profesional" solo se asigna al crear la cuenta de una ficha de profesional y el rol "gestor" al crear la cuenta de una ficha de gestor; nunca por cambio manual de rol.'
 }
 
 Table veterinarias {
@@ -63,6 +63,18 @@ Table profesionales {
   activo boolean [not null]
 
   Note: 'Ficha del profesional. Se crea sin cuenta; POST /profesionales/{id}/cuenta crea el usuario (rol profesional) y enlaza la ficha. Desactivar la ficha desactiva la cuenta.'
+}
+
+Table gestores_veterinaria {
+  id_gestor integer [pk, increment]
+  id_veterinaria integer [not null, ref: > veterinarias.id_veterinaria]
+  id_usuario integer [unique, note: 'cuenta de login; nullable hasta que el admin cree la cuenta', ref: > usuarios.id_usuario]
+  nombre_completo varchar(100) [not null]
+  telefono varchar(20)
+  correo_electronico varchar(100)
+  activo boolean [not null]
+
+  Note: 'Encargado o recepción de una veterinaria: maneja la agenda completa de SU clínica, el personal, el catálogo y los pedidos. Mismo patrón que profesionales: POST /gestores-veterinaria/{id}/cuenta crea el usuario (rol gestor) y enlaza la ficha; desactivar la ficha desactiva la cuenta. El admin del sistema crea veterinarias y su primer gestor; no toca lo operativo.'
 }
 
 Table citas_veterinarias {

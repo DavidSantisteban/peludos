@@ -18,6 +18,7 @@ Uso (dentro del contenedor de la API):
 Cuentas que quedan creadas (contrasenas de demostracion):
 
     admin.f1@peludos.com   / Admin1234    (administrador)
+    gestor.f1@peludos.com  / GestorPass1  (gestor, Vet Central)
     vet.ana@peludos.com    / VetPass123   (profesional, Vet Central)
     vet.elena@peludos.com  / VetPass123   (profesional, Vet Central)
     vet.diego@peludos.com  / VetPass123   (profesional, Clinica Rincon)
@@ -37,6 +38,7 @@ from app.database import Base, SessionLocal, engine
 from app.models.carrito_compra import CarritoCompra
 from app.models.cita_veterinaria import CitaVeterinaria
 from app.models.detalle_carrito import DetalleCarrito
+from app.models.gestor_veterinaria import GestorVeterinaria
 from app.models.mascota import Mascota
 from app.models.pedido import Pedido
 from app.models.producto import Producto
@@ -185,6 +187,7 @@ def main() -> None:
         cuenta_elena = crear_usuario(db, "vet.elena@peludos.com", "Elena Ruiz", "VetPass123", "profesional")
         cuenta_diego = crear_usuario(db, "vet.diego@peludos.com", "Diego Santoro", "VetPass123", "profesional")
         cliente = crear_usuario(db, "demo@peludos.com", "Cliente Demo", "Cliente123")
+        cuenta_gestor = crear_usuario(db, "gestor.f1@peludos.com", "Rocio Encargada", "GestorPass1", "gestor")
 
         # ---- veterinarias ----
         vet1 = Veterinaria(
@@ -208,6 +211,18 @@ def main() -> None:
             activo=True,
         )
         db.add_all([vet1, vet2])
+        db.flush()
+
+        # ---- gestor (encargado de la veterinaria) ----
+        rocio = GestorVeterinaria(
+            id_veterinaria=vet1.id_veterinaria,
+            nombre_completo="Rocio Encargada",
+            telefono="+598 2700 1112",
+            correo_electronico="gestor.f1@peludos.com",
+            activo=True,
+        )
+        rocio.id_usuario = cuenta_gestor.id_usuario
+        db.add(rocio)
         db.flush()
 
         # ---- profesionales ----
@@ -350,6 +365,7 @@ def main() -> None:
         db.commit()
         print("Datos de demostracion cargados:")
         print(f"  - {VET1} y {VET2}")
+        print("  - 1 gestor de veterinaria (Rocio, Vet Central)")
         print("  - 3 profesionales con cuenta de login")
         print(f"  - Cliente demo: {cliente.correo_electronico} (2 mascotas)")
         print("  - 8 productos, 3 pedidos (1 entregado con resena, 1 enviado esperando confirmacion del cliente, 1 pendiente)")
@@ -357,6 +373,7 @@ def main() -> None:
         print()
         print("Cuentas para la demo:")
         print("  admin.f1@peludos.com  / Admin1234")
+        print("  gestor.f1@peludos.com / GestorPass1")
         print("  vet.ana@peludos.com   / VetPass123")
         print("  vet.elena@peludos.com / VetPass123")
         print("  vet.diego@peludos.com / VetPass123")
