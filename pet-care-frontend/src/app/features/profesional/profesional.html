@@ -14,6 +14,9 @@
           <p class="text-sm text-slate-500">{{ f.especialidad }} · Registro {{ f.numero_registro_profesional }}</p>
           <p class="text-sm text-slate-400">🏥 {{ refs.nombreVeterinaria(f.id_veterinaria) }}@if (f.telefono) { · 📞 {{ f.telefono }} }</p>
         </div>
+        <a routerLink="/profesional/pedidos" class="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-700">
+          🧾 Pedidos de mi veterinaria
+        </a>
       </div>
     </div>
   }

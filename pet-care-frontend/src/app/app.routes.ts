@@ -64,14 +64,60 @@ export const routes: Routes = [
       {
         path: 'profesional',
         canActivate: [profesionalGuard],
-        loadComponent: () =>
-          import('./features/profesional/profesional').then((m) => m.ProfesionalPortal),
+        children: [
+          {
+            path: '',
+            loadComponent: () =>
+              import('./features/profesional/profesional').then((m) => m.ProfesionalPortal),
+          },
+          {
+            path: 'pedidos',
+            loadComponent: () =>
+              import('./features/profesional/pedidos/pedidos').then(
+                (m) => m.PedidosVeterinaria,
+              ),
+          },
+        ],
       },
       {
         path: 'admin',
         canActivate: [adminGuard],
-        loadComponent: () =>
-          import('./features/admin/admin-home/admin-home').then((m) => m.AdminHome),
+        children: [
+          {
+            path: '',
+            loadComponent: () =>
+              import('./features/admin/admin-home/admin-home').then((m) => m.AdminHome),
+          },
+          {
+            path: 'usuarios',
+            loadComponent: () =>
+              import('./features/admin/usuarios/usuarios').then((m) => m.AdminUsuarios),
+          },
+          {
+            path: 'profesionales',
+            loadComponent: () =>
+              import('./features/admin/profesionales/profesionales').then(
+                (m) => m.AdminProfesionales,
+              ),
+          },
+          {
+            path: 'veterinarias',
+            loadComponent: () =>
+              import('./features/admin/veterinarias/veterinarias').then(
+                (m) => m.AdminVeterinarias,
+              ),
+          },
+          {
+            path: 'productos',
+            loadComponent: () =>
+              import('./features/admin/productos/productos').then((m) => m.AdminProductos),
+          },
+          {
+            path: 'pedidos',
+            loadComponent: () =>
+              import('./features/admin/pedidos/pedidos').then((m) => m.AdminPedidos),
+          },
+        ],
       },
     ],
   },

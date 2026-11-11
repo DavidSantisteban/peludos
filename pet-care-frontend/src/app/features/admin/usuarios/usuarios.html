@@ -1,0 +1,111 @@
+<div class="flex flex-wrap items-center justify-between gap-3">
+  <div>
+    <h1 class="text-2xl font-bold text-slate-800">Usuarios</h1>
+    <p class="mt-1 text-sm text-slate-500">Cuentas de la plataforma: clientes, profesionales y administradores.</p>
+  </div>
+  <a routerLink="/admin" class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50">
+    ← Panel
+  </a>
+</div>
+
+@if (cargando()) {
+  <p class="mt-8 text-sm text-slate-500">Cargando usuarios...</p>
+} @else if (error()) {
+  <div class="mt-8 rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-700">{{ error() }}</div>
+} @else {
+  <div class="mt-5 flex flex-wrap gap-3 text-sm">
+    <select
+      [ngModel]="filtroRol()"
+      (ngModelChange)="filtroRol.set($event)"
+      class="rounded-lg border border-slate-300 px-3 py-2"
+      aria-label="Filtrar por rol"
+    >
+      <option value="todos">Todos los roles</option>
+      <option value="cliente">Clientes</option>
+      <option value="profesional">Profesionales</option>
+      <option value="administrador">Administradores</option>
+    </select>
+    <select
+      [ngModel]="filtroActivo()"
+      (ngModelChange)="filtroActivo.set($event)"
+      class="rounded-lg border border-slate-300 px-3 py-2"
+      aria-label="Filtrar por estado"
+    >
+      <option value="todos">Activos e inactivos</option>
+      <option value="activos">Solo activos</option>
+      <option value="inactivos">Solo inactivos</option>
+    </select>
+    <span class="self-center text-slate-400">{{ visibles().length }} de {{ lista().length }}</span>
+  </div>
+
+  <div class="mt-4 space-y-2">
+    @for (u of visibles(); track u.id_usuario) {
+      <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white p-4 shadow-sm" [class.opacity-60]="!u.activo">
+        <div class="min-w-0">
+          <p class="font-semibold text-slate-800">
+            {{ u.nombre_completo }}
+            @if (u.id_usuario === miId()) {
+              <span class="ml-1 rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-700">tu cuenta</span>
+            }
+          </p>
+          <p class="text-sm text-slate-500">{{ u.correo_electronico }}</p>
+          <p class="text-xs text-slate-400">
+            {{ u.rol }} · {{ u.activo ? 'activo' : 'inactivo' }}
+            @if (u.telefono) { · 📞 {{ u.telefono }} }
+          </p>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <span class="rounded-full px-2.5 py-0.5 text-xs font-medium {{
+            u.rol === 'administrador' ? 'bg-violet-100 text-violet-700' :
+            u.rol === 'profesional' ? 'bg-blue-100 text-blue-700' : 'bg-slate-100 text-slate-600'
+          }}">{{ u.rol }}</span>
+
+          <div class="relative">
+            <button
+              type="button"
+              (click)="toggleRol(u.id_usuario)"
+              [disabled]="u.id_usuario === miId()"
+              class="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-slate-50 disabled:opacity-40"
+              title="Cambiar rol"
+            >
+              Cambiar rol ▾
+            </button>
+            @if (rolAbierto() === u.id_usuario) {
+              <div class="absolute right-0 z-10 mt-1 w-40 rounded-xl bg-white py-1 shadow-lg ring-1 ring-slate-200">
+                @for (r of ['cliente', 'profesional', 'administrador']; track r) {
+                  <button
+                    type="button"
+                    (click)="cambiarRol(u, r)"
+                    [disabled]="cambiando() !== null"
+                    class="block w-full px-3 py-1.5 text-left text-sm text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                  >
+                    {{ r }} @if (u.rol === r) { ✓ }
+                  </button>
+                }
+              </div>
+            }
+          </div>
+
+          <button
+            type="button"
+            (click)="cambiarActivo(u)"
+            [disabled]="u.id_usuario === miId() || cambiando() !== null"
+            class="rounded-lg border px-2.5 py-1.5 text-xs font-medium transition disabled:opacity-40 {{
+              u.activo ? 'border-rose-200 text-rose-600 hover:bg-rose-50' : 'border-emerald-200 text-emerald-700 hover:bg-emerald-50'
+            }}"
+            [title]="u.id_usuario === miId() ? 'No puedes desactivar tu propia cuenta' : ''"
+          >
+            {{ u.activo ? 'Desactivar' : 'Activar' }}
+          </button>
+        </div>
+
+        @if (avisos()[u.id_usuario]) {
+          <p class="w-full rounded-lg px-3 py-1.5 text-xs {{ avisos()[u.id_usuario].error ? 'bg-rose-50 text-rose-700' : 'bg-emerald-50 text-emerald-700' }}">
+            {{ avisos()[u.id_usuario].texto }}
+          </p>
+        }
+      </div>
+    }
+  </div>
+}

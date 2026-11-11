@@ -55,6 +55,13 @@ export class AuthService {
     return usuario;
   }
 
+  /** Sincroniza el perfil en sesion tras un cambio propio (ej: cambio de rol en el panel). */
+  sincronizarUsuario(usuario: Usuario): void {
+    if (usuario.id_usuario === this.usuarioSignal()?.id_usuario) {
+      this.usuarioSignal.set(usuario);
+    }
+  }
+
   logout(): void {
     localStorage.removeItem(TOKEN_KEY);
     this.tokenSignal.set(null);

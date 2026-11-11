@@ -2,18 +2,9 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { TiendaService } from './tienda.service';
-import { Pedido } from './tienda.models';
+import { ESTADOS_PEDIDO, Pedido } from './tienda.models';
 import { ResenasService } from '../resenas/resenas.service';
 import { mensajeDeError } from '../../core/api-error';
-
-const ESTADOS_PEDIDO: Record<string, { clase: string; label: string }> = {
-  pendiente: { clase: 'bg-amber-100 text-amber-700', label: 'Pendiente' },
-  confirmado: { clase: 'bg-blue-100 text-blue-700', label: 'Confirmado' },
-  procesando: { clase: 'bg-violet-100 text-violet-700', label: 'Procesando' },
-  enviado: { clase: 'bg-indigo-100 text-indigo-700', label: 'Enviado' },
-  entregado: { clase: 'bg-emerald-100 text-emerald-700', label: 'Entregado' },
-  cancelado: { clase: 'bg-slate-200 text-slate-500', label: 'Cancelado' },
-};
 
 @Component({
   selector: 'app-pedidos',
