@@ -325,19 +325,6 @@ Para el flujo admin, primero promové a un usuario (la receta completa está en 
 - **ERD (Entity-Relationship Diagram)**: `pet-care-backend/docs/erd.dbml`, generado por introspección de los modelos SQLAlchemy. Visualiza en https://dbdiagram.io/
 - **Formato DBDiagram**: `pet-care-backend/docs/erd.dbdiagram`
 
-## 🤝 Contribución
-
-1. Fork el repositorio
-2. Crea una rama para tu feature (`git checkout -b feature/AmazingFeature`)
-3. Commit tus cambios (`git commit -m 'Add some AmazingFeature'`)
-4. Push a la rama (`git push origin feature/AmazingFeature`)
-5. Abre un Pull Request
-
-## 📄 Licencia
-
-Proyecto académico de la asignatura Programación Web. Uso libre dentro del curso.
-
-## 📞 Contacto
 
 Para reportar bugs o sugerencias, abre un issue en el repositorio.
 
