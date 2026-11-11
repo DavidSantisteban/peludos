@@ -22,7 +22,9 @@ describe('Home - una vista por rol', () => {
   }
 
   function enlaces(html: HTMLElement): string[] {
-    return Array.from(html.querySelectorAll('a')).map((a) => a.getAttribute('routerlink') ?? '');
+    // href, no el atributo routerlink: la directiva RouterLink genera el
+    // href; si el import falta, el link se ve pero no navega.
+    return Array.from(html.querySelectorAll('a')).map((a) => a.getAttribute('href') ?? '');
   }
 
   it('el cliente ve sus 4 accesos reales, sin la copy de scaffolding', () => {
