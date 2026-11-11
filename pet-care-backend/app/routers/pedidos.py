@@ -9,9 +9,12 @@ from app.crud.detalle_carrito import get_detalles_by_carrito
 from app.crud.pedido import (
     get_pedido_by_id,
     get_pedidos_by_usuario,
+    get_pedidos_by_veterinaria,
+    get_pedidos_todos,
     update_pedido,
 )
 from app.crud.producto import get_producto_by_id
+from app.crud.profesional import get_profesional_by_id_usuario
 from app.crud.veterinaria import get_veterinaria_by_id
 from app.database import get_db
 from app.models.pedido import Pedido
@@ -184,6 +187,34 @@ def list_my_pedidos(
     return get_pedidos_by_usuario(db, usuario_actual.id_usuario)
 
 
+@router.get("/todos", response_model=list[PedidoResponse])
+def list_todos_pedidos(
+    _administrador: Usuario = Depends(require_roles("administrador")),
+    db: Session = Depends(get_db),
+):
+    """Listado global de pedidos. Solo administradores (supervision)."""
+    del _administrador
+    return get_pedidos_todos(db)
+
+
+@router.get("/mi-veterinaria", response_model=list[PedidoResponse])
+def list_pedidos_mi_veterinaria(
+    usuario_actual: Usuario = Depends(require_roles("profesional")),
+    db: Session = Depends(get_db),
+):
+    """Pedidos de la veterinaria del profesional autenticado, para despacharlos.
+
+    Error 404 si la cuenta profesional no tiene una ficha vinculada.
+    """
+    profesional = get_profesional_by_id_usuario(db, usuario_actual.id_usuario)
+    if profesional is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="El usuario autenticado no tiene una ficha de profesional",
+        )
+    return get_pedidos_by_veterinaria(db, profesional.id_veterinaria)
+
+
 @router.get("/{id_pedido}", response_model=PedidoResponse)
 def get_my_pedido(
     id_pedido: int,
@@ -221,21 +252,34 @@ def reponer_stock_de_pedido(db: Session, pedido: Pedido) -> None:
             producto.stock += detalle.cantidad
 
 
-@router.patch(
-    "/{id_pedido}/estado", response_model=PedidoResponse,
-    dependencies=[Depends(require_roles("administrador"))],
-)
+@router.patch("/{id_pedido}/estado", response_model=PedidoResponse)
 def update_pedido_estado(
     id_pedido: int,
     estado_data: PedidoEstadoUpdate,
+    usuario_actual: Usuario = Depends(require_roles("administrador", "profesional")),
     db: Session = Depends(get_db),
 ):
-    """El estado del pedido es de dominio del negocio: solo administrador."""
+    """Cambia el estado de un pedido.
+
+    Reglas: el administrador puede cambiar el de todos. El profesional
+    solo el de la veterinaria a la que pertenece su ficha (es quien
+    despacha). El cliente no gestiona estados.
+    """
     pedido = get_pedido_by_id(db, id_pedido)
     if pedido is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Pedido no encontrado"
         )
+    if usuario_actual.rol != "administrador":
+        profesional = get_profesional_by_id_usuario(db, usuario_actual.id_usuario)
+        if (
+            profesional is None
+            or profesional.id_veterinaria != pedido.id_veterinaria
+        ):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Solo el administrador o el personal de la veterinaria del pedido puede cambiar su estado",
+            )
     nuevo = estado_data.estado_pedido
     permitidos = TRANSICIONES_PEDIDO[pedido.estado_pedido]
     if nuevo not in permitidos:

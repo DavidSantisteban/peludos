@@ -119,6 +119,27 @@ npm install
 npm start
 ```
 
+## 🌱 Datos de demostración
+
+Para cargar un mundo limpio y presentable (borra todos los datos actuales de la base y siembra veterinarias, profesionales con cuenta de login, productos, un cliente con mascotas, citas y pedidos de ejemplo):
+
+```bash
+cd pet-care-backend
+docker compose exec -T -e PYTHONPATH=/app api python scripts/demo_seed.py --confirmar
+```
+
+⚠️ Acción destructiva: pide `--confirmar` para ejecutar; sin la flag solo muestra el plan (dry-run).
+
+Cuentas que quedan listas para la demo:
+
+| Rol | Correo | Contraseña |
+| --- | --- | --- |
+| Administrador | `admin.f1@peludos.com` | `Admin1234` |
+| Profesional (Vet Central) | `vet.ana@peludos.com` | `VetPass123` |
+| Profesional (Vet Central) | `vet.elena@peludos.com` | `VetPass123` |
+| Profesional (Clínica Rincón) | `vet.diego@peludos.com` | `VetPass123` |
+| Cliente | `demo@peludos.com` | `Cliente123` |
+
 ## 📚 Documentación de la API
 
 Una vez que el servidor está corriendo, accede a:
