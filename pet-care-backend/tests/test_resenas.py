@@ -140,3 +140,83 @@ def test_resena_rechaza_calificacion_fuera_de_rango_y_veterinaria_invalida():
         headers=auth(token),
     )
     assert response.status_code == 400
+
+
+def crear_pedido_entregado(db, id_usuario: int, id_veterinaria: int) -> int:
+    """Pedido entregado con su carrito comprado, para reseñar."""
+    from app.models.carrito_compra import CarritoCompra
+    from app.models.pedido import Pedido
+
+    carrito = CarritoCompra(id_usuario=id_usuario, estado="comprado")
+    db.add(carrito)
+    db.flush()
+    pedido = Pedido(
+        id_usuario=id_usuario,
+        id_veterinaria=id_veterinaria,
+        id_carrito=carrito.id_carrito,
+        total=Decimal("10.00"),
+        estado_pedido="entregado",
+        direccion_entrega="Av. Principal 123",
+    )
+    db.add(pedido)
+    db.commit()
+    return pedido.id_pedido
+
+
+def test_una_sola_resena_activa_por_pedido():
+    """Regla nueva: reseñar el mismo pedido dos veces devuelve 400.
+
+    Y desactivar la reseña libera el pedido para reseñarlo de nuevo.
+    """
+    reset_db()
+    db = TestingSessionLocal()
+    usuario = create_usuario(
+        db,
+        UsuarioCreate(
+            nombre_completo="Cliente Reseña",
+            correo_electronico="resena-pedido@test.com",
+            contrasena="secret123",
+        ),
+    )
+    veterinaria = create_veterinaria(
+        db,
+        VeterinariaCreate(
+            nombre_comercial="Veterinaria Reseñas",
+            direccion="Av. Principal 123",
+            telefono="555123456",
+        ),
+    )
+    token = create_access_token({"sub": str(usuario.id_usuario)})
+    id_usuario, id_vet = usuario.id_usuario, veterinaria.id_veterinaria
+    id_pedido = crear_pedido_entregado(db, id_usuario, id_vet)
+    db.close()
+
+    cuerpo = {
+        "id_veterinaria": id_vet,
+        "id_pedido": id_pedido,
+        "calificacion": 5,
+        "comentario": "Todo llegó en tiempo",
+    }
+    primera = client.post("/resenas", json=cuerpo, headers=auth(token))
+    assert primera.status_code == 201
+    id_resena = primera.json()["id_resena"]
+
+    duplicada = client.post("/resenas", json=cuerpo, headers=auth(token))
+    assert duplicada.status_code == 400
+    assert "Ya enviaste una reseña" in duplicada.json()["detail"]
+
+    # un pedido distinto del mismo usuario si se puede reseñar
+    db = TestingSessionLocal()
+    otro_pedido = crear_pedido_entregado(db, id_usuario, id_vet)
+    db.close()
+    otra = client.post(
+        "/resenas",
+        json={**cuerpo, "id_pedido": otro_pedido},
+        headers=auth(token),
+    )
+    assert otra.status_code == 201
+
+    # desactivar la primera libera su pedido para reseñar de nuevo
+    assert client.delete(f"/resenas/{id_resena}", headers=auth(token)).status_code == 200
+    re_resena = client.post("/resenas", json=cuerpo, headers=auth(token))
+    assert re_resena.status_code == 201
