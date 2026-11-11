@@ -1,7 +1,7 @@
 <div class="flex flex-wrap items-center justify-between gap-3">
   <div>
     <h1 class="text-2xl font-bold text-slate-800">Pedidos</h1>
-    <p class="mt-1 text-sm text-slate-500">Supervisión de todos los pedidos de la plataforma. El personal veterinario despacha el de su veterinaria; aquí tienes el panorama completo y puedes intervenir si un pedido queda trabado.</p>
+    <p class="mt-1 text-sm text-slate-500">Supervisión de todos los pedidos de la plataforma. Solo lectura: el admin no despacha ni cancela (403), cada pedido lo maneja su clínica con su gestor o profesional.</p>
   </div>
   <a routerLink="/admin" class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50">← Panel</a>
 </div>
@@ -43,24 +43,8 @@
           </div>
           <div class="flex flex-col items-end gap-2">
             <span class="rounded-full px-2.5 py-0.5 text-xs font-medium {{ badge(p.estado_pedido) }}">{{ etiqueta(p.estado_pedido) }}</span>
-            @if (enCurso() === p.id_pedido) {
-              <span class="text-xs text-slate-400">procesando...</span>
-            } @else {
-              <div class="flex gap-1.5">
-                @for (destino of opciones(p.estado_pedido); track destino) {
-                  <button type="button" (click)="cambiar(p, destino)" [class]="destino === 'cancelado' ? 'rounded-lg border border-rose-200 px-2.5 py-1.5 text-xs font-medium text-rose-600 transition hover:bg-rose-50' : 'rounded-lg bg-emerald-600 px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-700'">
-                    {{ etiqueta(destino) }}
-                  </button>
-                }
-              </div>
-            }
           </div>
         </div>
-        @if (avisos()[p.id_pedido]) {
-          <p class="mt-2 text-xs text-slate-500">
-            {{ avisos()[p.id_pedido] }}
-          </p>
-        }
       </div>
     }
   </div>

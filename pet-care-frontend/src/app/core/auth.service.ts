@@ -27,6 +27,7 @@ export class AuthService {
   readonly estaLogueado = computed(() => this.tokenSignal() !== null && this.usuarioSignal() !== null);
   readonly esAdmin = computed(() => this.usuarioSignal()?.rol === 'administrador');
   readonly esProfesional = computed(() => this.usuarioSignal()?.rol === 'profesional');
+  readonly esGestor = computed(() => this.usuarioSignal()?.rol === 'gestor');
   readonly esCliente = computed(() => this.usuarioSignal()?.rol === 'cliente');
 
   /** POST /auth/login (form-data); guarda el token y carga el perfil. */

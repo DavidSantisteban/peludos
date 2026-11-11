@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { PedidosVeterinariaService } from './pedidos-veterinaria.service';
 import { ESTADOS_PEDIDO, TRANSICIONES_PROFESIONAL_PEDIDO, Pedido } from '../../tienda/tienda.models';
@@ -12,6 +12,10 @@ import { mensajeDeError } from '../../../core/api-error';
 })
 export class PedidosVeterinaria implements OnInit {
   private service = inject(PedidosVeterinariaService);
+
+  /** Ruta de retorno (binding de ruta): el portal profesional llega con
+   * la default; el portal del gestor pasa '/gestor'. */
+  volver = input('/profesional');
 
   cargando = signal(true);
   error = signal<string | null>(null);

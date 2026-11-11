@@ -23,13 +23,4 @@ describe('AdminPedidosService', () => {
     req.flush([{ id_pedido: 3 }, { id_pedido: 7 }]);
     expect((await promesa).length).toBe(2);
   });
-
-  it('cambiarEstado() hace PATCH /pedidos/{id}/estado', async () => {
-    const promesa = service.cambiarEstado(3, 'cancelado');
-    const req = http.expectOne('/pedidos/3/estado');
-    expect(req.request.method).toBe('PATCH');
-    expect(req.request.body).toEqual({ estado_pedido: 'cancelado' });
-    req.flush({ id_pedido: 3, estado_pedido: 'cancelado' });
-    expect((await promesa).estado_pedido).toBe('cancelado');
-  });
 });

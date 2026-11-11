@@ -1,35 +1,33 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { AdminProductosService, ProductoAdmin, ProductoDatos } from './productos.service';
+import { GestorService, FichaGestor } from '../gestor.service';
+import { CatalogoService, Producto, ProductoDatos } from './catalogo.service';
+import { ReferenciasService } from '../../../core/referencias.service';
 import { mensajeDeError } from '../../../core/api-error';
 
+/** Catalogo de la clinica del gestor. Cada producto nace y vive en su
+ * veterinaria: no se puede mover a otra (el backend lo rechaza). */
 @Component({
-  selector: 'app-admin-productos',
+  selector: 'app-catalogo-clinica',
   imports: [RouterLink, FormsModule],
-  templateUrl: './productos.html',
-  styleUrl: './productos.css',
+  templateUrl: './catalogo.html',
+  styleUrl: './catalogo.css',
 })
-export class AdminProductos implements OnInit {
-  private service = inject(AdminProductosService);
+export class CatalogoClinica implements OnInit {
+  private gestorService = inject(GestorService);
+  private service = inject(CatalogoService);
+  refs = inject(ReferenciasService);
 
   cargando = signal(true);
   error = signal<string | null>(null);
-  lista = signal<ProductoAdmin[]>([]);
-  veterinarias = signal<{ id_veterinaria: number; nombre_comercial: string }[]>([]);
-
-  filtroVet = signal(0); // 0 = todas
-  visibles = computed(() =>
-    this.filtroVet() === 0
-      ? this.lista()
-      : this.lista().filter((p) => p.id_veterinaria === this.filtroVet()),
-  );
+  ficha = signal<FichaGestor | null>(null);
+  lista = signal<Producto[]>([]);
 
   modal = signal<'nueva' | number | null>(null);
   guardando = signal(false);
   errorModal = signal<string | null>(null);
 
-  idVeterinaria = 1;
   nombre = '';
   descripcion = '';
   categoria = '';
@@ -39,10 +37,6 @@ export class AdminProductos implements OnInit {
   unidad = '';
   imagen = '';
 
-  nombreVet(id: number): string {
-    return this.veterinarias().find((v) => v.id_veterinaria === id)?.nombre_comercial ?? `Vet #${id}`;
-  }
-
   ngOnInit(): void {
     void this.cargar();
   }
@@ -51,11 +45,13 @@ export class AdminProductos implements OnInit {
     this.cargando.set(true);
     this.error.set(null);
     try {
-      const [productos, vets] = await Promise.all([this.service.listar(), this.service.veterinarias()]);
-      this.lista.set(productos);
-      this.veterinarias.set(vets);
+      void this.refs.asegurar(); // nombre de la veterinaria para el encabezado
+      const ficha = await this.gestorService.miFicha();
+      const productos = await this.service.listar();
+      this.ficha.set(ficha);
+      this.lista.set(productos.filter((p) => p.id_veterinaria === ficha.id_veterinaria));
     } catch (err) {
-      this.error.set(mensajeDeError(err, 'No se pudieron cargar los productos'));
+      this.error.set(mensajeDeError(err, 'No se pudo cargar tu catálogo'));
     } finally {
       this.cargando.set(false);
     }
@@ -74,10 +70,9 @@ export class AdminProductos implements OnInit {
     this.modal.set('nueva');
   }
 
-  abrirEdicion(p: ProductoAdmin): void {
+  abrirEdicion(p: Producto): void {
     this.modal.set(p.id_producto);
     this.errorModal.set(null);
-    this.idVeterinaria = p.id_veterinaria;
     this.nombre = p.nombre_producto;
     this.descripcion = p.descripcion ?? '';
     this.categoria = p.categoria ?? '';
@@ -108,8 +103,10 @@ export class AdminProductos implements OnInit {
       this.errorModal.set('El stock debe ser un entero mayor o igual a 0');
       return;
     }
+    const ficha = this.ficha();
+    if (!ficha) return;
     const datos: ProductoDatos = {
-      id_veterinaria: this.idVeterinaria,
+      id_veterinaria: ficha.id_veterinaria,
       nombre_producto: this.nombre.trim(),
       ...(this.descripcion.trim() ? { descripcion: this.descripcion.trim() } : {}),
       ...(this.categoria.trim() ? { categoria: this.categoria.trim() } : {}),
@@ -125,7 +122,9 @@ export class AdminProductos implements OnInit {
       if (modo === 'nueva') {
         await this.service.crear(datos);
       } else if (typeof modo === 'number') {
-        await this.service.editar(modo, datos);
+        // PATCH sin id_veterinaria: no se puede mover de clinica
+        const { id_veterinaria: _vet, ...cambios } = datos;
+        await this.service.editar(modo, cambios);
       }
       this.cerrarModal();
       await this.cargar();
@@ -136,7 +135,7 @@ export class AdminProductos implements OnInit {
     }
   }
 
-  async desactivar(p: ProductoAdmin): Promise<void> {
+  async desactivar(p: Producto): Promise<void> {
     if (!confirm(`¿Desactivar ${p.nombre_producto}? El catálogo ya no lo mostrará.`)) return;
     try {
       await this.service.desactivar(p.id_producto);
@@ -148,10 +147,5 @@ export class AdminProductos implements OnInit {
 
   dinero(v: string | number): string {
     return Number(v).toFixed(2);
-  }
-
-  /** helper para el template: Number() no existe en el contexto de template. */
-  num(v: unknown): number {
-    return Number(v);
   }
 }

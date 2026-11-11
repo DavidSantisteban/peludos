@@ -1,13 +1,17 @@
 <div class="flex flex-wrap items-center justify-between gap-3">
   <div>
-    <h1 class="text-2xl font-bold text-slate-800">Productos</h1>
-    <p class="mt-1 text-sm text-slate-500">Catálogo de la tienda: cada producto pertenece a una veterinaria.</p>
+    <h1 class="text-2xl font-bold text-slate-800">Catálogo</h1>
+    @if (ficha(); as f) {
+      <p class="mt-1 text-sm text-slate-500">
+        Productos de {{ refs.nombreVeterinaria(f.id_veterinaria) }} en la tienda.
+      </p>
+    }
   </div>
   <div class="flex gap-2">
     <button type="button" (click)="abrirNueva()" class="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-700">
       + Nuevo producto
     </button>
-    <a routerLink="/admin" class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50">← Panel</a>
+    <a routerLink="/gestor" class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50">← Agenda</a>
   </div>
 </div>
 
@@ -15,73 +19,53 @@
   <p class="mt-8 text-sm text-slate-500">Cargando productos...</p>
 } @else if (error()) {
   <div class="mt-8 rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-700">{{ error() }}</div>
-} @else {
-  <div class="mt-5 flex items-center gap-2">
-    <span class="text-sm text-slate-500">Veterinaria:</span>
-    <select [ngModel]="filtroVet()" (ngModelChange)="filtroVet.set(num($event.target.value))" class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm">
-      <option [value]="0">Todas</option>
-      @for (v of veterinarias(); track v.id_veterinaria) {
-        <option [value]="v.id_veterinaria">{{ v.nombre_comercial }}</option>
-      }
-    </select>
-    <span class="text-xs text-slate-400">{{ visibles().length }} productos</span>
+} @else if (lista().length === 0) {
+  <div class="mt-6 rounded-2xl bg-white p-10 text-center shadow-sm">
+    <span class="text-5xl">📦</span>
+    <p class="mt-3 font-semibold text-slate-800">No hay productos</p>
+    <button type="button" (click)="abrirNueva()" class="mt-4 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white">Crear el primero</button>
   </div>
-
-  @if (visibles().length === 0) {
-    <div class="mt-6 rounded-2xl bg-white p-10 text-center shadow-sm">
-      <span class="text-5xl">📦</span>
-      <p class="mt-3 font-semibold text-slate-800">No hay productos</p>
-      <button type="button" (click)="abrirNueva()" class="mt-4 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white">Crear el primero</button>
-    </div>
-  } @else {
-    <div class="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
-      @for (p of visibles(); track p.id_producto) {
-        <div class="rounded-2xl bg-white p-4 shadow-sm">
-          <div class="flex items-start justify-between gap-2">
-            <p class="font-semibold text-slate-800">{{ p.nombre_producto }}</p>
-            @if (p.stock === 0) {
-              <span class="rounded-full bg-rose-100 px-2 py-0.5 text-xs font-medium text-rose-700">sin stock</span>
-            }
-          </div>
-          <p class="mt-0.5 text-xs text-slate-400">{{ nombreVet(p.id_veterinaria) }} @if (p.categoria) { · {{ p.categoria }} }</p>
-          @if (p.descripcion) {
-            <p class="mt-1 line-clamp-2 text-sm text-slate-500">{{ p.descripcion }}</p>
+} @else {
+  <div class="mt-5 grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
+    @for (p of lista(); track p.id_producto) {
+      <div class="rounded-2xl bg-white p-4 shadow-sm">
+        <div class="flex items-start justify-between gap-2">
+          <p class="font-semibold text-slate-800">{{ p.nombre_producto }}</p>
+          @if (p.stock === 0) {
+            <span class="rounded-full bg-rose-100 px-2 py-0.5 text-xs font-medium text-rose-700">sin stock</span>
           }
-          <div class="mt-2 flex items-end justify-between">
-            <div>
-              <p class="text-lg font-bold text-emerald-600">$ {{ dinero(p.precio_venta) }}</p>
-              <p class="text-xs text-slate-400">compra: $ {{ dinero(p.precio_compra) }} · stock: {{ p.stock }}{{ p.unidad_medida ? ' ' + p.unidad_medida : '' }}</p>
-            </div>
-            <span class="text-3xl">📦</span>
-          </div>
-          <div class="mt-3 flex gap-2">
-            <button type="button" (click)="abrirEdicion(p)" class="flex-1 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-slate-50">
-              Editar
-            </button>
-            <button type="button" (click)="desactivar(p)" class="rounded-lg border border-rose-200 px-2.5 py-1.5 text-xs font-medium text-rose-600 transition hover:bg-rose-50">
-              Desactivar
-            </button>
-          </div>
         </div>
-      }
-    </div>
-  }
+        <p class="mt-0.5 text-xs text-slate-400">@if (p.categoria) { {{ p.categoria }} }</p>
+        @if (p.descripcion) {
+          <p class="mt-1 line-clamp-2 text-sm text-slate-500">{{ p.descripcion }}</p>
+        }
+        <div class="mt-2 flex items-end justify-between">
+          <div>
+            <p class="text-lg font-bold text-emerald-600">$ {{ dinero(p.precio_venta) }}</p>
+            <p class="text-xs text-slate-400">compra: $ {{ dinero(p.precio_compra) }} · stock: {{ p.stock }}{{ p.unidad_medida ? ' ' + p.unidad_medida : '' }}</p>
+          </div>
+          <span class="text-3xl">📦</span>
+        </div>
+        <div class="mt-3 flex gap-2">
+          <button type="button" (click)="abrirEdicion(p)" class="flex-1 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-slate-50">
+            Editar
+          </button>
+          <button type="button" (click)="desactivar(p)" class="rounded-lg border border-rose-200 px-2.5 py-1.5 text-xs font-medium text-rose-600 transition hover:bg-rose-50">
+            Desactivar
+          </button>
+        </div>
+      </div>
+    }
+  </div>
 }
 
+<!-- modal producto: la veterinaria es siempre la del gestor, no se elige -->
 @if (modal() !== null) {
   <div class="fixed inset-0 z-20 flex items-center justify-center bg-black/40 p-4">
     <div class="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
       <h2 class="text-lg font-bold text-slate-800">{{ modal() === 'nueva' ? 'Nuevo producto' : 'Editar producto' }}</h2>
 
       <div class="mt-4 space-y-3 text-sm">
-        <div>
-          <label for="vet" class="block text-sm font-medium text-slate-700">Veterinaria</label>
-          <select id="vet" [(ngModel)]="idVeterinaria" name="idVeterinaria" class="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2">
-            @for (v of veterinarias(); track v.id_veterinaria) {
-              <option [value]="v.id_veterinaria" [selected]="idVeterinaria === v.id_veterinaria">{{ v.nombre_comercial }}</option>
-            }
-          </select>
-        </div>
         <div>
           <label for="nombre" class="block text-sm font-medium text-slate-700">Nombre *</label>
           <input id="nombre" type="text" [(ngModel)]="nombre" name="nombre" class="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2" />

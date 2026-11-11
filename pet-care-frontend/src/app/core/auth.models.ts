@@ -5,7 +5,7 @@ export interface Usuario {
   correo_electronico: string;
   telefono: string | null;
   direccion: string | null;
-  rol: 'cliente' | 'profesional' | 'administrador';
+  rol: 'cliente' | 'profesional' | 'gestor' | 'administrador';
   activo: boolean;
   fecha_registro: string;
 }
