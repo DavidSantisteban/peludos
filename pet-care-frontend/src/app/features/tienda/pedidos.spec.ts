@@ -116,4 +116,24 @@ describe('Pedidos del cliente - cancelacion y confirmacion de recepcion', () => 
     expect(tienda.cambiarEstadoPedido).toHaveBeenCalledWith(5, 'entregado');
     expect(caja.componentInstance.avisos()[5]).toContain('Recepción confirmada');
   });
+
+  it('ver que pedi: despliega las lineas del detalle', async () => {
+    const conDetalle = pedido('entregado', 6);
+    conDetalle.items = [
+      { id_producto: 1, nombre_producto: 'Alimento premium', cantidad: 2, precio_unitario: '15.90', subtotal: '31.80' },
+    ];
+    preparar([conDetalle]);
+    await cargado();
+
+    let texto = (caja.nativeElement as HTMLElement).textContent ?? '';
+    expect(texto).toContain('Ver qué pedí');
+    expect(texto).not.toContain('Alimento premium');
+
+    caja.componentInstance.toggleDetalle(6);
+    caja.detectChanges();
+    texto = (caja.nativeElement as HTMLElement).textContent ?? '';
+    expect(texto).toContain('Alimento premium × 2');
+    expect(texto).toContain('31.80');
+    expect(texto).toContain('Ocultar detalle');
+  });
 });

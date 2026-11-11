@@ -23,7 +23,7 @@
         <div class="flex flex-wrap items-start justify-between gap-3">
           <div>
             <p class="font-semibold text-slate-800">Pedido #{{ p.id_pedido }} · $ {{ dinero(p.total) }}</p>
-            <p class="mt-0.5 text-sm text-slate-500">👤 Cliente #{{ p.id_usuario }} · {{ p.metodo_pago }}</p>
+            <p class="mt-0.5 text-sm text-slate-500">👤 {{ p.cliente_nombre ?? ('Cliente #' + p.id_usuario) }} · {{ p.metodo_pago }}</p>
             <p class="text-sm text-slate-500">🏠 {{ p.direccion_entrega }}</p>
             <p class="mt-0.5 text-xs text-slate-400">{{ fecha(p.fecha_pedido) }}</p>
             @if (p.notas) {
@@ -49,6 +49,28 @@
             }
           </div>
         </div>
+        @if (p.items && p.items.length > 0) {
+          <div class="mt-3 border-t border-slate-100 pt-3">
+            <button
+              type="button"
+              (click)="toggleDetalle(p.id_pedido)"
+              class="rounded-lg bg-slate-50 px-3 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-slate-100"
+            >
+              {{ detalleAbierto() === p.id_pedido ? 'Ocultar detalle' : '🛍️ Ver qué pidió el cliente' }}
+            </button>
+            @if (detalleAbierto() === p.id_pedido) {
+              <ul class="mt-3 space-y-1.5">
+                @for (it of p.items; track it.id_producto) {
+                  <li class="flex items-center justify-between gap-3 text-sm">
+                    <span class="text-slate-700">{{ it.nombre_producto }} × {{ it.cantidad }}</span>
+                    <span class="font-medium text-slate-600">$ {{ dinero(it.subtotal) }}</span>
+                  </li>
+                }
+              </ul>
+            }
+          </div>
+        }
+
         @if (avisos()[p.id_pedido]) {
           <p class="mt-2 text-xs text-slate-500">
             {{ avisos()[p.id_pedido] }}

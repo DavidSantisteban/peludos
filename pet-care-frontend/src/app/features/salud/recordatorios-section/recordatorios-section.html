@@ -38,7 +38,14 @@
         </label>
         <label class="fld">
           <span>Frecuencia</span>
-          <input type="text" formControlName="frecuencia" placeholder="mensual (máx 20)" />
+          <!-- lista cerrada: misma que valida el backend (schemas/recordatorio.py) -->
+          <select formControlName="frecuencia">
+            <option value="">Sin repetición (única vez)</option>
+            <option value="diaria">Diaria</option>
+            <option value="semanal">Semanal</option>
+            <option value="mensual">Mensual</option>
+            <option value="anual">Anual</option>
+          </select>
         </label>
       </div>
       <label class="fld mt-3">

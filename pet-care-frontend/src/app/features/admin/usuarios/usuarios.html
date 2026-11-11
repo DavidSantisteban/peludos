@@ -1,7 +1,7 @@
 <div class="flex flex-wrap items-center justify-between gap-3">
   <div>
     <h1 class="text-2xl font-bold text-slate-800">Usuarios</h1>
-    <p class="mt-1 text-sm text-slate-500">Cuentas de la plataforma: clientes, profesionales y administradores.</p>
+    <p class="mt-1 text-sm text-slate-500">Cuentas de la plataforma: clientes, gestores, profesionales y administradores.</p>
   </div>
   <a routerLink="/admin" class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50">
     ← Panel
@@ -37,6 +37,12 @@
       <option value="inactivos">Solo inactivos</option>
     </select>
     <span class="self-center text-slate-400">{{ visibles().length }} de {{ lista().length }}</span>
+  </div>
+
+  <div class="mt-4 rounded-xl bg-slate-50 px-4 py-3 text-sm text-slate-600">
+    ℹ️ Los roles <strong>profesional</strong> y <strong>gestor</strong> no se asignan aquí: nacen al crear la cuenta desde su ficha.
+    Las fichas de gestores se crean en <a routerLink="/admin/gestores" class="font-semibold text-emerald-600 hover:underline">Gestores</a>;
+    los profesionales los contrata el gestor de cada clínica desde su portal.
   </div>
 
   <div class="mt-4 space-y-2">
@@ -75,7 +81,7 @@
             </button>
             @if (rolAbierto() === u.id_usuario) {
               <div class="absolute right-0 z-10 mt-1 w-40 rounded-xl bg-white py-1 shadow-lg ring-1 ring-slate-200">
-                @for (r of ['cliente', 'profesional', 'gestor', 'administrador']; track r) {
+                @for (r of rolesCambiables; track r) {
                   <button
                     type="button"
                     (click)="cambiarRol(u, r)"

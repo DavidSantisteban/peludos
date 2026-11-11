@@ -105,6 +105,16 @@ class PedidoEstadoUpdate(BaseModel):
         return _validar_estado(valor)
 
 
+class PedidoItemResponse(BaseModel):
+    """Linea del carrito asociado, con el nombre del producto resuelto."""
+
+    id_producto: int
+    nombre_producto: str
+    cantidad: int
+    precio_unitario: Decimal
+    subtotal: Decimal
+
+
 class PedidoResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -119,3 +129,7 @@ class PedidoResponse(BaseModel):
     direccion_entrega: str
     notas: Optional[str]
     fecha_entrega: Optional[datetime]
+    # Enriquecidos por el router (viven fuera de la tabla pedidos):
+    # las lineas del carrito y el nombre de quien compro.
+    items: list[PedidoItemResponse] = []
+    cliente_nombre: Optional[str] = None

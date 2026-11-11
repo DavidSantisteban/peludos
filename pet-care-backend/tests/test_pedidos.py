@@ -157,3 +157,44 @@ def test_no_puede_ver_pedido_ajeno_ni_crear_con_carrito_vacio():
         client.get(f"/pedidos/{id_pedido}", headers=auth(other_token)).status_code
         == 404
     )
+
+
+def test_respuestas_incluyen_items_y_nombre_del_cliente():
+    """Las tarjetas necesitan saber que compro y quien: items + cliente."""
+    reset_db()
+    token, id_carrito, id_veterinaria = create_cart_context()
+
+    id_pedido = client.post(
+        "/pedidos",
+        json={
+            "id_carrito": id_carrito,
+            "id_veterinaria": id_veterinaria,
+            "metodo_pago": "tarjeta",
+            "direccion_entrega": "Calle 10 #20-30",
+        },
+        headers=auth(token),
+    ).json()["id_pedido"]
+
+    esperado = [
+        {
+            "id_producto": 1,
+            "nombre_producto": "Alimento premium",
+            "cantidad": 2,
+            "precio_unitario": "15.90",
+            "subtotal": "31.80",
+        }
+    ]
+
+    detalle = client.get(f"/pedidos/{id_pedido}", headers=auth(token))
+    assert detalle.status_code == 200
+    cuerpo = detalle.json()
+    assert cuerpo["cliente_nombre"] == "Cliente Pedido"
+    assert cuerpo["items"] == esperado
+
+    listado = client.get("/pedidos", headers=auth(token))
+    assert listado.status_code == 200
+    pedido_listado = next(
+        p for p in listado.json() if p["id_pedido"] == id_pedido
+    )
+    assert pedido_listado["items"] == esperado
+    assert pedido_listado["cliente_nombre"] == "Cliente Pedido"

@@ -241,3 +241,18 @@ def test_cliente_no_confirma_su_propio_pedido():
     # el pedido sigue pendiente
     estado = client.get(f"/pedidos/{id_pedido}", headers=auth(token_cliente)).json()
     assert estado["estado_pedido"] == "pendiente"
+
+
+def test_mi_veterinaria_muestra_quien_pidio_y_que_compro():
+    """El personal ve el detalle para despachar: cliente e items."""
+    reset_db()
+    token_cliente = create_user("comprador-vet@test.com")
+    id_pedido, id_vet = crear_pedido(token_cliente)
+    token_gestor = crear_gestor("gestor-detalle@test.com", id_vet)
+
+    pedidos = client.get("/pedidos/mi-veterinaria", headers=auth(token_gestor))
+    assert pedidos.status_code == 200
+    pedido = next(p for p in pedidos.json() if p["id_pedido"] == id_pedido)
+    assert pedido["cliente_nombre"] == "comprador-vet"
+    assert pedido["items"][0]["nombre_producto"] == "Alimento premium"
+    assert pedido["items"][0]["cantidad"] == 2
