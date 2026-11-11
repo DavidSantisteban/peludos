@@ -28,6 +28,19 @@ El proyecto está dividido en dos componentes principales:
 ### Frontend
 - **Ubicación**: `/pet-care-frontend`
 
+## 👥 Roles y portales
+
+PeludOS separa la **infraestructura** de la **operación de cada clínica**. Cuatro roles, cada uno con su portal en el front:
+
+| Rol | Portal | Qué puede |
+| --- | --- | --- |
+| Cliente | `/` (tienda, mascotas, citas) | Comprar en la tienda de cada clínica, agendar citas, chatear con el profesional de su cita, confirmar la recepción de sus pedidos y cancelarlos antes de que la clínica los prepare. |
+| Profesional | `/profesional` | Su consultorio: sus citas asignadas (confirmar, completar, cancelar) y el despacho de los pedidos de **su** veterinaria hasta `enviado`. |
+| Gestor | `/gestor` | La recepción de **su** clínica: agenda completa del equipo (con reprogramar y reasignar profesional), contratar y desactivar personal, crear sus cuentas de login, publicar el catálogo de la tienda de su clínica y despachar pedidos (hasta `enviado`). |
+| Administrador | `/admin` | Solo infraestructura: usuarios y roles, veterinarias, fichas y cuentas de los gestores, y supervisión global de pedidos (solo lectura). **No** gestiona personal, catálogos ni estados de pedidos: eso es de cada clínica. |
+
+El `id_veterinaria` de cada operación sale de la ficha del que pide: un gestor no puede crear personal en otra clínica (400), ni tocar fichas o productos ajenos (404). La entrega de un pedido la confirma el cliente que lo recibió; la clínica no cierra el ciclo.
+
 ## 🚀 Quick Start
 
 ### Requisitos Previos
@@ -119,9 +132,9 @@ npm install
 npm start
 ```
 
-## 🌱 Datos de demostración
+### 🌱 Datos de demostración
 
-Para cargar un mundo limpio y presentable (borra todos los datos actuales de la base y siembra veterinarias, profesionales con cuenta de login, productos, un cliente con mascotas, citas y pedidos de ejemplo):
+Para cargar un mundo limpio y presentable (borra todos los datos actuales de la base y siembra 2 veterinarias con su personal, productos, un cliente con mascotas e historial de salud, citas para hoy y para los próximos días, y pedidos en los 4 estados del ciclo de despacho):
 
 ```bash
 cd pet-care-backend
@@ -135,10 +148,18 @@ Cuentas que quedan listas para la demo:
 | Rol | Correo | Contraseña |
 | --- | --- | --- |
 | Administrador | `admin.f1@peludos.com` | `Admin1234` |
+| Gestor (Vet Central) | `gestor.f1@peludos.com` | `GestorPass1` |
 | Profesional (Vet Central) | `vet.ana@peludos.com` | `VetPass123` |
 | Profesional (Vet Central) | `vet.elena@peludos.com` | `VetPass123` |
 | Profesional (Clínica Rincón) | `vet.diego@peludos.com` | `VetPass123` |
 | Cliente | `demo@peludos.com` | `Cliente123` |
+
+Guion de demo rápido con esas cuentas:
+
+1. **Rocío** (`/gestor`): la agenda de Vet Central arranca con una cita de hoy, reprograma o reasigna la cita de Elena, confirma el pedido pendiente y lo procesa hasta `enviado`.
+2. **Ana** (`/profesional`): ve sus citas y despacha un pedido de su veterinaria.
+3. **Cliente demo** (`demo@peludos.com`): confirma la recepción del pedido enviado y deja la reseña del entregado.
+4. **Admin** (`/admin`): usuarios y roles, veterinarias, gestores, y el listado global de pedidos en solo lectura.
 
 ## 📚 Documentación de la API
 
@@ -164,7 +185,7 @@ peludos/
 │   ├── alembic/               # Migraciones de base de datos
 │   ├── postman/               # Colección + environment + README de uso
 │   ├── docs/                  # Esquema de datos (DBML del ER)
-│   ├── scripts/               # Scripts útiles (create_admin.py)
+│   ├── scripts/               # Scripts útiles (create_admin.py, demo_seed.py)
 │   ├── tests/                 # Tests (pytest + TestClient)
 │   ├── requirements.txt       # Dependencias Python
 │   ├── Dockerfile             # Configuración Docker
@@ -179,6 +200,7 @@ peludos/
 La aplicación incluye los siguientes modelos principales:
 
 - **Usuarios**: Dueños de mascotas y profesionales
+- **Gestores de veterinaria**: El encargado que opera cada clínica (ficha + cuenta)
 - **Mascotas**: Información de las mascotas
 - **Veterinarias**: Clínicas veterinarias registradas
 - **Profesionales**: Veterinarios y especialistas
@@ -241,7 +263,7 @@ curl -X GET "http://localhost:8000/usuarios/me" \
   -H "Authorization: Bearer <tu-token>"
 ```
 
-Roles: `cliente`, `profesional` y `administrador`. El rol `profesional` solo se asigna al crear la cuenta de una ficha (`POST /profesionales/{id}/cuenta`, admin), nunca cambiándolo a mano.
+Roles: `cliente`, `profesional`, `gestor` y `administrador` (ver [Roles y portales](#-roles-y-portales)). El rol `profesional` solo se asigna al crear la cuenta de una ficha (`POST /profesionales/{id}/cuenta`, gestor de la clínica) y el rol `gestor` al crear la cuenta de su ficha (`POST /gestores-veterinaria/{id}/cuenta`, admin); nunca cambiándolos a mano.
 
 ## 🛠️ Desarrollo
 
