@@ -2,14 +2,12 @@ from typing import Optional
 
 from pydantic import BaseModel, ConfigDict, EmailStr, field_validator
 
-
-def _validar_y_formatear_nombre_completo(valor: str) -> str:
-    valor = valor.strip()
-    if not valor:
-        raise ValueError("no puede estar vacío ni contener solo espacios")
-    if len(valor) > 100:
-        raise ValueError("no puede superar los 100 caracteres")
-    return valor.title()
+from app.schemas.validadores import (
+    validar_contrasena_inicial,
+    validar_email_opcional,
+    validar_telefono_opcional,
+    validar_y_formatear_nombre_completo,
+)
 
 
 def _validar_y_formatear_especialidad(valor: str) -> str:
@@ -30,28 +28,6 @@ def _validar_numero_registro_profesional(valor: str) -> str:
     return valor
 
 
-def _validar_telefono_opcional(valor: Optional[str]) -> Optional[str]:
-    if valor is None:
-        return valor
-    valor = valor.strip()
-    if not valor:
-        raise ValueError("no puede ser una cadena vacía o solo espacios; omite el campo en su lugar")
-    if len(valor) > 20:
-        raise ValueError("no puede superar los 20 caracteres")
-    return valor
-
-
-def _validar_email_opcional(valor: Optional[str]) -> Optional[str]:
-    if valor is None:
-        return valor
-    valor = valor.strip()
-    if not valor:
-        raise ValueError("no puede ser una cadena vacía o solo espacios; omite el campo en su lugar")
-    if len(valor) > 100:
-        raise ValueError("no puede superar los 100 caracteres")
-    return valor.lower()
-
-
 class ProfesionalBase(BaseModel):
     """Campos compartidos entre creación y lectura."""
 
@@ -65,7 +41,7 @@ class ProfesionalBase(BaseModel):
     @field_validator("nombre_completo")
     @classmethod
     def validar_nombre_completo(cls, valor: str) -> str:
-        return _validar_y_formatear_nombre_completo(valor)
+        return validar_y_formatear_nombre_completo(valor)
 
     @field_validator("especialidad")
     @classmethod
@@ -80,12 +56,12 @@ class ProfesionalBase(BaseModel):
     @field_validator("telefono")
     @classmethod
     def validar_telefono(cls, valor: Optional[str]) -> Optional[str]:
-        return _validar_telefono_opcional(valor)
+        return validar_telefono_opcional(valor)
 
     @field_validator("correo_electronico")
     @classmethod
     def validar_correo(cls, valor: Optional[str]) -> Optional[str]:
-        return _validar_email_opcional(valor)
+        return validar_email_opcional(valor)
 
 
 class ProfesionalCreate(ProfesionalBase):
@@ -107,7 +83,7 @@ class ProfesionalUpdate(BaseModel):
     @field_validator("nombre_completo")
     @classmethod
     def validar_nombre_completo(cls, valor: Optional[str]) -> Optional[str]:
-        return _validar_y_formatear_nombre_completo(valor) if valor is not None else valor
+        return validar_y_formatear_nombre_completo(valor) if valor is not None else valor
 
     @field_validator("especialidad")
     @classmethod
@@ -122,12 +98,12 @@ class ProfesionalUpdate(BaseModel):
     @field_validator("telefono")
     @classmethod
     def validar_telefono(cls, valor: Optional[str]) -> Optional[str]:
-        return _validar_telefono_opcional(valor)
+        return validar_telefono_opcional(valor)
 
     @field_validator("correo_electronico")
     @classmethod
     def validar_correo(cls, valor: Optional[str]) -> Optional[str]:
-        return _validar_email_opcional(valor)
+        return validar_email_opcional(valor)
 
 
 class ProfesionalResponse(ProfesionalBase):
@@ -153,8 +129,4 @@ class CuentaProfesionalCreate(BaseModel):
     @field_validator("contrasena")
     @classmethod
     def validar_contrasena(cls, valor: str) -> str:
-        if len(valor) < 8:
-            raise ValueError("debe tener al menos 8 caracteres")
-        if len(valor) > 72:
-            raise ValueError("no puede superar los 72 caracteres (limite de bcrypt)")
-        return valor
+        return validar_contrasena_inicial(valor)
