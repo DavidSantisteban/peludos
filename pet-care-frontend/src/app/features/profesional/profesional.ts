@@ -4,6 +4,7 @@ import { ProfesionalService } from './profesional.service';
 import { ProfesionalPerfil } from './profesional.models';
 import { Cita } from '../citas/cita.models';
 import { Chat } from '../citas/chat/chat';
+import { ReferenciasService } from '../../core/referencias.service';
 import { mensajeDeError } from '../../core/api-error';
 
 /** Acciones visibles por estado de cita (PATCH /{id}/estado permite cualquiera). */
@@ -35,6 +36,8 @@ const BADGE_ESTADO: Record<string, string> = {
 })
 export class ProfesionalPortal implements OnInit {
   private service = inject(ProfesionalService);
+  /** nombre de la veterinaria de la ficha (publico al template). */
+  refs = inject(ReferenciasService);
 
   cargando = signal(true);
   error = signal<string | null>(null);
@@ -65,6 +68,7 @@ export class ProfesionalPortal implements OnInit {
     this.cargando.set(true);
     this.error.set(null);
     try {
+      void this.refs.asegurar(); // nombre de la veterinaria de la ficha
       const [ficha, citas] = await Promise.all([this.service.miFicha(), this.service.citasAsignadas()]);
       this.ficha.set(ficha);
       this.citas.set(citas);

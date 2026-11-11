@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { NgTemplateOutlet } from '@angular/common';
 import { CitasService } from './citas.service';
 import { Cita } from './cita.models';
+import { ReferenciasService } from '../../core/referencias.service';
 import { mensajeDeError } from '../../core/api-error';
 
 const BADGE: Record<string, { clase: string; label: string }> = {
@@ -20,6 +21,8 @@ const BADGE: Record<string, { clase: string; label: string }> = {
 })
 export class Citas implements OnInit {
   private citasService = inject(CitasService);
+  /** nombres de veterinarias/profesionales para las cards (publico al template). */
+  refs = inject(ReferenciasService);
 
   cargando = signal(true);
   error = signal<string | null>(null);
@@ -34,6 +37,7 @@ export class Citas implements OnInit {
     this.cargando.set(true);
     this.error.set(null);
     try {
+      void this.refs.asegurar(); // nombres para las cards, en paralelo
       const todas = await this.citasService.listar();
       // proximas: activas (programada/confirmada) ordenadas por fecha,
       // historial: completadas y canceladas, la mas reciente primero.

@@ -12,7 +12,7 @@
         <div>
           <p class="text-lg font-semibold text-slate-800">{{ f.nombre_completo }}</p>
           <p class="text-sm text-slate-500">{{ f.especialidad }} · Registro {{ f.numero_registro_profesional }}</p>
-          <p class="text-sm text-slate-400">Veterinaria #{{ f.id_veterinaria }}@if (f.telefono) { · 📞 {{ f.telefono }} }</p>
+          <p class="text-sm text-slate-400">🏥 {{ refs.nombreVeterinaria(f.id_veterinaria) }}@if (f.telefono) { · 📞 {{ f.telefono }} }</p>
         </div>
       </div>
     </div>

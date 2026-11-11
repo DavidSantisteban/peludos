@@ -3,6 +3,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { RouterLink } from '@angular/router';
 import { CitasService } from './citas.service';
 import { Cita } from './cita.models';
+import { ReferenciasService } from '../../core/referencias.service';
 import { mensajeDeError } from '../../core/api-error';
 import { Chat } from './chat/chat';
 
@@ -16,6 +17,8 @@ export class CitaDetalle implements OnInit {
   private citasService = inject(CitasService);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
+  /** nombres de veterinaria/profesional para la ficha (publico al template). */
+  refs = inject(ReferenciasService);
 
   idCita = signal(0);
   cita = signal<Cita | null>(null);
@@ -33,6 +36,7 @@ export class CitaDetalle implements OnInit {
     this.cargando.set(true);
     this.error.set(null);
     try {
+      void this.refs.asegurar(); // nombres para la ficha, en paralelo
       this.cita.set(await this.citasService.obtener(this.idCita()));
     } catch (err) {
       this.error.set(mensajeDeError(err, 'No se pudo cargar la cita'));

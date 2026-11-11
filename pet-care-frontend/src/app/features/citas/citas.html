@@ -58,6 +58,9 @@
         <p class="mt-0.5 text-sm text-slate-500">
           🕒 {{ c.fecha_cita.slice(0, 16).replace('T', ' ') }}
         </p>
+        <p class="mt-0.5 text-sm text-slate-500">
+          🏥 {{ refs.nombreVeterinaria(c.id_veterinaria) }} · 👩‍⚕️ {{ refs.nombreProfesional(c.id_profesional) }}
+        </p>
       </div>
       <span class="rounded-full px-2.5 py-0.5 text-xs font-medium {{ badge(c.estado).clase }}">
         {{ badge(c.estado).label }}

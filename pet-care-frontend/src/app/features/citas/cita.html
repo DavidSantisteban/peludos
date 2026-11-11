@@ -11,8 +11,9 @@
         <h1 class="text-2xl font-bold text-slate-800">{{ c.motivo }}</h1>
         <p class="mt-1 text-sm text-slate-500">
           🕒 {{ c.fecha_cita.slice(0, 16).replace('T', ' ') }}
-          · Veterinaria #{{ c.id_veterinaria }}
+          · 🏥 {{ refs.nombreVeterinaria(c.id_veterinaria) }}
         </p>
+        <p class="mt-0.5 text-sm text-slate-500">👩‍⚕️ {{ refs.nombreProfesional(c.id_profesional) }}</p>
       </div>
       <span class="rounded-full px-3 py-1 text-xs font-semibold uppercase tracking-wide {{ badge(c.estado).clase }}">
         {{ badge(c.estado).label }}
