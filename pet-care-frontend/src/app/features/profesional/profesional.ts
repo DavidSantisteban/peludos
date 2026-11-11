@@ -59,6 +59,18 @@ export class ProfesionalPortal implements OnInit {
       .filter((c) => c.estado === 'completada' || c.estado === 'cancelada')
       .sort((a, b) => b.fecha_cita.localeCompare(a.fecha_cita)),
   );
+  /** agenda del dia: pendientes (programada/confirmada) cuya fecha es hoy,
+   * en orden de llegada. estilo Provet Cloud. */
+  agendaHoy = computed(() => {
+    const hoy = new Date().toDateString();
+    return this.citas()
+      .filter(
+        (c) =>
+          (c.estado === 'programada' || c.estado === 'confirmada') &&
+          new Date(c.fecha_cita).toDateString() === hoy,
+      )
+      .sort((a, b) => a.fecha_cita.localeCompare(b.fecha_cita));
+  });
 
   ngOnInit(): void {
     void this.cargar();
@@ -109,6 +121,16 @@ export class ProfesionalPortal implements OnInit {
 
   fechaCita(iso: string): string {
     return iso.slice(0, 16).replace('T', ' ');
+  }
+
+  /** hora grande para la agenda: "09:30". */
+  horaCita(iso: string): string {
+    return iso.slice(11, 16);
+  }
+
+  /** nombre de la mascota; fallback para respuestas sin el campo nuevo. */
+  nombreMascota(c: Cita): string {
+    return c.mascota_nombre ?? `Mascota #${c.id_mascota}`;
   }
 
   private mostrarAviso(idCita: number, texto: string): void {

@@ -1,6 +1,8 @@
-from sqlalchemy import Column, DateTime, ForeignKey, Integer, String, Text, func
+from sqlalchemy import Column, DateTime, ForeignKey, Integer, String, Text, func, select
+from sqlalchemy.orm import column_property
 
 from app.database import Base
+from app.models.mascota import Mascota
 
 
 class CitaVeterinaria(Base):
@@ -12,6 +14,17 @@ class CitaVeterinaria(Base):
         ForeignKey("mascotas.id_mascota"),
         nullable=False,
         index=True,
+    )
+    # Nombre de la mascota resuelto en la misma consulta (subquery):
+    # los listados de citas no traen el nombre, y el profesional no puede
+    # leer fichas ajenas, asi que la UI mostraria "Mascota #N".
+    mascota_nombre = column_property(
+        select(Mascota.nombre)
+        .where(Mascota.id_mascota == id_mascota)
+        # sin esto, cuando la consulta externa ya trae mascotas (join del
+        # listado del cliente) la auto-correlacion quita el FROM del subquery
+        .correlate_except(Mascota)
+        .scalar_subquery()
     )
     id_profesional = Column(
         Integer,

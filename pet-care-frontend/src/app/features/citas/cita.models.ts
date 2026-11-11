@@ -9,6 +9,9 @@ export interface Cita {
   estado: 'programada' | 'confirmada' | 'completada' | 'cancelada' | string;
   notas?: string | null;
   fecha_creacion: string;
+  /** nombre de la mascota, resuelto por el backend (column_property);
+   * puede faltar en respuestas viejas o mocks. */
+  mascota_nombre?: string | null;
 }
 
 /** GET /citas-veterinarias/{id}/contacto (CitaContactoResponse).
