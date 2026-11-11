@@ -52,6 +52,31 @@ def validar_pedido_de_usuario(
         )
 
 
+def validar_primera_resena_de_pedido(
+    db: Session, id_usuario: int, id_pedido: int
+) -> None:
+    """Una sola reseña activa por (usuario, pedido).
+
+    El mismo criterio del índice parcial uq_resena_activa_por_pedido del
+    modelo: si la reseña anterior se desactivó, el pedido puede reseñarse
+    de nuevo. El índice en la base queda como red de seguridad.
+    """
+    existe = (
+        db.query(Resena)
+        .filter(
+            Resena.id_usuario == id_usuario,
+            Resena.id_pedido == id_pedido,
+            Resena.activo.is_(True),
+        )
+        .first()
+    )
+    if existe is not None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Ya enviaste una reseña para este pedido",
+        )
+
+
 @router.post("", response_model=ResenaResponse, status_code=status.HTTP_201_CREATED)
 def create_my_resena(
     resena_data: ResenaCreate,
@@ -65,6 +90,9 @@ def create_my_resena(
             resena_data.id_pedido,
             usuario_actual.id_usuario,
             resena_data.id_veterinaria,
+        )
+        validar_primera_resena_de_pedido(
+            db, usuario_actual.id_usuario, resena_data.id_pedido
         )
     return create_resena(db, usuario_actual.id_usuario, resena_data)
 

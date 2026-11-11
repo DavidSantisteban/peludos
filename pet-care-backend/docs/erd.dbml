@@ -1,5 +1,5 @@
 // PeludOS — esquema de base de datos (PostgreSQL)
-// Generado por introspección de los modelos SQLAlchemy (alembic head: 93799a8).
+// Generado por introspección de los modelos SQLAlchemy (alembic head: e2d3c4f5a6b7).
 // Actualizar a mano cuando cambien los modelos (se verifica con introspeccion).
 
 Project peludos {
@@ -138,6 +138,8 @@ Table carrito_compras {
   id_usuario integer [not null, ref: > usuarios.id_usuario]
   fecha_creacion datetime [not null]
   estado varchar(20) [not null]
+
+  Note: 'Índice único parcial uq_carrito_activo_por_usuario (id_usuario) WHERE estado = "activo": un usuario solo puede tener un carrito activo a la vez; los comprados y abandonados quedan como historial sin límite.'
 }
 
 Table detalle_carrito {
@@ -187,4 +189,6 @@ Table resenas {
   comentario text
   fecha_creacion datetime [not null]
   activo boolean [not null]
+
+  Note: 'Índice único parcial uq_resena_activa_por_pedido (id_usuario, id_pedido) WHERE id_pedido IS NOT NULL AND activo: una sola reseña activa por pedido; las reseñas sin pedido no se limitan y desactivar libera el pedido para reseñar de nuevo.'
 }
