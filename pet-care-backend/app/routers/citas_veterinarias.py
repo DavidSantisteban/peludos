@@ -8,8 +8,10 @@ from app.crud.cita_veterinaria import (
     get_cita_by_id,
     get_citas_by_usuario,
     get_citas_by_profesional,
+    get_citas_by_veterinaria,
     update_cita,
 )
+from app.crud.gestor_veterinaria import get_gestor_by_id_usuario
 from app.crud.mascota import get_mascota_by_id
 from app.crud.profesional import get_profesional_by_id, get_profesional_by_id_usuario
 from app.crud.veterinaria import get_veterinaria_by_id
@@ -68,6 +70,37 @@ def get_cita_del_profesional(
             detail="Cita veterinaria no encontrada",
         )
     return cita
+
+
+def get_gestor_del_consultorio(
+    db: Session, usuario_actual: Usuario, cita: CitaVeterinaria
+) -> None:
+    """Guard: el gestor autenticado debe tener ficha y gestionar la
+    veterinaria de la cita. Si no, la cita 'no existe' para el."""
+    ficha = get_gestor_by_id_usuario(db, usuario_actual.id_usuario)
+    if (
+        ficha is None
+        or not ficha.activo
+        or ficha.id_veterinaria != cita.id_veterinaria
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Cita veterinaria no encontrada",
+        )
+
+
+def validar_reasignacion_de_profesional(db: Session, cita: CitaVeterinaria, id_nuevo_profesional: int) -> None:
+    """El gestor reasigna la cita a un profesional activo de la MISMA veterinaria."""
+    profesional = get_profesional_by_id(db, id_nuevo_profesional)
+    if (
+        profesional is None
+        or not profesional.activo
+        or profesional.id_veterinaria != cita.id_veterinaria
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="El profesional indicado no existe, no está activo o no pertenece a esta veterinaria",
+        )
 
 
 def participantes_de_cita(db: Session, cita: CitaVeterinaria) -> tuple[int, int | None]:
@@ -154,17 +187,37 @@ def get_my_cita_profesional(
     return get_cita_del_profesional(db, id_cita, usuario_actual.id_usuario)
 
 
+@router.get("/clinica", response_model=list[CitaVeterinariaResponse])
+def list_citas_clinica(
+    usuario_actual: Usuario = Depends(require_roles("gestor")),
+    db: Session = Depends(get_db),
+):
+    """Agenda completa de la veterinaria del gestor autenticado.
+
+    Todos los profesionales y todos los estados: es la vista de
+    recepcion de la clinica. Solo su veterinaria.
+    """
+    ficha = get_gestor_by_id_usuario(db, usuario_actual.id_usuario)
+    if ficha is None or not ficha.activo:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="El usuario autenticado no tiene una ficha de gestor",
+        )
+    return get_citas_by_veterinaria(db, ficha.id_veterinaria)
+
+
 @router.patch("/{id_cita}/estado", response_model=CitaVeterinariaResponse)
 def update_cita_estado(
     id_cita: int,
     estado_data: CitaEstadoUpdate,
-    usuario_actual: Usuario = Depends(require_roles("profesional", "administrador")),
+    usuario_actual: Usuario = Depends(require_roles("profesional", "gestor")),
     db: Session = Depends(get_db),
 ):
     """Cambia el estado de una cita.
 
-    El profesional asignado solo edita sus propias citas. El administrador
-    puede cambiar las de todos.
+    El profesional asignado solo edita sus propias citas. El gestor
+    gestiona las de su veterinaria (es la recepcion de la clinica).
+    El administrador del sistema no toca agendas.
     """
     cita = get_cita_by_id(db, id_cita)
     if cita is None:
@@ -177,11 +230,12 @@ def update_cita_estado(
         profesional is not None
         and profesional.id_usuario == usuario_actual.id_usuario
     )
-    es_admin = usuario_actual.rol == "administrador"
-    if not (es_profesional_asignado or es_admin):
+    if usuario_actual.rol == "gestor":
+        get_gestor_del_consultorio(db, usuario_actual, cita)
+    elif not es_profesional_asignado:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Solo el profesional asignado o un administrador puede cambiar el estado de la cita",
+            detail="Solo el profesional asignado o el gestor de la veterinaria puede cambiar el estado de la cita",
         )
     cita.estado = estado_data.estado
     db.commit()
@@ -242,17 +296,54 @@ def update_cita_detail(
     usuario_actual: Usuario = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    """Actualiza una cita del usuario autenticado."""
-    cita = get_cita_del_usuario(db, id_cita, usuario_actual.id_usuario)
+    """Actualiza una cita.
+
+    Cliente: solo citas de sus mascotas (comportamiento original).
+    Gestor: reprograma, reasigna el profesional y ajusta motivo/notas
+    de las citas de su veterinaria; no puede mover la cita de
+    veterinaria ni de mascota, ni cambiar el estado (eso vive en los
+    endpoints propios).
+    """
+    cita = get_cita_by_id(db, id_cita)
+    if cita is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Cita veterinaria no encontrada",
+        )
     datos = cita_data.model_dump(exclude_unset=True)
+
+    if usuario_actual.rol == "gestor":
+        get_gestor_del_consultorio(db, usuario_actual, cita)
+        if datos.get("id_veterinaria") is not None and datos["id_veterinaria"] != cita.id_veterinaria:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="No puedes mover la cita a otra veterinaria",
+            )
+        if datos.get("id_mascota") is not None and datos["id_mascota"] != cita.id_mascota:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="No puedes cambiar la mascota de la cita",
+            )
+        if datos.get("estado") is not None:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="El estado se cambia en PATCH /citas-veterinarias/{id}/estado",
+            )
+        id_nuevo_profesional = datos.get("id_profesional")
+        if id_nuevo_profesional is not None and id_nuevo_profesional != cita.id_profesional:
+            validar_reasignacion_de_profesional(db, cita, id_nuevo_profesional)
+        return update_cita(db, cita, cita_data)
+
+    # cliente (comportamiento original: mascota del usuario autenticado)
+    cita_del_usuario = get_cita_del_usuario(db, id_cita, usuario_actual.id_usuario)
     validar_referencias_activas(
         db,
         usuario_actual.id_usuario,
-        datos.get("id_mascota", cita.id_mascota),
-        datos.get("id_profesional", cita.id_profesional),
-        datos.get("id_veterinaria", cita.id_veterinaria),
+        datos.get("id_mascota", cita_del_usuario.id_mascota),
+        datos.get("id_profesional", cita_del_usuario.id_profesional),
+        datos.get("id_veterinaria", cita_del_usuario.id_veterinaria),
     )
-    return update_cita(db, cita, cita_data)
+    return update_cita(db, cita_del_usuario, cita_data)
 
 
 @router.delete("/{id_cita}", response_model=CitaVeterinariaResponse)

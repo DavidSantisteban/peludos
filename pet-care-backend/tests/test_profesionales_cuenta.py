@@ -322,7 +322,7 @@ def test_profesional_confirma_y_completa_sus_citas():
     assert completada.json()["estado"] == "completada"
 
 
-def test_estado_de_cita_solo_profesional_asignado_o_admin():
+def test_estado_de_cita_solo_profesional_asignado_o_gestor():
     reset_db()
     _, token_admin = create_user("admin6@test.com", rol="administrador")
     id_prof, _, id_cita = crear_ficha()
@@ -366,14 +366,14 @@ def test_estado_de_cita_solo_profesional_asignado_o_admin():
         == 403
     )
 
-    # admin: 200
+    # admin: 403 (el administrador del sistema no toca agendas)
     assert (
         client.patch(
             f"/citas-veterinarias/{id_cita}/estado",
             json={"estado": "confirmada"},
             headers=auth(token_admin),
         ).status_code
-        == 200
+        == 403
     )
 
 
