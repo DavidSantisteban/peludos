@@ -37,9 +37,10 @@ class UsuarioResponse(UsuarioBase):
     fecha_registro: datetime
 
 
-ROLES_VALIDOS = ("cliente", "administrador", "profesional")
+ROLES_VALIDOS = ("cliente", "administrador", "profesional", "gestor")
 # El rol 'profesional' solo se asigna al crear la cuenta de un profesional.
-# Nunca por cambio manual de rol.
+# Nunca por cambio manual de rol. Lo mismo para 'gestor': solo se asigna
+# al crear la cuenta de un gestor de veterinaria.
 ROLES_ASIGNABLES = ("cliente", "administrador")
 
 
