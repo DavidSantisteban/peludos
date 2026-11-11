@@ -1,0 +1,41 @@
+# Config del servidor nginx del front PeludOS.
+# Es una PLANTILLA: la imagen oficial de nginx ejecuta envsubst sobre los
+# archivos de /etc/nginx/templates/ al arrancar, reemplazando ${API_URL}
+# por la variable de entorno del container (default: api:8000).
+# Las variables propias de nginx ($host, $uri...) no se tocan porque
+# envsubst solo reemplaza nombres de variables de entorno definidas.
+
+server {
+    listen 80;
+    server_name _;
+
+    root /usr/share/nginx/html;
+    index index.html;
+
+    gzip on;
+    gzip_min_length 1024;
+    gzip_types text/css application/javascript application/json image/svg+xml;
+
+    # API: los mismos prefijos que proxy.conf.json (el proxy de desarrollo),
+    # reenviados al backend. proxy_pass sin URI: nginx mantiene el path tal cual.
+    location ~ ^/(auth|usuarios|mascotas|recordatorios|citas-veterinarias|mensajes|medicamentos|vacunas|veterinarias|gestores-veterinaria|productos|carritos|pedidos|resenas|profesionales|health)(/|$) {
+        proxy_pass ${API_URL};
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    # assets con hash en el nombre (bundle del build): cache eterna
+    location ~* \.(js|css|woff2?|png|jpg|jpeg|gif|svg|ico|webp|avif)$ {
+        add_header Cache-Control "public, max-age=31536000, immutable";
+    }
+
+    # SPA: toda ruta sin archivo cae en index.html y la resuelve el Router
+    # (refrescar /citas/nueva no da 404)
+    location / {
+        add_header Cache-Control "no-cache";
+        try_files $uri $uri/ /index.html;
+    }
+}

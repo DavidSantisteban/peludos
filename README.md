@@ -71,7 +71,7 @@ cp .env.example .env
 docker compose up -d
 ```
 
-La API estará disponible en: `http://localhost:8000`
+La API estará disponible en: `http://localhost:8000` y el front (Angular servido por nginx dentro de compose) en: `http://localhost:4200`. Si además corrés `npm start` en `pet-care-frontend/`, tené en cuenta que comparten el puerto 4200: elegí uno de los dos, no ambos a la vez (`npm start` sigue siendo la alternativa de desarrollo con hot-reload).
 
 4. **Crear las tablas de la base de datos** (una DB recién creada no tiene tablas: sin este paso, `POST /auth/register` responde 500)
 

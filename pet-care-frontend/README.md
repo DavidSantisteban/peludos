@@ -24,6 +24,21 @@ npm run build      # build de producción en dist/pet-care-frontend
 
 ⚠️ `npx vitest run` a secas **no funciona** en este proyecto: los specs usan el TestBed de Angular y necesitan correr a través del builder del CLI (`ng test`). Sin eso da "describe is not defined".
 
+## Docker (producción local)
+
+La imagen se construye en el `docker-compose.yml` del backend (servicio `front`):
+
+```bash
+cd ../pet-care-backend
+docker compose up -d --build front   # front en http://localhost:4200
+```
+
+Cómo funciona la imagen: build multi-stage (`node:26-alpine` → `npm ci` → `npx ng build`) y el resultado servido por `nginx:alpine`. El nginx del contenedor reenvía los prefijos de la API al backend y hace SPA fallback (refrescar `/citas/nueva` no da 404); `index.html` sale con `Cache-Control: no-cache` y los assets con hash con cache inmutable de un año.
+
+La variable `API_URL` (default `http://api:8000`, el servicio de compose) define a dónde apunta el proxy del nginx: es la pieza que hace la imagen portable a la nube (en Azure Container Apps se setea al DNS interno del servicio de API).
+
+`npm start` y el contenedor comparten el puerto 4200 del host: no correr ambos a la vez.
+
 ## Cómo se conecta con el backend
 
 - **Proxy de desarrollo**: `proxy.conf.json` reenvía cada prefijo de la API (`/auth`, `/pedidos`, `/productos`...) a `http://localhost:8000`. Las llamadas en el código usan URLs relativas, sin puerto ni dominio.
