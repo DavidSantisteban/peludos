@@ -2,8 +2,9 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { TiendaService } from './tienda.service';
-import { ESTADOS_PEDIDO, Pedido } from './tienda.models';
+import { ESTADOS_PEDIDO, TRANSICIONES_CLIENTE_PEDIDO, Pedido } from './tienda.models';
 import { ResenasService } from '../resenas/resenas.service';
+import { ReferenciasService } from '../../core/referencias.service';
 import { mensajeDeError } from '../../core/api-error';
 
 @Component({
@@ -15,10 +16,17 @@ import { mensajeDeError } from '../../core/api-error';
 export class Pedidos implements OnInit {
   private tiendaService = inject(TiendaService);
   private resenasService = inject(ResenasService);
+  /** nombre de la veterinaria de cada pedido (publico al template). */
+  refs = inject(ReferenciasService);
 
   cargando = signal(true);
   error = signal<string | null>(null);
   lista = signal<Pedido[]>([]);
+
+  /** pedido con un cambio de estado en vuelo (cancelar/confirmar). */
+  cambiando = signal<number | null>(null);
+  /** aviso por pedido: resena, cancelacion o error corto. */
+  avisos = signal<Record<number, string>>({});
 
   /** pedido que tiene el form de resena abierto. */
   resenaAbierta = signal<number | null>(null);
@@ -26,8 +34,6 @@ export class Pedidos implements OnInit {
   calificaciones = signal<Record<number, number>>({});
   comentarios = signal<Record<number, string>>({});
   enviandoResena = signal(false);
-  /** avisos temporales por pedido: '✔ Resena enviada' o error. */
-  avisosResena = signal<Record<number, string>>({});
 
   ngOnInit(): void {
     void this.cargar();
@@ -37,12 +43,57 @@ export class Pedidos implements OnInit {
     this.cargando.set(true);
     this.error.set(null);
     try {
+      void this.refs.asegurar(); // nombres de veterinarias, en paralelo
       const pedidos = await this.tiendaService.pedidos();
       this.lista.set(pedidos.sort((a, b) => b.fecha_pedido.localeCompare(a.fecha_pedido)));
     } catch (err) {
       this.error.set(mensajeDeError(err, 'No se pudieron cargar tus pedidos'));
     } finally {
       this.cargando.set(false);
+    }
+  }
+
+  /** Reglas del backend (app/routers/pedidos.py): el cliente cancela
+   * mientras la veterinaria no prepara el pedido. */
+  puedeCancelar(p: Pedido): boolean {
+    return (TRANSICIONES_CLIENTE_PEDIDO[p.estado_pedido] ?? []).includes('cancelado');
+  }
+
+  /** La entrega la cierra quien recibio el paquete: solo desde 'enviado'. */
+  puedeConfirmar(p: Pedido): boolean {
+    return (TRANSICIONES_CLIENTE_PEDIDO[p.estado_pedido] ?? []).includes('entregado');
+  }
+
+  async cancelar(p: Pedido): Promise<void> {
+    if (!confirm(`¿Cancelar el pedido #${p.id_pedido}? El stock vuelve al inventario.`)) return;
+    if (this.cambiando() !== null) return;
+    this.cambiando.set(p.id_pedido);
+    try {
+      const actualizado = await this.tiendaService.cambiarEstadoPedido(p.id_pedido, 'cancelado');
+      this.lista.set(
+        this.lista().map((q) => (q.id_pedido === actualizado.id_pedido ? actualizado : q)),
+      );
+      this.mostrarAviso(p.id_pedido, '✔ Pedido cancelado');
+    } catch (err) {
+      this.mostrarAviso(p.id_pedido, mensajeDeError(err, 'No se pudo cancelar el pedido'));
+    } finally {
+      this.cambiando.set(null);
+    }
+  }
+
+  async confirmarRecepcion(p: Pedido): Promise<void> {
+    if (this.cambiando() !== null) return;
+    this.cambiando.set(p.id_pedido);
+    try {
+      const actualizado = await this.tiendaService.cambiarEstadoPedido(p.id_pedido, 'entregado');
+      this.lista.set(
+        this.lista().map((q) => (q.id_pedido === actualizado.id_pedido ? actualizado : q)),
+      );
+      this.mostrarAviso(p.id_pedido, '✔ Recepción confirmada, ¡gracias!');
+    } catch (err) {
+      this.mostrarAviso(p.id_pedido, mensajeDeError(err, 'No se pudo confirmar la recepción'));
+    } finally {
+      this.cambiando.set(null);
     }
   }
 
@@ -83,9 +134,9 @@ export class Pedidos implements OnInit {
   }
 
   private mostrarAviso(idPedido: number, texto: string): void {
-    this.avisosResena.update((a) => ({ ...a, [idPedido]: texto }));
+    this.avisos.update((a) => ({ ...a, [idPedido]: texto }));
     setTimeout(() => {
-      this.avisosResena.update((a) => {
+      this.avisos.update((a) => {
         const copia = { ...a };
         delete copia[idPedido];
         return copia;

@@ -1,7 +1,7 @@
 <div class="flex flex-wrap items-center justify-between gap-3">
   <div>
     <h1 class="text-2xl font-bold text-slate-800">Pedidos de tu veterinaria</h1>
-    <p class="mt-1 text-sm text-slate-500">Tú despachas los pedidos que tus clientes hacen en tu establecimiento.</p>
+    <p class="mt-1 text-sm text-slate-500">Tú despachas los pedidos; la recepción la confirma el cliente que los recibe.</p>
   </div>
   <a routerLink="/profesional" class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50">← Consultorio</a>
 </div>
@@ -38,6 +38,9 @@
               <button type="button" (click)="avanzar(p)" class="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-700">
                 → {{ botonSiguiente(p.estado_pedido) }}
               </button>
+            }
+            @if (p.estado_pedido === 'enviado' && enCurso() !== p.id_pedido) {
+              <span class="text-xs text-slate-400">⏳ Esperando confirmación del cliente</span>
             }
             @if (puedeCancelar(p.estado_pedido) && enCurso() !== p.id_pedido) {
               <button type="button" (click)="cancelar(p)" class="rounded-lg border border-rose-200 px-3 py-1.5 text-xs font-medium text-rose-600 transition hover:bg-rose-50">

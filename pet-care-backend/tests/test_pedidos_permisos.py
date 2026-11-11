@@ -192,7 +192,8 @@ def test_cliente_no_edita_un_pedido_confirmado():
     assert response.status_code == 400
 
 
-def test_estado_es_exclusivo_del_administrador():
+def test_cliente_no_confirma_su_propio_pedido():
+    """Confirmar es del despacho (profesional/admin): el cliente no puede."""
     reset_db()
     token_cliente = create_user("rol-pedido@test.com")
     id_pedido = crear_pedido(token_cliente)
@@ -202,4 +203,7 @@ def test_estado_es_exclusivo_del_administrador():
         json={"estado_pedido": "confirmado"},
         headers=auth(token_cliente),
     )
-    assert response.status_code == 403
+    assert response.status_code == 400
+    # el pedido sigue pendiente
+    estado = client.get(f"/pedidos/{id_pedido}", headers=auth(token_cliente)).json()
+    assert estado["estado_pedido"] == "pendiente"

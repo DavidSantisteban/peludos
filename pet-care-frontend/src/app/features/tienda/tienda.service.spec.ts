@@ -103,4 +103,13 @@ describe('TiendaService', () => {
     req.flush([{ id_pedido: 1, estado_pedido: 'pendiente' }]);
     expect((await promesa)[0].estado_pedido).toBe('pendiente');
   });
+
+  it('cambiarEstadoPedido() hace PATCH /pedidos/{id}/estado con estado_pedido', async () => {
+    const promesa = service.cambiarEstadoPedido(7, 'entregado');
+    const req = http.expectOne('/pedidos/7/estado');
+    expect(req.request.method).toBe('PATCH');
+    expect(req.request.body).toEqual({ estado_pedido: 'entregado' });
+    req.flush({ id_pedido: 7, estado_pedido: 'entregado' });
+    expect((await promesa).estado_pedido).toBe('entregado');
+  });
 });
