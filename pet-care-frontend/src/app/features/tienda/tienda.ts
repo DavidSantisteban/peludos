@@ -10,7 +10,19 @@ const ICONO_CATEGORIA: Record<string, string> = {
   juguete: '🧸',
   medicacion: '💊',
   accesorio: '🐕‍🦺',
+  accesorios: '🐕‍🦺',
   higiene: '🧼',
+};
+
+/** gradiente del fondo de la imagen, por categoria (clases completas:
+ * Tailwind las necesita literal en el codigo para generarlas). */
+const GRADIENTE_CATEGORIA: Record<string, string> = {
+  alimento: 'from-amber-100 to-orange-50',
+  juguete: 'from-sky-100 to-blue-50',
+  medicacion: 'from-rose-100 to-pink-50',
+  accesorio: 'from-emerald-100 to-teal-50',
+  accesorios: 'from-emerald-100 to-teal-50',
+  higiene: 'from-violet-100 to-fuchsia-50',
 };
 
 @Component({
@@ -130,6 +142,18 @@ export class Tienda implements OnInit {
   icono(p: Producto): string {
     if (p.imagen_url) return '';
     return ICONO_CATEGORIA[(p.categoria ?? '').toLowerCase()] ?? '📦';
+  }
+
+  /** gradiente de la zona de imagen por categoria. */
+  gradiente(p: Producto): string {
+    return GRADIENTE_CATEGORIA[(p.categoria ?? '').toLowerCase()] ?? 'from-slate-100 to-slate-50';
+  }
+
+  /** chip de stock con semantica: sin stock rojo, pocas unidades ambar. */
+  badgeStock(p: Producto): { texto: string; clase: string } {
+    if (p.stock <= 0) return { texto: 'Sin stock', clase: 'bg-rose-100 text-rose-700' };
+    if (p.stock <= 5) return { texto: `¡Últimas ${p.stock}!`, clase: 'bg-amber-100 text-amber-700' };
+    return { texto: 'Disponible', clase: 'bg-emerald-100 text-emerald-700' };
   }
 
   precio(p: Producto): string {

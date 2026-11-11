@@ -1,0 +1,103 @@
+import { TestBed, ComponentFixture } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { Tienda } from './tienda';
+import { TiendaService } from './tienda.service';
+import { Producto } from './tienda.models';
+
+function producto(over: Partial<Producto> = {}): Producto {
+  return {
+    id_producto: 1,
+    id_veterinaria: 1,
+    nombre_producto: 'Alimento premium',
+    descripcion: 'Carne como primer ingrediente',
+    categoria: 'alimento',
+    precio_compra: '18.00',
+    precio_venta: '32.50',
+    stock: 12,
+    unidad_medida: 'kg',
+    imagen_url: null,
+    ...over,
+  };
+}
+
+describe('Tienda - tarjetas de producto', () => {
+  let caja: ComponentFixture<Tienda>;
+  let llamadas: string[];
+
+  function montar(productos: Producto[]): ComponentFixture<Tienda> {
+    llamadas = [];
+    TestBed.configureTestingModule({
+      imports: [Tienda],
+      providers: [
+        provideRouter([]),
+        {
+          provide: TiendaService,
+          useValue: {
+            productos: () => Promise.resolve(productos),
+            carritoActivo: () => Promise.resolve({ id_carrito: 1 }),
+            detallesDe: () => Promise.resolve([]),
+            agregar: (idCarrito: number, idProducto: number, cantidad: number) => {
+              llamadas.push(`carrito ${idCarrito} · producto ${idProducto} x${cantidad}`);
+              return Promise.resolve({});
+            },
+          },
+        },
+      ],
+    });
+    caja = TestBed.createComponent(Tienda);
+    return caja;
+  }
+
+  async function cargado(): Promise<void> {
+    await caja.detectChanges();
+    await new Promise((r) => setTimeout(r));
+    caja.detectChanges();
+  }
+
+  it('sin stock deshabilita el boton y marca el chip rojo', async () => {
+    montar([producto({ stock: 0, nombre_producto: 'Collar agotado' })]);
+    await cargado();
+
+    const html = caja.nativeElement as HTMLElement;
+    const boton = Array.from(html.querySelectorAll('button')).find((b) => b.textContent?.includes('Agregar')) as HTMLButtonElement;
+    expect(boton).toBeTruthy();
+    expect(boton.disabled).toBe(true);
+    expect(html.textContent).toContain('Sin stock');
+  });
+
+  it('pocas unidades muestran ¡Ultimas N! en ambar; el resto Disponible', async () => {
+    montar([producto({ stock: 3, nombre_producto: 'Pocas' }), producto({ stock: 40, nombre_producto: 'Suficiente' })]);
+    await cargado();
+
+    const texto = (caja.nativeElement as HTMLElement).textContent ?? '';
+    expect(texto).toContain('¡Últimas 3!');
+    expect(texto).toContain('Disponible');
+  });
+
+  it('la categoria accesorios muestra su icono, no el placeholder generico', async () => {
+    montar([producto({ categoria: 'accesorios', descripcion: null })]);
+    await cargado();
+
+    expect((caja.nativeElement as HTMLElement).textContent).toContain('🐕‍🦺');
+  });
+
+  it('con imagen_url usa la foto del producto en la tarjeta', async () => {
+    montar([producto({ imagen_url: 'https://ejemplo.com/foto.jpg' })]);
+    await cargado();
+
+    const img = (caja.nativeElement as HTMLElement).querySelector('img');
+    expect(img?.getAttribute('src')).toBe('https://ejemplo.com/foto.jpg');
+  });
+
+  it('agregar en 1 clic manda la cantidad elegida al carrito activo y avisa', async () => {
+    montar([producto()]);
+    await cargado();
+
+    caja.componentInstance.setQty(1, 2);
+    await caja.componentInstance.agregar(producto());
+    caja.detectChanges();
+
+    expect(llamadas).toEqual(['carrito 1 · producto 1 x2']);
+    expect((caja.nativeElement as HTMLElement).textContent).toContain('agregados al carrito');
+  });
+});
