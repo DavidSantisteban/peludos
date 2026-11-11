@@ -71,4 +71,11 @@ export class TiendaService {
   pedido(id: number): Promise<Pedido> {
     return firstValueFrom(this.http.get<Pedido>(`/pedidos/${id}`));
   }
+  /** PATCH /pedidos/{id}/estado: el cliente cancela antes de la
+   * preparacion o confirma la recepcion de un envio (reglas del backend). */
+  cambiarEstadoPedido(id: number, estado: string): Promise<Pedido> {
+    return firstValueFrom(
+      this.http.patch<Pedido>(`/pedidos/${id}/estado`, { estado_pedido: estado }),
+    );
+  }
 }

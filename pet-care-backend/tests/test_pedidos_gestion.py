@@ -324,3 +324,182 @@ def test_todos_para_admin_y_403_para_el_resto():
     token_pro = crear_profesional("pro-todos@test.com", id_vet_a)
     assert client.get("/pedidos/todos", headers=auth(token_pro)).status_code == 403
     assert client.get("/pedidos/todos", headers=auth(token_cliente_a)).status_code == 403
+
+
+# ---- cliente sobre su propio pedido ----
+# El cliente cancela mientras la veterinaria no prepara el pedido y
+# confirma la recepcion cuando llega. La entrega la cierra quien recibe.
+
+
+def test_cliente_cancela_pedido_pendiente_y_stock_se_repone():
+    reset_db()
+    id_vet, id_prod = crear_veterinaria_con_producto("cli-cancel", stock=8)
+    token_cliente = create_user("cliente-cancela-propio@test.com")
+    id_pedido = crear_pedido(token_cliente, id_vet, id_prod)
+
+    # al crear el pedido el stock desconto 2: de 8 a 6
+    antes = client.get(f"/productos/{id_prod}", headers=auth(token_cliente)).json()
+    assert antes["stock"] == 6
+
+    response = client.patch(
+        f"/pedidos/{id_pedido}/estado",
+        json={"estado_pedido": "cancelado"},
+        headers=auth(token_cliente),
+    )
+    assert response.status_code == 200
+    assert response.json()["estado_pedido"] == "cancelado"
+    despues = client.get(f"/productos/{id_prod}", headers=auth(token_cliente)).json()
+    assert despues["stock"] == 8
+
+
+def test_cliente_cancela_pedido_confirmado():
+    """Confirmado = aceptado pero todavia en preparacion: el cliente puede."""
+    reset_db()
+    id_vet, id_prod = crear_veterinaria_con_producto("cli-conf")
+    token_cliente = create_user("cliente-confirma-cancel@test.com")
+    token_pro = crear_profesional("pro-cli-cancel@test.com", id_vet)
+    id_pedido = crear_pedido(token_cliente, id_vet, id_prod)
+
+    assert client.patch(
+        f"/pedidos/{id_pedido}/estado",
+        json={"estado_pedido": "confirmado"},
+        headers=auth(token_pro),
+    ).status_code == 200
+
+    response = client.patch(
+        f"/pedidos/{id_pedido}/estado",
+        json={"estado_pedido": "cancelado"},
+        headers=auth(token_cliente),
+    )
+    assert response.status_code == 200
+    assert response.json()["estado_pedido"] == "cancelado"
+
+
+def test_cliente_no_cancela_pedido_en_proceso():
+    reset_db()
+    id_vet, id_prod = crear_veterinaria_con_producto("cli-proceso")
+    token_cliente = create_user("cliente-proceso@test.com")
+    token_pro = crear_profesional("pro-proceso@test.com", id_vet)
+    id_pedido = crear_pedido(token_cliente, id_vet, id_prod)
+
+    # el pro confirma y pasa a preparacion
+    assert client.patch(
+        f"/pedidos/{id_pedido}/estado",
+        json={"estado_pedido": "confirmado"},
+        headers=auth(token_pro),
+    ).status_code == 200
+    assert client.patch(
+        f"/pedidos/{id_pedido}/estado",
+        json={"estado_pedido": "procesando"},
+        headers=auth(token_pro),
+    ).status_code == 200
+
+    response = client.patch(
+        f"/pedidos/{id_pedido}/estado",
+        json={"estado_pedido": "cancelado"},
+        headers=auth(token_cliente),
+    )
+    assert response.status_code == 400
+    # el pedido sigue en su estado
+    estado = client.get(f"/pedidos/{id_pedido}", headers=auth(token_cliente)).json()
+    assert estado["estado_pedido"] == "procesando"
+
+
+def test_cliente_confirma_recepcion_de_enviado():
+    reset_db()
+    id_vet, id_prod = crear_veterinaria_con_producto("cli-entrega")
+    token_cliente = create_user("cliente-entrega@test.com")
+    token_pro = crear_profesional("pro-entrega@test.com", id_vet)
+    id_pedido = crear_pedido(token_cliente, id_vet, id_prod)
+
+    # el profesional despacha hasta enviado
+    for estado in ("confirmado", "procesando", "enviado"):
+        assert client.patch(
+            f"/pedidos/{id_pedido}/estado",
+            json={"estado_pedido": estado},
+            headers=auth(token_pro),
+        ).status_code == 200
+
+    response = client.patch(
+        f"/pedidos/{id_pedido}/estado",
+        json={"estado_pedido": "entregado"},
+        headers=auth(token_cliente),
+    )
+    assert response.status_code == 200
+    assert response.json()["estado_pedido"] == "entregado"
+
+
+def test_cliente_no_entrega_antes_de_enviado():
+    reset_db()
+    id_vet, id_prod = crear_veterinaria_con_producto("cli-pre-entrega")
+    token_cliente = create_user("cliente-pre-entrega@test.com")
+    id_pedido = crear_pedido(token_cliente, id_vet, id_prod)
+
+    response = client.patch(
+        f"/pedidos/{id_pedido}/estado",
+        json={"estado_pedido": "entregado"},
+        headers=auth(token_cliente),
+    )
+    assert response.status_code == 400
+
+
+def test_profesional_no_marca_entregado():
+    """La entrega la cierra el cliente, no quien despacha."""
+    reset_db()
+    id_vet, id_prod = crear_veterinaria_con_producto("pro-no-entrega")
+    token_cliente = create_user("cliente-pro-no-entrega@test.com")
+    token_pro = crear_profesional("pro-no-entrega@test.com", id_vet)
+    id_pedido = crear_pedido(token_cliente, id_vet, id_prod)
+
+    for estado in ("confirmado", "procesando", "enviado"):
+        assert client.patch(
+            f"/pedidos/{id_pedido}/estado",
+            json={"estado_pedido": estado},
+            headers=auth(token_pro),
+        ).status_code == 200
+
+    response = client.patch(
+        f"/pedidos/{id_pedido}/estado",
+        json={"estado_pedido": "entregado"},
+        headers=auth(token_pro),
+    )
+    assert response.status_code == 400
+    # sigue enviado: esperando la confirmacion del cliente
+    estado = client.get(f"/pedidos/{id_pedido}", headers=auth(token_cliente)).json()
+    assert estado["estado_pedido"] == "enviado"
+
+
+def test_admin_mantiene_todas_las_transiciones():
+    """El admin supervisa y conserva el ciclo completo, incluso la entrega."""
+    reset_db()
+    id_vet, id_prod = crear_veterinaria_con_producto("admin-entrega")
+    token_cliente = create_user("cliente-admin-entrega@test.com")
+    token_admin = create_user("admin-entrega@test.com", rol="administrador")
+    id_pedido = crear_pedido(token_cliente, id_vet, id_prod)
+
+    for estado in ("confirmado", "procesando", "enviado", "entregado"):
+        response = client.patch(
+            f"/pedidos/{id_pedido}/estado",
+            json={"estado_pedido": estado},
+            headers=auth(token_admin),
+        )
+        assert response.status_code == 200
+    assert response.json()["estado_pedido"] == "entregado"
+
+
+def test_cliente_no_toca_pedido_ajeno():
+    reset_db()
+    id_vet, id_prod = crear_veterinaria_con_producto("ajeno")
+    token_cliente_a = create_user("cliente-ajeno-a@test.com")
+    token_cliente_b = create_user("cliente-ajeno-b@test.com")
+    id_pedido = crear_pedido(token_cliente_a, id_vet, id_prod)
+
+    response = client.patch(
+        f"/pedidos/{id_pedido}/estado",
+        json={"estado_pedido": "cancelado"},
+        headers=auth(token_cliente_b),
+    )
+    assert response.status_code == 404
+    # el pedido sigue pendiente
+    estado = client.get(f"/pedidos/{id_pedido}", headers=auth(token_cliente_a)).json()
+    assert estado["estado_pedido"] == "pendiente"

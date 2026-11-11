@@ -29,12 +29,32 @@ from app.schemas.pedido import (
 
 router = APIRouter(prefix="/pedidos", tags=["Pedidos"])
 
-# Unicamente hacia adelante y cancelado solo desde pendiente o confirmado.
+# Todas las transiciones: solo el administrador (supervision) las usa todas.
 TRANSICIONES_PEDIDO = {
     "pendiente": {"confirmado", "cancelado"},
     "confirmado": {"procesando", "cancelado"},
     "procesando": {"enviado"},
     "enviado": {"entregado"},
+    "entregado": set(),
+    "cancelado": set(),
+}
+
+# Cliente sobre su propio pedido: cancelar mientras la veterinaria aun no
+# lo prepara, y confirmar la recepcion cuando llega. Quien recibe el
+# paquete cierra el ciclo, no quien despacha.
+TRANSICIONES_CLIENTE = {
+    "pendiente": {"cancelado"},
+    "confirmado": {"cancelado"},
+    "enviado": {"entregado"},
+}
+
+# Profesional despacha: todo el ciclo de su veterinaria hasta 'enviado'.
+# No marca la entrega: esa la confirma el cliente que recibio el paquete.
+TRANSICIONES_PROFESIONAL = {
+    "pendiente": {"confirmado", "cancelado"},
+    "confirmado": {"procesando", "cancelado"},
+    "procesando": {"enviado"},
+    "enviado": set(),
     "entregado": set(),
     "cancelado": set(),
 }
@@ -256,21 +276,35 @@ def reponer_stock_de_pedido(db: Session, pedido: Pedido) -> None:
 def update_pedido_estado(
     id_pedido: int,
     estado_data: PedidoEstadoUpdate,
-    usuario_actual: Usuario = Depends(require_roles("administrador", "profesional")),
+    usuario_actual: Usuario = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    """Cambia el estado de un pedido.
+    """Cambia el estado de un pedido segun el rol de quien lo pide.
 
-    Reglas: el administrador puede cambiar el de todos. El profesional
-    solo el de la veterinaria a la que pertenece su ficha (es quien
-    despacha). El cliente no gestiona estados.
+    Reglas:
+    - Cliente: sobre su propio pedido puede cancelarlo mientras la
+      veterinaria aun no lo prepara (pendiente/confirmado) y confirmar la
+      recepcion cuando llega (enviado -> entregado). Si ya esta en
+      preparacion o despues, no puede.
+    - Profesional: despacha el pedido de su veterinaria hasta 'enviado';
+      no marca la entrega.
+    - Administrador: supervisa y conserva todas las transiciones.
     """
     pedido = get_pedido_by_id(db, id_pedido)
     if pedido is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Pedido no encontrado"
         )
-    if usuario_actual.rol != "administrador":
+    rol = usuario_actual.rol
+    if rol == "cliente":
+        # mismo criterio que los demas endpoints del cliente: si el pedido
+        # no es suyo, no existe para el
+        if pedido.id_usuario != usuario_actual.id_usuario:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND, detail="Pedido no encontrado"
+            )
+        permitidos = TRANSICIONES_CLIENTE.get(pedido.estado_pedido, set())
+    elif rol == "profesional":
         profesional = get_profesional_by_id_usuario(db, usuario_actual.id_usuario)
         if (
             profesional is None
@@ -280,8 +314,15 @@ def update_pedido_estado(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Solo el administrador o el personal de la veterinaria del pedido puede cambiar su estado",
             )
+        permitidos = TRANSICIONES_PROFESIONAL[pedido.estado_pedido]
+    else:
+        if rol != "administrador":
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Rol sin permisos para cambiar el estado de pedidos",
+            )
+        permitidos = TRANSICIONES_PEDIDO[pedido.estado_pedido]
     nuevo = estado_data.estado_pedido
-    permitidos = TRANSICIONES_PEDIDO[pedido.estado_pedido]
     if nuevo not in permitidos:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,

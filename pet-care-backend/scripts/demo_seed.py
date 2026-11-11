@@ -4,7 +4,8 @@ BORRA todos los datos de la base (TRUNCATE ... CASCADE, no toca el
 estado de alembic) y carga un mundo limpio y presentable para
 presentaciones: 2 veterinarias, 3 profesionales con cuenta de login,
 productos con precios creibles, un cliente demo con mascotas, citas
-pasadas y futuras, un pedido entregado (con resena) y uno pendiente
+pasadas y futuras, un pedido entregado (con resena), uno enviado
+esperando la confirmacion de recepcion del cliente y uno pendiente
 para despachar en vivo.
 
 ACCION DESTRUCTIVA: pide --confirmar para ejecutar; sin la flag solo
@@ -252,10 +253,16 @@ def main() -> None:
         # ---- pedidos ----
         hace8 = datetime.now() - timedelta(days=8)
         hace2 = datetime.now() - timedelta(days=2)
+        hace1 = datetime.now() - timedelta(days=1)
         pedido_entregado = crear_pedido(
             db, cliente, vet1,
             [(alimento_p, 1), (collar, 1)],
             estado="entregado", fecha=hace8,
+        )
+        pedido_enviado = crear_pedido(
+            db, cliente, vet1,
+            [(collar, 1)],
+            estado="enviado", fecha=hace1,
         )
         pedido_pendiente = crear_pedido(
             db, cliente, vet1,
@@ -335,7 +342,7 @@ def main() -> None:
         print(f"  - {VET1} y {VET2}")
         print("  - 3 profesionales con cuenta de login")
         print(f"  - Cliente demo: {cliente.correo_electronico} (2 mascotas)")
-        print("  - 8 productos, 2 pedidos (1 entregado con resena, 1 pendiente)")
+        print("  - 8 productos, 3 pedidos (1 entregado con resena, 1 enviado esperando confirmacion del cliente, 1 pendiente)")
         print("  - 3 citas, 1 recordatorio, 1 vacuna")
         print()
         print("Cuentas para la demo:")
@@ -345,6 +352,7 @@ def main() -> None:
         print("  vet.diego@peludos.com / VetPass123")
         print("  demo@peludos.com      / Cliente123")
         print(f"\nPendiente para despachar en vivo: pedido #{pedido_pendiente.id_pedido}")
+        print(f"Enviado, para confirmar recepcion como cliente: pedido #{pedido_enviado.id_pedido}")
     finally:
         db.close()
 

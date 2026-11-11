@@ -1,7 +1,7 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { PedidosVeterinariaService } from './pedidos-veterinaria.service';
-import { ESTADOS_PEDIDO, TRANSICIONES_PEDIDO, Pedido } from '../../tienda/tienda.models';
+import { ESTADOS_PEDIDO, TRANSICIONES_PROFESIONAL_PEDIDO, Pedido } from '../../tienda/tienda.models';
 import { mensajeDeError } from '../../../core/api-error';
 
 @Component({
@@ -42,14 +42,15 @@ export class PedidosVeterinaria implements OnInit {
     }
   }
 
-  /** Primer avance posible del ciclo (pendiente -> confirmado -> ...). */
+  /** Primer avance posible del ciclo (pendiente -> confirmado -> enviado).
+   * La entrega no aparece: la cierra el cliente que recibe el paquete. */
   siguiente(estado: string): string | null {
-    const opciones = (TRANSICIONES_PEDIDO[estado] ?? []).filter((e) => e !== 'cancelado');
+    const opciones = (TRANSICIONES_PROFESIONAL_PEDIDO[estado] ?? []).filter((e) => e !== 'cancelado');
     return opciones[0] ?? null;
   }
 
   puedeCancelar(estado: string): boolean {
-    return (TRANSICIONES_PEDIDO[estado] ?? []).includes('cancelado');
+    return (TRANSICIONES_PROFESIONAL_PEDIDO[estado] ?? []).includes('cancelado');
   }
 
   async avanzar(p: Pedido): Promise<void> {
