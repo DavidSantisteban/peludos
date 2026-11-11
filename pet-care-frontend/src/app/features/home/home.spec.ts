@@ -3,8 +3,11 @@ import { provideRouter } from '@angular/router';
 import { Home } from './home';
 import { AuthService } from '../../core/auth.service';
 import { SaludService } from '../salud/salud.service';
+import { CitasService } from '../citas/citas.service';
 import { MascotasService } from '../mascotas/mascota.service';
+import { ReferenciasService } from '../../core/referencias.service';
 import { Recordatorio } from '../salud/salud.models';
+import { Cita } from '../citas/cita.models';
 
 function usuario(rol: string, nombre = 'Ana Veterinaria') {
   return { id_usuario: 2, nombre_completo: nombre, rol, correo_electronico: `${rol}@t.com` };
@@ -28,11 +31,31 @@ function recordatorio(id: number, dias: number): Recordatorio {
   };
 }
 
+/** cita con fecha relativa a hoy. */
+function cita(id: number, dias: number, estado: string): Cita {
+  const fecha = new Date();
+  fecha.setDate(fecha.getDate() + dias);
+  fecha.setHours(15, 0, 0, 0);
+  return {
+    id_cita: id,
+    id_mascota: 1,
+    id_profesional: 1,
+    id_veterinaria: 1,
+    fecha_cita: fecha.toISOString(),
+    motivo: `Motivo ${id}`,
+    estado,
+    notas: null,
+    fecha_creacion: new Date().toISOString(),
+  };
+}
+
 describe('Home - una vista por rol', () => {
   let llamadasSalud: string[];
+  let llamadasCitas: string[];
 
-  function montar(rol: string, recordatorios?: Recordatorio[]): ComponentFixture<Home> {
+  function montar(rol: string, recordatorios?: Recordatorio[], citas?: Cita[]): ComponentFixture<Home> {
     llamadasSalud = [];
+    llamadasCitas = [];
     TestBed.configureTestingModule({
       imports: [Home],
       providers: [
@@ -48,6 +71,15 @@ describe('Home - una vista por rol', () => {
           },
         },
         {
+          provide: CitasService,
+          useValue: {
+            listar: () => {
+              llamadasCitas.push('citas');
+              return Promise.resolve(citas ?? []);
+            },
+          },
+        },
+        {
           provide: MascotasService,
           useValue: {
             listar: () =>
@@ -55,6 +87,14 @@ describe('Home - una vista por rol', () => {
                 { id_mascota: 1, nombre: 'Firulais' },
                 { id_mascota: 2, nombre: 'Mishi' },
               ]),
+          },
+        },
+        {
+          provide: ReferenciasService,
+          useValue: {
+            asegurar: () => Promise.resolve(),
+            nombreVeterinaria: (id: number) => `Veterinaria ${id}`,
+            nombreProfesional: (id: number) => `Profesional ${id}`,
           },
         },
       ],
@@ -135,5 +175,68 @@ describe('Home - una vista por rol', () => {
   it('solo el cliente consulta sus recordatorios', () => {
     montar('profesional');
     expect(llamadasSalud).toEqual([]);
+    expect(llamadasCitas).toEqual([]);
+  });
+
+  it('el cliente ve la cita futura mas cercana con profesional y veterinaria', async () => {
+    caja = montar('cliente', [], [
+      cita(7, -5, 'completada'),
+      cita(9, 3, 'programada'),
+      cita(8, 10, 'programada'),
+    ]);
+    await cargado();
+
+    const html = caja.nativeElement as HTMLElement;
+    expect(html.textContent).toContain('Próxima cita');
+    // la completada no cuenta y elige la futura mas cercana (id 9, no el 8)
+    expect(html.textContent).toContain('Motivo 9');
+    expect(html.textContent).toContain('Firulais');
+    expect(html.textContent).toContain('Profesional 1');
+    expect(html.textContent).toContain('Veterinaria 1');
+    expect(enlaces(html)).toContain('/citas/9');
+  });
+
+  it('sin citas futuras el bloque invita a agendar una', async () => {
+    caja = montar('cliente', [], [cita(3, -2, 'cancelada')]);
+    await cargado();
+
+    const html = caja.nativeElement as HTMLElement;
+    expect(html.textContent).toContain('No tienes citas programadas');
+    expect(enlaces(html)).toContain('/citas/nueva');
+  });
+
+  it('los recordatorios y la cita comparten una sola peticion de mascotas', async () => {
+    let llamadasMascotas = 0;
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      imports: [Home],
+      providers: [
+        provideRouter([]),
+        { provide: AuthService, useValue: { usuario: () => usuario('cliente') } },
+        { provide: SaludService, useValue: { recordatorios: () => Promise.resolve([recordatorio(1, 2)]) } },
+        { provide: CitasService, useValue: { listar: () => Promise.resolve([cita(5, 1, 'confirmada')]) } },
+        {
+          provide: MascotasService,
+          useValue: {
+            listar: () => {
+              llamadasMascotas += 1;
+              return Promise.resolve([{ id_mascota: 1, nombre: 'Firulais' }]);
+            },
+          },
+        },
+        {
+          provide: ReferenciasService,
+          useValue: {
+            asegurar: () => Promise.resolve(),
+            nombreVeterinaria: (id: number) => `Veterinaria ${id}`,
+            nombreProfesional: (id: number) => `Profesional ${id}`,
+          },
+        },
+      ],
+    });
+    caja = TestBed.createComponent(Home);
+    await cargado();
+
+    expect(llamadasMascotas).toBe(1);
   });
 });

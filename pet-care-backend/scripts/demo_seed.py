@@ -319,6 +319,16 @@ def main() -> None:
         db.add(
             Recordatorio(
                 id_mascota=firulais.id_mascota,
+                titulo="Desparasitacion interna",
+                descripcion="Dosis que quedo pendiente; se repite cada mes.",
+                tipo="desparasitacion",
+                fecha_programada=ahora - timedelta(days=2),
+                frecuencia="mensual",
+            )
+        )
+        db.add(
+            Recordatorio(
+                id_mascota=firulais.id_mascota,
                 titulo="Vacunacion anual",
                 descripcion="Refuerzo anual con la veterinaria.",
                 tipo="vacuna",
@@ -343,7 +353,7 @@ def main() -> None:
         print("  - 3 profesionales con cuenta de login")
         print(f"  - Cliente demo: {cliente.correo_electronico} (2 mascotas)")
         print("  - 8 productos, 3 pedidos (1 entregado con resena, 1 enviado esperando confirmacion del cliente, 1 pendiente)")
-        print("  - 3 citas, 1 recordatorio, 1 vacuna")
+        print("  - 3 citas, 2 recordatorios (1 vencido para ver el rojo, 1 proximo), 1 vacuna")
         print()
         print("Cuentas para la demo:")
         print("  admin.f1@peludos.com  / Admin1234")
