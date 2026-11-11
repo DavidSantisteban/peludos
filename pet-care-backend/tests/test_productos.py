@@ -66,8 +66,38 @@ def create_user_and_token(
     return usuario, token
 
 
+def token_gestor_para(id_veterinaria: int, email: str) -> str:
+    """Cuenta gestor de la veterinaria: desde F3 el catalogo lo maneja
+    cada clinica, no el admin."""
+    db = TestingSessionLocal()
+    from app.crud.gestor_veterinaria import create_gestor
+    from app.schemas.gestor_veterinaria import GestorVeterinariaCreate
+
+    usuario = create_usuario(
+        db,
+        UsuarioCreate(
+            nombre_completo="Rocio Encargada",
+            correo_electronico=email,
+            contrasena="secret123",
+        ),
+    )
+    usuario.rol = "gestor"
+    db.flush()
+    ficha = create_gestor(
+        db,
+        GestorVeterinariaCreate(
+            id_veterinaria=id_veterinaria,
+            nombre_completo="Rocio Encargada",
+        ),
+    )
+    ficha.id_usuario = usuario.id_usuario
+    db.commit()
+    token = create_access_token({"sub": str(usuario.id_usuario)})
+    db.close()
+    return token
+
+
 def create_veterinaria_context() -> tuple[int, str]:
-    usuario, token = create_user_and_token()
     db = TestingSessionLocal()
     veterinaria = create_veterinaria(
         db,
@@ -77,8 +107,9 @@ def create_veterinaria_context() -> tuple[int, str]:
             telefono="555123456",
         ),
     )
+    id_veterinaria = veterinaria.id_veterinaria
     db.close()
-    return veterinaria.id_veterinaria, token
+    return id_veterinaria, token_gestor_para(id_veterinaria, "gestor-producto@test.com")
 
 
 def product_payload(id_veterinaria: int, **kwargs) -> dict:
@@ -137,7 +168,7 @@ def test_create_list_update_and_deactivate_producto():
 
 def test_producto_rechaza_veterinaria_invalida_y_campos_negativos():
     reset_db()
-    _, token = create_user_and_token()
+    _, token = create_veterinaria_context()
 
     response = client.post(
         "/productos",
@@ -163,3 +194,54 @@ def test_cliente_no_puede_gestionar_productos():
         headers=auth(token),
     )
     assert response.status_code == 403
+
+
+def test_admin_ya_no_gestiona_catalogos():
+    """Desde F3 el catalogo es de la clinica: el admin del sistema 403."""
+    reset_db()
+    _, token_admin = create_user_and_token("admin-catalogo@test.com", "administrador")
+    id_veterinaria, _ = create_veterinaria_context()
+
+    assert (
+        client.post(
+            "/productos", json=product_payload(id_veterinaria), headers=auth(token_admin)
+        ).status_code
+        == 403
+    )
+
+
+def test_gestor_no_gestiona_productos_de_otra_veterinaria():
+    reset_db()
+    id_veterinaria, token = create_veterinaria_context()
+    db = TestingSessionLocal()
+    otra = create_veterinaria(
+        db,
+        VeterinariaCreate(
+            nombre_comercial="Clinica Rincon",
+            direccion="Bulevar Espana 1450",
+            telefono="555222333",
+        ),
+    )
+    id_otra = otra.id_veterinaria
+    db.close()
+
+    # publicar en otra veterinaria: 400
+    assert (
+        client.post(
+            "/productos", json=product_payload(id_otra), headers=auth(token)
+        ).status_code
+        == 400
+    )
+
+    # el producto de la clinica propia se crea y no se puede mover
+    producto = client.post(
+        "/productos", json=product_payload(id_veterinaria), headers=auth(token)
+    ).json()
+
+    mover = client.patch(
+        f"/productos/{producto['id_producto']}",
+        json={"id_veterinaria": id_otra},
+        headers=auth(token),
+    )
+    assert mover.status_code == 400
+    assert "otra veterinaria" in mover.json()["detail"]

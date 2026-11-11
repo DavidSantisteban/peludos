@@ -47,9 +47,13 @@ def set_db_override():
     app.dependency_overrides.clear()
 
 
+_GESTOR_TOKENS: dict[int, str] = {}
+
+
 def reset_db():
     Base.metadata.drop_all(bind=engine)
     Base.metadata.create_all(bind=engine)
+    _GESTOR_TOKENS.clear()
 
 
 def create_user(email: str, rol: str = "cliente") -> tuple[Usuario, str]:
@@ -72,6 +76,45 @@ def create_user(email: str, rol: str = "cliente") -> tuple[Usuario, str]:
 
 def auth(token: str) -> dict:
     return {"Authorization": f"Bearer {token}"}
+
+
+def token_gestor_de_profesional(id_profesional: int) -> str:
+    """Cuenta gestor de la veterinaria del profesional.
+
+    Desde F3 quien crea cuentas de personal es el gestor de la clinica,
+    no el admin del sistema. Memoizada por ficha.
+    """
+    if id_profesional in _GESTOR_TOKENS:
+        return _GESTOR_TOKENS[id_profesional]
+    db = TestingSessionLocal()
+    from app.crud.gestor_veterinaria import create_gestor
+    from app.crud.profesional import get_profesional_by_id
+    from app.schemas.gestor_veterinaria import GestorVeterinariaCreate
+
+    prof = get_profesional_by_id(db, id_profesional)
+    usuario = create_usuario(
+        db,
+        UsuarioCreate(
+            nombre_completo="Rocio Encargada",
+            correo_electronico=f"gestor-ficha-{id_profesional}@test.com",
+            contrasena="secret123",
+        ),
+    )
+    usuario.rol = "gestor"
+    db.flush()
+    ficha = create_gestor(
+        db,
+        GestorVeterinariaCreate(
+            id_veterinaria=prof.id_veterinaria,
+            nombre_completo="Rocio Encargada",
+        ),
+    )
+    ficha.id_usuario = usuario.id_usuario
+    db.commit()
+    token = create_access_token({"sub": str(usuario.id_usuario)})
+    db.close()
+    _GESTOR_TOKENS[id_profesional] = token
+    return token
 
 
 def crear_cita_de_dueno(
@@ -152,7 +195,6 @@ def test_cliente_y_profesional_conversan_por_cita():
     """El hilo de cita une cliente y profesional; ambos pueden escribir."""
     reset_db()
     dueno, _ = create_user("dueno@test.com")
-    _, token_admin = create_user("admin@test.com", rol="administrador")
     id_vet, id_prof = crear_ficha_profesional()
     id_vet_cita, id_cita = crear_cita_de_dueno(dueno.id_usuario, id_prof)
 
@@ -162,7 +204,7 @@ def test_cliente_y_profesional_conversan_por_cita():
             "correo_electronico": "prof@test.com",
             "contrasena": "secret123",
         },
-        headers=auth(token_admin),
+        headers=auth(token_gestor_de_profesional(id_prof)),
     )
     assert cuenta.status_code == 201, cuenta.json()
     id_prof_usuario = cuenta.json()["id_usuario"]
@@ -204,14 +246,13 @@ def test_usuario_ajeno_no_puede_inyectar_mensajes_en_cita_ajena():
     _, token_atacante = create_user("atacante@test.com")
     id_vet, id_prof = crear_ficha_profesional("REG-301")
     _, id_cita = crear_cita_de_dueno(dueno.id_usuario, id_prof)
-    _, token_admin = create_user("admin2@test.com", rol="administrador")
     cuenta = client.post(
         f"/profesionales/{id_prof}/cuenta",
         json={
             "correo_electronico": "prof2@test.com",
             "contrasena": "secret123",
         },
-        headers=auth(token_admin),
+        headers=auth(token_gestor_de_profesional(id_prof)),
     )
     id_prof_usuario = cuenta.json()["id_usuario"]
 
@@ -234,14 +275,13 @@ def test_destinatario_fuera_del_hilo_de_cita_es_rechazado():
     tercero, _ = create_user("tercero@test.com")
     id_vet, id_prof = crear_ficha_profesional("REG-302")
     id_vet_cita, id_cita = crear_cita_de_dueno(dueno.id_usuario, id_prof)
-    _, token_admin = create_user("admin3@test.com", rol="administrador")
     cuenta = client.post(
         f"/profesionales/{id_prof}/cuenta",
         json={
             "correo_electronico": "prof3@test.com",
             "contrasena": "secret123",
         },
-        headers=auth(token_admin),
+        headers=auth(token_gestor_de_profesional(id_prof)),
     )
     id_prof_usuario = cuenta.json()["id_usuario"]
 
@@ -263,14 +303,13 @@ def test_veterinaria_inconsistente_con_la_cita_es_rechazada():
     dueno, token_dueno = create_user("dueno4@test.com")
     id_vet, id_prof = crear_ficha_profesional("REG-303")
     id_vet_cita, id_cita = crear_cita_de_dueno(dueno.id_usuario, id_prof)
-    _, token_admin = create_user("admin4@test.com", rol="administrador")
     cuenta = client.post(
         f"/profesionales/{id_prof}/cuenta",
         json={
             "correo_electronico": "prof4@test.com",
             "contrasena": "secret123",
         },
-        headers=auth(token_admin),
+        headers=auth(token_gestor_de_profesional(id_prof)),
     )
     id_prof_usuario = cuenta.json()["id_usuario"]
     otra = TestingSessionLocal()
@@ -330,7 +369,6 @@ def test_hilo_de_cita_solo_participantes():
     reset_db()
     dueno, token_dueno = create_user("dueno6@test.com")
     _, token_atacante = create_user("atacante6@test.com")
-    _, token_admin = create_user("admin6@test.com", rol="administrador")
     id_vet, id_prof = crear_ficha_profesional("REG-305")
     id_vet_cita, id_cita = crear_cita_de_dueno(dueno.id_usuario, id_prof)
     cuenta = client.post(
@@ -339,7 +377,7 @@ def test_hilo_de_cita_solo_participantes():
             "correo_electronico": "prof6@test.com",
             "contrasena": "secret123",
         },
-        headers=auth(token_admin),
+        headers=auth(token_gestor_de_profesional(id_prof)),
     )
     assert cuenta.status_code == 201
     id_prof_usuario = cuenta.json()["id_usuario"]
@@ -370,14 +408,13 @@ def test_contador_de_no_leidos():
     dueno, token_dueno = create_user("dueno7@test.com")
     id_vet, id_prof = crear_ficha_profesional("REG-306")
     id_vet_cita, id_cita = crear_cita_de_dueno(dueno.id_usuario, id_prof)
-    _, token_admin = create_user("admin7@test.com", rol="administrador")
     cuenta = client.post(
         f"/profesionales/{id_prof}/cuenta",
         json={
             "correo_electronico": "prof7@test.com",
             "contrasena": "secret123",
         },
-        headers=auth(token_admin),
+        headers=auth(token_gestor_de_profesional(id_prof)),
     )
     assert cuenta.status_code == 201, cuenta.json()
     id_prof_usuario = cuenta.json()["id_usuario"]

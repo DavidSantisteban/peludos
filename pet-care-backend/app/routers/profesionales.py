@@ -3,6 +3,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.security import get_current_user, require_roles
+from app.crud.gestor_veterinaria import get_gestor_by_id_usuario
 from app.crud.profesional import (
     crear_cuenta_de_profesional,
     create_profesional,
@@ -15,6 +16,7 @@ from app.crud.profesional import (
 from app.crud.usuario import get_usuario_by_correo
 from app.crud.veterinaria import get_veterinaria_by_id
 from app.database import get_db
+from app.models.gestor_veterinaria import GestorVeterinaria
 from app.models.profesional import Profesional
 from app.models.usuario import Usuario
 from app.models.veterinaria import Veterinaria
@@ -22,7 +24,16 @@ from app.schemas.profesional import CuentaProfesionalCreate, ProfesionalCreate, 
 
 router = APIRouter(prefix="/profesionales", tags=["Profesionales"])
 
-ROLES_GESTION_PROFESIONALES = ("administrador",)
+
+def get_ficha_gestor_autenticada(db: Session, usuario_actual: Usuario) -> GestorVeterinaria:
+    """La ficha del gestor autenticado; 404 si su cuenta no tiene ficha."""
+    ficha = get_gestor_by_id_usuario(db, usuario_actual.id_usuario)
+    if ficha is None or not ficha.activo:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="El usuario autenticado no tiene una ficha de gestor",
+        )
+    return ficha
 
 
 def get_profesional_activo(db: Session, id_profesional: int) -> Profesional:
@@ -58,11 +69,20 @@ def validar_veterinaria_activa(db: Session, id_veterinaria: int) -> None:
 @router.post("", response_model=ProfesionalResponse, status_code=status.HTTP_201_CREATED)
 def create_profesional_for_current_user(
     profesional_data: ProfesionalCreate,
-    usuario_actual: Usuario = Depends(require_roles(*ROLES_GESTION_PROFESIONALES)),
+    usuario_actual: Usuario = Depends(require_roles("gestor")),
     db: Session = Depends(get_db),
 ):
-    """Crea un profesional. Solo administradores pueden hacerlo."""
-    del usuario_actual
+    """Crea un profesional de la veterinaria del gestor autenticado.
+
+    El personal lo contrata la clinica (su gestor), no el admin del
+    sistema: el payload debe apuntar a la veterinaria de la ficha.
+    """
+    ficha = get_ficha_gestor_autenticada(db, usuario_actual)
+    if profesional_data.id_veterinaria != ficha.id_veterinaria:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Solo puedes crear profesionales en tu veterinaria",
+        )
     validar_veterinaria_activa(db, profesional_data.id_veterinaria)
     try:
         return create_profesional(db, profesional_data)
@@ -101,16 +121,22 @@ def get_my_profesional(
 def create_cuenta_profesional(
     id_profesional: int,
     cuenta_data: CuentaProfesionalCreate,
-    _administrador: Usuario = Depends(require_roles(*ROLES_GESTION_PROFESIONALES)),
+    usuario_actual: Usuario = Depends(require_roles("gestor")),
     db: Session = Depends(get_db),
 ):
     """Crea la cuenta (rol 'profesional') de la ficha y las vincula.
 
-    Solo administradores. La contrasena inicial no se envia por correo:
-    el admin la comparte con el profesional por otro canal.
+    Solo el gestor de la veterinaria del profesional. La contrasena
+    inicial no se envia por correo: la comparte con el profesional por
+    otro canal.
     """
-    del _administrador
     profesional = get_profesional_activo(db, id_profesional)
+    ficha = get_ficha_gestor_autenticada(db, usuario_actual)
+    if profesional.id_veterinaria != ficha.id_veterinaria:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Profesional no encontrado",
+        )
     if profesional.id_usuario is not None:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -171,12 +197,22 @@ def get_profesional_detail(
 def update_profesional_detail(
     id_profesional: int,
     profesional_data: ProfesionalUpdate,
-    usuario_actual: Usuario = Depends(require_roles(*ROLES_GESTION_PROFESIONALES)),
+    usuario_actual: Usuario = Depends(require_roles("gestor")),
     db: Session = Depends(get_db),
 ):
-    """Actualiza el profesional activo. Solo administradores pueden hacerlo."""
-    del usuario_actual
+    """Actualiza un profesional de la veterinaria del gestor autenticado."""
+    ficha = get_ficha_gestor_autenticada(db, usuario_actual)
     profesional = get_profesional_activo(db, id_profesional)
+    if profesional.id_veterinaria != ficha.id_veterinaria:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Profesional no encontrado",
+        )
+    if profesional_data.id_veterinaria is not None and profesional_data.id_veterinaria != ficha.id_veterinaria:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Solo puedes gestionar profesionales de tu veterinaria",
+        )
     if profesional_data.id_veterinaria is not None:
         validar_veterinaria_activa(db, profesional_data.id_veterinaria)
     try:
@@ -192,13 +228,18 @@ def update_profesional_detail(
 @router.delete("/{id_profesional}", response_model=ProfesionalResponse)
 def deactivate_profesional_detail(
     id_profesional: int,
-    usuario_actual: Usuario = Depends(require_roles(*ROLES_GESTION_PROFESIONALES)),
+    usuario_actual: Usuario = Depends(require_roles("gestor")),
     db: Session = Depends(get_db),
 ):
-    """Desactiva un profesional sin borrarlo físicamente de la base de datos.
+    """Desactiva un profesional de la veterinaria del gestor autenticado.
 
-    Solo administradores pueden hacerlo.
+    Si tiene cuenta, la cuenta se desactiva tambien.
     """
-    del usuario_actual
+    ficha = get_ficha_gestor_autenticada(db, usuario_actual)
     profesional = get_profesional_activo(db, id_profesional)
+    if profesional.id_veterinaria != ficha.id_veterinaria:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Profesional no encontrado",
+        )
     return desactivar_profesional(db, profesional)

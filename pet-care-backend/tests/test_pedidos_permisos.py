@@ -72,8 +72,8 @@ def auth(token: str) -> dict:
     return {"Authorization": f"Bearer {token}"}
 
 
-def crear_pedido(token: str, cantidad: int = 2) -> int:
-    """Carrito con pedido pendiente. Devuelve el id del pedido."""
+def crear_pedido(token: str, cantidad: int = 2) -> tuple[int, int]:
+    """Carrito con pedido pendiente. Devuelve (id_pedido, id_veterinaria)."""
     db = TestingSessionLocal()
     veterinaria = create_veterinaria(
         db,
@@ -117,14 +117,48 @@ def crear_pedido(token: str, cantidad: int = 2) -> int:
         headers=auth(token),
     )
     assert pedido.status_code == 201
-    return pedido.json()["id_pedido"]
+    return pedido.json()["id_pedido"], id_veterinaria
+
+
+def crear_gestor(email: str, id_veterinaria: int) -> str:
+    """Cuenta con rol 'gestor' + ficha vinculada a la veterinaria.
+
+    Desde F3 quien confirma y despacha pedidos es la clinica (su
+    gestor), no el admin del sistema.
+    """
+    db = TestingSessionLocal()
+    from app.crud.gestor_veterinaria import create_gestor
+    from app.schemas.gestor_veterinaria import GestorVeterinariaCreate
+
+    usuario = create_usuario(
+        db,
+        UsuarioCreate(
+            nombre_completo=email.split("@")[0],
+            correo_electronico=email,
+            contrasena="secret123",
+        ),
+    )
+    usuario.rol = "gestor"
+    db.flush()
+    ficha = create_gestor(
+        db,
+        GestorVeterinariaCreate(
+            id_veterinaria=id_veterinaria,
+            nombre_completo="Rocio Encargada",
+        ),
+    )
+    ficha.id_usuario = usuario.id_usuario
+    db.commit()
+    token = create_access_token({"sub": str(usuario.id_usuario)})
+    db.close()
+    return token
 
 
 def test_cliente_no_puede_cambiar_estado_ni_fecha_entrega():
     reset_db()
     token_cliente = create_user("permiso@test.com")
-    token_admin = create_user("admin-permiso@test.com", rol="administrador")
-    id_pedido = crear_pedido(token_cliente)
+    id_pedido, id_vet = crear_pedido(token_cliente)
+    token_gestor = crear_gestor("gestor-permiso@test.com", id_vet)
 
     # El schema del cliente no acepta estos campos: rechazo de validacion.
     response = client.patch(
@@ -141,11 +175,11 @@ def test_cliente_no_puede_cambiar_estado_ni_fecha_entrega():
     assert estado["estado_pedido"] == "pendiente"
     assert estado["fecha_entrega"] is None
 
-    # El admin si puede cambiar el estado
+    # El gestor de la clinica si puede cambiar el estado
     confirmado = client.patch(
         f"/pedidos/{id_pedido}/estado",
         json={"estado_pedido": "confirmado"},
-        headers=auth(token_admin),
+        headers=auth(token_gestor),
     )
     assert confirmado.status_code == 200
     assert confirmado.json()["estado_pedido"] == "confirmado"
@@ -154,7 +188,7 @@ def test_cliente_no_puede_cambiar_estado_ni_fecha_entrega():
 def test_cliente_edita_direccion_y_metodo_pago_mientras_pendiente():
     reset_db()
     token_cliente = create_user("editable@test.com")
-    id_pedido = crear_pedido(token_cliente)
+    id_pedido, _ = crear_pedido(token_cliente)
 
     response = client.patch(
         f"/pedidos/{id_pedido}",
@@ -173,13 +207,13 @@ def test_cliente_edita_direccion_y_metodo_pago_mientras_pendiente():
 def test_cliente_no_edita_un_pedido_confirmado():
     reset_db()
     token_cliente = create_user("firmado@test.com")
-    token_admin = create_user("admin-firmado@test.com", rol="administrador")
-    id_pedido = crear_pedido(token_cliente)
+    id_pedido, id_vet = crear_pedido(token_cliente)
+    token_gestor = crear_gestor("gestor-firmado@test.com", id_vet)
     assert (
         client.patch(
             f"/pedidos/{id_pedido}/estado",
             json={"estado_pedido": "confirmado"},
-            headers=auth(token_admin),
+            headers=auth(token_gestor),
         ).status_code
         == 200
     )
@@ -196,7 +230,7 @@ def test_cliente_no_confirma_su_propio_pedido():
     """Confirmar es del despacho (profesional/admin): el cliente no puede."""
     reset_db()
     token_cliente = create_user("rol-pedido@test.com")
-    id_pedido = crear_pedido(token_cliente)
+    id_pedido, _ = crear_pedido(token_cliente)
 
     response = client.patch(
         f"/pedidos/{id_pedido}/estado",

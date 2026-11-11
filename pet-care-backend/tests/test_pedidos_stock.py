@@ -127,6 +127,40 @@ def pedidos_existentes() -> int:
     return total
 
 
+def crear_gestor(email: str, id_veterinaria: int) -> str:
+    """Cuenta con rol 'gestor' + ficha vinculada a la veterinaria.
+
+    Desde F3 quien cancela y despacha es la clinica (su gestor), no el
+    admin del sistema.
+    """
+    db = TestingSessionLocal()
+    from app.crud.gestor_veterinaria import create_gestor
+    from app.schemas.gestor_veterinaria import GestorVeterinariaCreate
+
+    usuario = create_usuario(
+        db,
+        UsuarioCreate(
+            nombre_completo=email.split("@")[0],
+            correo_electronico=email,
+            contrasena="secret123",
+        ),
+    )
+    usuario.rol = "gestor"
+    db.flush()
+    ficha = create_gestor(
+        db,
+        GestorVeterinariaCreate(
+            id_veterinaria=id_veterinaria,
+            nombre_completo="Rocio Encargada",
+        ),
+    )
+    ficha.id_usuario = usuario.id_usuario
+    db.commit()
+    token = create_access_token({"sub": str(usuario.id_usuario)})
+    db.close()
+    return token
+
+
 def crear_pedido(token: str, id_carrito: int, id_veterinaria: int):
     return client.post(
         "/pedidos",
@@ -222,8 +256,8 @@ def test_cancelar_pedido_repone_el_stock():
     """Cancelar un pedido devuelve las unidades al inventario."""
     reset_db()
     _, token_cliente = create_user("cancel@test.com")
-    _, token_admin = create_user("admin-stock@test.com", rol="administrador")
     id_vet, id_prod = crear_vet_y_producto(stock=5)
+    token_gestor = crear_gestor("gestor-stock@test.com", id_vet)
     id_carrito = crear_carrito_con_linea(1, id_prod, cantidad=3)
 
     id_pedido = crear_pedido(token_cliente, id_carrito, id_vet).json()["id_pedido"]
@@ -232,7 +266,7 @@ def test_cancelar_pedido_repone_el_stock():
     response = client.patch(
         f"/pedidos/{id_pedido}/estado",
         json={"estado_pedido": "cancelado"},
-        headers=auth(token_admin),
+        headers=auth(token_gestor),
     )
     assert response.status_code == 200
     assert response.json()["estado_pedido"] == "cancelado"
@@ -243,26 +277,33 @@ def test_transiciones_de_estado_del_pedido():
     """El estado avanza solo hacia adelante; entregado es final."""
     reset_db()
     _, token_cliente = create_user("flujo@test.com")
-    _, token_admin = create_user("admin-flujo@test.com", rol="administrador")
     id_vet, _ = crear_vet_y_producto(stock=8)
+    token_gestor = crear_gestor("gestor-flujo@test.com", id_vet)
     id_carrito = crear_carrito_con_linea(1, 1, cantidad=2)
     id_pedido = crear_pedido(token_cliente, id_carrito, id_vet).json()["id_pedido"]
 
-    def cambiar(estado: str):
+    def cambiar(estado: str, token: str = None):
         return client.patch(
             f"/pedidos/{id_pedido}/estado",
             json={"estado_pedido": estado},
-            headers=auth(token_admin),
+            headers=auth(token or token_gestor),
         )
 
     assert cambiar("entregado").status_code == 400
     assert cambiar("procesando").status_code == 400
     assert cambiar("enviado").status_code == 400
 
-    for estado in ("confirmado", "procesando", "enviado", "entregado"):
+    # la clinica despacha hasta enviado
+    for estado in ("confirmado", "procesando", "enviado"):
         response = cambiar(estado)
         assert response.status_code == 200, response.json()
         assert response.json()["estado_pedido"] == estado
+
+    # el gestor no marca la entrega: la confirma quien la recibio
+    assert cambiar("entregado").status_code == 400
+    response = cambiar("entregado", token_cliente)
+    assert response.status_code == 200, response.json()
+    assert response.json()["estado_pedido"] == "entregado"
 
     assert cambiar("cancelado").status_code == 400
 
@@ -270,22 +311,22 @@ def test_transiciones_de_estado_del_pedido():
 def test_cancelado_no_acepta_nuevas_transiciones():
     reset_db()
     _, token_cliente = create_user("cancel2@test.com")
-    _, token_admin = create_user("admin-cancel2@test.com", rol="administrador")
     id_vet, _ = crear_vet_y_producto(stock=8)
+    token_gestor = crear_gestor("gestor-cancel2@test.com", id_vet)
     id_carrito = crear_carrito_con_linea(1, 1, cantidad=2)
     id_pedido = crear_pedido(token_cliente, id_carrito, id_vet).json()["id_pedido"]
 
     cancelado = client.patch(
         f"/pedidos/{id_pedido}/estado",
         json={"estado_pedido": "cancelado"},
-        headers=auth(token_admin),
+        headers=auth(token_gestor),
     )
     assert cancelado.status_code == 200
     assert (
         client.patch(
             f"/pedidos/{id_pedido}/estado",
             json={"estado_pedido": "pendiente"},
-            headers=auth(token_admin),
+            headers=auth(token_gestor),
         ).status_code
         == 400
     )
