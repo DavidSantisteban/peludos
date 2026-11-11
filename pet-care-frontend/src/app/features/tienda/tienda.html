@@ -1,0 +1,110 @@
+<div class="flex flex-wrap items-center justify-between gap-3">
+  <div>
+    <h1 class="text-2xl font-bold text-slate-800">Tienda</h1>
+    <p class="mt-1 text-sm text-slate-500">Productos de tus veterinarias, directo al carrito.</p>
+  </div>
+  <div class="flex items-center gap-3">
+    <input
+      type="text"
+      name="buscar"
+      [(ngModel)]="busqueda"
+      placeholder="Buscar producto..."
+      class="w-52 rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200"
+    />
+    <a
+      routerLink="/carrito"
+      class="relative rounded-lg bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50"
+    >
+      🛒 Carrito
+      @if (cantidadEnCarrito() > 0) {
+        <span class="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-bold text-white">
+          {{ cantidadEnCarrito() }}
+        </span>
+      }
+    </a>
+  </div>
+</div>
+
+@if (cargando()) {
+  <p class="mt-8 text-center text-sm text-slate-500">Cargando catálogo...</p>
+} @else if (error()) {
+  <div class="mt-8 rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-700">{{ error() }}</div>
+} @else if (visibles().length === 0) {
+  <div class="mt-8 rounded-2xl bg-white p-10 text-center shadow-sm">
+    <span class="text-5xl">🛍️</span>
+    <p class="mt-3 font-semibold text-slate-800">No hay productos que mostrar</p>
+    <p class="mt-1 text-sm text-slate-500">Todavía no hay productos cargados en la tienda.</p>
+  </div>
+} @else {
+  <div class="mt-5 flex flex-wrap gap-2">
+    <button
+      type="button"
+      (click)="filtroCategoria.set('')"
+      class="chip {{ filtroCategoria() === '' ? 'chip-activa' : '' }}"
+    >
+      Todos
+    </button>
+    @for (c of categorias(); track c) {
+      <button
+        type="button"
+        (click)="filtroCategoria.set(c)"
+        class="chip {{ filtroCategoria() === c ? 'chip-activa' : '' }}"
+      >
+        {{ c }}
+      </button>
+    }
+  </div>
+
+  <div class="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    @for (p of visibles(); track p.id_producto) {
+      <article class="flex flex-col rounded-2xl bg-white p-4 shadow-sm">
+        <div class="flex h-28 items-center justify-center rounded-xl bg-slate-50 text-5xl overflow-hidden">
+          @if (p.imagen_url) {
+            <img [src]="p.imagen_url" [alt]="p.nombre_producto" class="h-full w-full rounded-xl object-cover" />
+          } @else {
+            {{ icono(p) }}
+          }
+        </div>
+
+        <div class="mt-3 flex-1">
+          <div class="flex items-start justify-between gap-2">
+            <h2 class="font-semibold text-slate-800">{{ p.nombre_producto }}</h2>
+            @if (p.categoria) {
+              <span class="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600">{{ p.categoria }}</span>
+            }
+          </div>
+          @if (p.descripcion) {
+            <p class="mt-0.5 line-clamp-2 text-sm text-slate-500">{{ p.descripcion }}</p>
+          }
+          <p class="mt-2 text-lg font-bold text-emerald-600">{{ precio(p) }}</p>
+          <p class="text-xs {{ p.stock > 0 ? 'text-slate-400' : 'text-rose-500 font-medium' }}">
+            {{ p.stock > 0 ? 'stock: ' + p.stock + (p.unidad_medida ? ' ' + p.unidad_medida : '') : 'Sin stock' }}
+          </p>
+        </div>
+
+        <div class="mt-3 flex items-center gap-2">
+          <select
+            (change)="setQty(p.id_producto, num($any($event.target).value))"
+            [value]="qty(p.id_producto)"
+            class="rounded-lg border border-slate-300 px-2 py-1.5 text-sm"
+          >
+            @for (i of [1,2,3,4,5,6,7,8,9,10]; track i) {
+              <option [value]="i" [selected]="qty(p.id_producto) === i">{{ i }}</option>
+            }
+          </select>
+          <button
+            type="button"
+            (click)="agregar(p)"
+            [disabled]="agregando() !== null || p.stock <= 0"
+            class="flex-1 rounded-lg bg-emerald-600 px-3 py-2 text-sm font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-50"
+          >
+            {{ agregando() === p.id_producto ? 'Agregando...' : 'Agregar' }}
+          </button>
+        </div>
+        @if (avisos()[p.id_producto]) {
+          <p class="mt-2 rounded-lg bg-emerald-50 px-2 py-1.5 text-xs text-emerald-700">{{ avisos()[p.id_producto] }}</p>
+        }
+      </article>
+    }
+  </div>
+}

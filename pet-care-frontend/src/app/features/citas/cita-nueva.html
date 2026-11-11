@@ -1,0 +1,81 @@
+<a routerLink="/citas" class="text-sm font-semibold text-emerald-600 hover:text-emerald-700">← Volver a mis citas</a>
+
+<div class="mt-4 max-w-2xl rounded-2xl bg-white p-8 shadow-sm">
+  <h1 class="text-2xl font-bold text-slate-800">Pedir cita</h1>
+  <p class="mt-1 text-sm text-slate-500">Elegí mascota, veterinaria, profesional y fecha.</p>
+
+  @if (cargando()) {
+    <p class="mt-10 text-sm text-slate-500">Cargando datos...</p>
+  } @else if (errorCarga()) {
+    <div class="mt-6 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-800">
+      {{ errorCarga() }}
+      <a routerLink="/mascotas/nueva" class="ml-1 font-semibold underline">Registrar mascota</a>
+    </div>
+  } @else {
+    <form [formGroup]="form" (ngSubmit)="submit()" class="mt-6 space-y-4">
+      <div>
+        <label for="id_mascota" class="lbl">Mascota *</label>
+        <select id="id_mascota" formControlName="id_mascota" class="input">
+          <option value="" disabled>Elegir mascota...</option>
+          @for (m of mascotas(); track m.id_mascota) {
+            <option [value]="m.id_mascota">{{ m.nombre }} ({{ m.especie }})</option>
+          }
+        </select>
+      </div>
+
+      <div>
+        <label for="id_veterinaria" class="lbl">Veterinaria *</label>
+        <select id="id_veterinaria" formControlName="id_veterinaria" (change)="vetCambiada($any($event.target).value)" class="input">
+          <option value="" disabled>Elegir veterinaria...</option>
+          @for (v of veterinarias(); track v.id_veterinaria) {
+            <option [value]="v.id_veterinaria">{{ v.nombre_comercial }} — {{ v.direccion }}</option>
+          }
+        </select>
+      </div>
+
+      <div>
+        <label for="id_profesional" class="lbl">Profesional *</label>
+        <select id="id_profesional" formControlName="id_profesional" class="input">
+          <option value="" disabled>Elegir profesional...</option>
+          @for (p of proDeVet(); track p.id_profesional) {
+            <option [value]="p.id_profesional">{{ p.nombre_completo }}@if (p.especialidad) { — {{ p.especialidad }} }</option>
+          }
+        </select>
+        @if (form.controls.id_veterinaria.value && proDeVet().length === 0) {
+          <p class="mt-1 text-xs text-amber-600">Esta veterinaria no tiene profesionales activos; prueba con otra.</p>
+        }
+      </div>
+
+      <div>
+        <label for="fecha_cita" class="lbl">Fecha y hora *</label>
+        <input id="fecha_cita" type="datetime-local" formControlName="fecha_cita" [min]="ahoraLocal" class="input" />
+      </div>
+
+      <div>
+        <label for="motivo" class="lbl">Motivo *</label>
+        <input id="motivo" type="text" formControlName="motivo" placeholder="Control general, vacune..." class="input" />
+        @if (form.controls.motivo.touched && form.controls.motivo.invalid) {
+          <p class="mt-1 text-xs text-rose-600">El motivo es obligatorio (máx. 120).</p>
+        }
+      </div>
+
+      <div>
+        <label for="notas" class="lbl">Notas adicionales <span class="text-slate-400">(opcional)</span></label>
+        <textarea id="notas" formControlName="notas" rows="2" class="input"></textarea>
+      </div>
+
+      @if (errorForm()) {
+        <p class="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{{ errorForm() }}</p>
+      }
+
+      <div class="flex gap-3 pt-2">
+        <button type="submit" [disabled]="enviando()" class="rounded-lg bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60">
+          {{ enviando() ? 'Creando...' : 'Pedir cita' }}
+        </button>
+        <a routerLink="/citas" class="rounded-lg border border-slate-300 px-5 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50">
+          Cancelar
+        </a>
+      </div>
+    </form>
+  }
+</div>

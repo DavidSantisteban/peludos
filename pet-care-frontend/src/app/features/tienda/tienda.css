@@ -1,0 +1,19 @@
+/* Chips de categorias; el resto va por utility-classes en el HTML. */
+.chip {
+  border-radius: 9999px;
+  padding: 0.375rem 0.875rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  border: 1px solid rgb(203 213 225);
+  color: rgb(71 85 105);
+  background: white;
+  cursor: pointer;
+}
+.chip:hover {
+  background: rgb(248 250 252);
+}
+.chip-activa {
+  background: rgb(16 185 129);
+  border-color: rgb(16 185 129);
+  color: white;
+}

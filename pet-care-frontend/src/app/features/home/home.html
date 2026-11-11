@@ -1,0 +1,27 @@
+<div class="rounded-2xl bg-white p-8 shadow-sm">
+  <h1 class="text-2xl font-bold text-slate-800">
+    ¡Hola, {{ auth.usuario()?.nombre_completo }}!
+  </h1>
+
+  <p class="mt-2 text-slate-600">
+    Tu sesión funciona y este es el home.
+  </p>
+
+  <div class="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
+    <div class="rounded-xl border border-slate-200 p-4">
+      <span class="text-2xl">🐕</span>
+      <p class="mt-1 font-semibold text-slate-800">Mis mascotas</p>
+      <p class="text-sm text-slate-500">Llega en la fase F2</p>
+    </div>
+    <div class="rounded-xl border border-slate-200 p-4">
+      <span class="text-2xl">🛒</span>
+      <p class="mt-1 font-semibold text-slate-800">Tienda</p>
+      <p class="text-sm text-slate-500">Llega en la fase F2</p>
+    </div>
+    <div class="rounded-xl border border-slate-200 p-4">
+      <span class="text-2xl">🩺</span>
+      <p class="mt-1 font-semibold text-slate-800">Salud y citas</p>
+      <p class="text-sm text-slate-500">Llega en la fase F2</p>
+    </div>
+  </div>
+</div>

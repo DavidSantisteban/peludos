@@ -1,0 +1,88 @@
+<h1 class="text-2xl font-bold text-slate-800">Mi consultorio</h1>
+
+@if (cargando()) {
+  <p class="mt-8 text-sm text-slate-500">Cargando tu ficha y tus citas...</p>
+} @else if (error()) {
+  <div class="mt-8 rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-700">{{ error() }}</div>
+} @else {
+  <!-- ficha -->
+  @if (ficha(); as f) {
+    <div class="mt-4 rounded-2xl bg-white p-5 shadow-sm">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p class="text-lg font-semibold text-slate-800">{{ f.nombre_completo }}</p>
+          <p class="text-sm text-slate-500">{{ f.especialidad }} · Registro {{ f.numero_registro_profesional }}</p>
+          <p class="text-sm text-slate-400">🏥 {{ refs.nombreVeterinaria(f.id_veterinaria) }}@if (f.telefono) { · 📞 {{ f.telefono }} }</p>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- proximas -->
+  <h2 class="mt-8 text-lg font-bold text-slate-800">Próximas citas</h2>
+  @if (proximas().length === 0) {
+    <p class="mt-2 rounded-2xl bg-white p-6 text-sm text-slate-500 shadow-sm">No tienes citas pendientes.</p>
+  } @else {
+    <div class="mt-3 space-y-3">
+      @for (c of proximas(); track c.id_cita) {
+        <div class="rounded-2xl bg-white p-5 shadow-sm">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <p class="font-semibold text-slate-800">🕒 {{ fechaCita(c.fecha_cita) }}</p>
+              <p class="mt-0.5 text-sm text-slate-600">🐾 Mascota #{{ c.id_mascota }} · {{ c.motivo }}</p>
+            </div>
+            <span class="rounded-full px-2.5 py-0.5 text-xs font-medium {{ badgeEstado(c.estado) }}">{{ c.estado }}</span>
+          </div>
+
+          <div class="mt-3 flex flex-wrap gap-2">
+            @for (a of acciones(c.estado); track a.destino) {
+              <button
+                type="button"
+                (click)="cambiarEstado(c, a.destino)"
+                [disabled]="cambiando() !== null"
+                class="rounded-lg px-3 py-1.5 text-sm font-medium transition disabled:opacity-60 {{ a.clase }}"
+              >
+                {{ cambiando() === c.id_cita ? '...' : a.label }}
+              </button>
+            }
+            <button
+              type="button"
+              (click)="abrirChat(c.id_cita)"
+              class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+            >
+              {{ chatAbierto() === c.id_cita ? 'Cerrar chat' : '💬 Chat con el cliente' }}
+            </button>
+          </div>
+
+          @if (chatAbierto() === c.id_cita) {
+            <app-chat class="mt-4 block" [idCita]="c.id_cita" />
+          }
+
+          @if (avisos()[c.id_cita]) {
+            <p class="mt-3 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{{ avisos()[c.id_cita] }}</p>
+          }
+        </div>
+      }
+    </div>
+  }
+
+  <!-- historial -->
+  <h2 class="mt-8 text-lg font-bold text-slate-800">Historial</h2>
+  @if (historial().length === 0) {
+    <p class="mt-2 rounded-2xl bg-white p-6 text-sm text-slate-500 shadow-sm">No hay citas en el historial todavía.</p>
+  } @else {
+    <div class="mt-3 space-y-3">
+      @for (c of historial(); track c.id_cita) {
+        <div class="rounded-2xl bg-white p-5 shadow-sm">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <p class="font-semibold text-slate-700">🕒 {{ fechaCita(c.fecha_cita) }}</p>
+              <p class="mt-0.5 text-sm text-slate-500">🐾 Mascota #{{ c.id_mascota }} · {{ c.motivo }}</p>
+            </div>
+            <span class="rounded-full px-2.5 py-0.5 text-xs font-medium {{ badgeEstado(c.estado) }}">{{ c.estado }}</span>
+          </div>
+        </div>
+      }
+    </div>
+  }
+}

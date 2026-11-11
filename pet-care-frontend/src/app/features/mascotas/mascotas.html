@@ -1,0 +1,91 @@
+<div class="flex items-center justify-between">
+  <div>
+    <h1 class="text-2xl font-bold text-slate-800">Mis mascotas</h1>
+    <p class="mt-1 text-sm text-slate-500">Todas las mascotas que tienes registradas.</p>
+  </div>
+  <a
+    routerLink="/mascotas/nueva"
+    class="rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-700"
+  >
+    + Agregar mascota
+  </a>
+</div>
+
+@if (cargando()) {
+  <div class="mt-8 text-center text-sm text-slate-500">Cargando...</div>
+} @else if (error()) {
+  <div class="mt-8 rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-700">
+    {{ error() }}
+  </div>
+  <button type="button" (click)="cargar()" class="mt-3 text-sm font-semibold text-emerald-600 hover:underline">
+    Reintentar
+  </button>
+} @else if (lista().length === 0) {
+  <div class="mt-8 rounded-2xl bg-white p-10 text-center shadow-sm">
+    <span class="text-5xl">🐕</span>
+    <p class="mt-3 font-semibold text-slate-800">Aún no tienes mascotas registradas</p>
+    <p class="mt-1 text-sm text-slate-500">Agrega la primera para empezar a gestionar su salud y sus citas.</p>
+    <a
+      routerLink="/mascotas/nueva"
+      class="mt-5 inline-block rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-700"
+    >
+      Registrar mi primera mascota
+    </a>
+  </div>
+} @else {
+  <div class="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    @for (m of lista(); track m.id_mascota) {
+      <article class="rounded-2xl bg-white p-5 shadow-sm transition hover:shadow-md">
+        <div class="flex items-start justify-between">
+          <div>
+            <span class="text-3xl">{{ m.sexo === 'hembra' ? '♀️' : '♂️' }} {{ m.especie === 'Perro' ? '🐕' : m.especie === 'Gato' ? '🐈' : '🐾' }}</span>
+            <h2 class="mt-1 text-lg font-bold text-slate-800">{{ m.nombre }}</h2>
+            <p class="text-sm text-slate-500">{{ m.especie }} · {{ m.raza }}</p>
+          </div>
+          <span class="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-medium text-emerald-700">
+            {{ edad(m.fecha_nacimiento) }}
+          </span>
+        </div>
+
+        <dl class="mt-4 grid grid-cols-2 gap-x-3 gap-y-1 text-sm">
+          <dt class="text-slate-400">Sexo</dt>
+          <dd class="text-slate-700">{{ m.sexo }}</dd>
+          <dt class="text-slate-400">Peso</dt>
+          <dd class="text-slate-700">{{ m.peso_kg }} kg</dd>
+          <dt class="text-slate-400">Nacimiento</dt>
+          <dd class="text-slate-700">{{ m.fecha_nacimiento }}</dd>
+          <dt class="text-slate-400">Chip</dt>
+          <dd class="truncate text-slate-700">{{ m.numero_chip || '—' }}</dd>
+        @if (m.alergias) {
+          <dt class="col-span-2 mt-1 text-slate-400">Alergias</dt>
+          <dd class="col-span-2 text-slate-700">{{ m.alergias }}</dd>
+        }
+        </dl>
+
+        <div class="mt-4 flex gap-2">
+          <button
+            type="button"
+            (click)="abrir(m)"
+            class="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+          >
+            Editar
+          </button>
+          <a
+            [routerLink]="['/mascotas', m.id_mascota, 'salud']"
+            class="flex-1 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-center text-sm font-medium text-emerald-700 transition hover:bg-emerald-100"
+          >
+            Salud
+          </a>
+          <button
+            type="button"
+            (click)="darDeBaja(m)"
+            [disabled]="quitando() !== null"
+            class="rounded-lg border border-rose-200 px-3 py-2 text-sm font-medium text-rose-600 transition hover:bg-rose-50 disabled:opacity-50"
+          >
+            {{ quitando() === m.id_mascota ? 'Quitando...' : 'Dar de baja' }}
+          </button>
+        </div>
+      </article>
+    }
+  </div>
+}

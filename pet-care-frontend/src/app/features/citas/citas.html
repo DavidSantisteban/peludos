@@ -1,0 +1,71 @@
+<div class="flex items-center justify-between">
+  <div>
+    <h1 class="text-2xl font-bold text-slate-800">Mis citas</h1>
+    <p class="mt-1 text-sm text-slate-500">Consultas veterinarias de tus mascotas.</p>
+  </div>
+  <a
+    routerLink="/citas/nueva"
+    class="rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-700"
+  >
+    + Pedir cita
+  </a>
+</div>
+
+@if (cargando()) {
+  <p class="mt-8 text-center text-sm text-slate-500">Cargando citas...</p>
+} @else if (error()) {
+  <div class="mt-8 rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-700">{{ error() }}</div>
+} @else if (proximas().length === 0 && historial().length === 0) {
+  <div class="mt-8 rounded-2xl bg-white p-10 text-center shadow-sm">
+    <span class="text-5xl">🗓️</span>
+    <p class="mt-3 font-semibold text-slate-800">No tienes citas</p>
+    <p class="mt-1 text-sm text-slate-500">Pide una cita para tu mascota y chatea con el profesional.</p>
+    <a
+      routerLink="/citas/nueva"
+      class="mt-5 inline-block rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-700"
+    >
+      Pedir mi primera cita
+    </a>
+  </div>
+}
+
+@if (proximas().length > 0) {
+  <h2 class="mt-8 mb-2 text-sm font-semibold uppercase tracking-wide text-slate-400">Próximas</h2>
+  <div class="space-y-3">
+    @for (c of proximas(); track c.id_cita) {
+      <ng-container *ngTemplateOutlet="card; context: { $implicit: c }" />
+    }
+  </div>
+}
+
+@if (historial().length > 0) {
+  <h2 class="mt-6 mb-2 text-sm font-semibold uppercase tracking-wide text-slate-400">Historial</h2>
+  <div class="space-y-3 opacity-80">
+    @for (c of historial(); track c.id_cita) {
+      <ng-container *ngTemplateOutlet="card; context: { $implicit: c }" />
+    }
+  </div>
+}
+
+<ng-template #card let-c>
+  <a
+    [routerLink]="['/citas', c.id_cita]"
+    class="block rounded-2xl bg-white p-5 shadow-sm transition hover:shadow-md"
+  >
+    <div class="flex items-start justify-between gap-3">
+      <div>
+        <p class="font-semibold text-slate-800">{{ c.motivo }}</p>
+        <p class="mt-0.5 text-sm text-slate-500">
+          🕒 {{ c.fecha_cita.slice(0, 16).replace('T', ' ') }}
+        </p>
+        <p class="mt-0.5 text-sm text-slate-500">
+          🏥 {{ refs.nombreVeterinaria(c.id_veterinaria) }} · 👩‍⚕️ {{ refs.nombreProfesional(c.id_profesional) }}
+        </p>
+      </div>
+      <span class="rounded-full px-2.5 py-0.5 text-xs font-medium {{ badge(c.estado).clase }}">
+        {{ badge(c.estado).label }}
+      </span>
+    </div>
+    <p class="mt-2 text-xs text-emerald-600 font-medium">Abrir cita y chat →</p>
+  </a>
+</ng-template>

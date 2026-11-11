@@ -1,0 +1,86 @@
+<div class="rounded-2xl bg-white p-5 shadow-sm">
+  <div class="flex items-center justify-between">
+    <h2 class="text-lg font-bold text-slate-800">⏰ Recordatorios</h2>
+    <button
+      type="button"
+      (click)="abrirFormAlta()"
+      class="rounded-lg bg-emerald-600 px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-emerald-700"
+    >
+      Agregar
+    </button>
+  </div>
+
+  @if (cargando()) {
+    <p class="mt-4 text-sm text-slate-500">Cargando recordatorios...</p>
+  } @else if (error()) {
+    <p class="mt-4 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{{ error() }}</p>
+  } @else if (lista().length === 0 && !formVisible()) {
+    <p class="mt-4 text-sm text-slate-500">Sin recordatorios activos para esta mascota.</p>
+  }
+
+  @if (formVisible()) {
+    <form [formGroup]="form" (ngSubmit)="submit()" class="salud-form mt-4 rounded-xl border border-slate-200 p-4">
+      <p class="text-sm font-medium text-slate-600">
+        {{ editandoId() === null ? 'Nuevo recordatorio' : 'Editar recordatorio' }}
+      </p>
+      <div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <label class="fld">
+          <span>Título *</span>
+          <input type="text" formControlName="titulo" placeholder="Desparasitación" />
+        </label>
+        <label class="fld">
+          <span>Tipo *</span>
+          <input type="text" formControlName="tipo" placeholder="vacuna / baño / desparasitación" />
+        </label>
+        <label class="fld">
+          <span>Fecha y hora *</span>
+          <input type="datetime-local" formControlName="fecha_programada" [min]="ahora" />
+        </label>
+        <label class="fld">
+          <span>Frecuencia</span>
+          <input type="text" formControlName="frecuencia" placeholder="mensual (máx 20)" />
+        </label>
+      </div>
+      <label class="fld mt-3">
+        <span>Descripción</span>
+        <textarea formControlName="descripcion" rows="2"></textarea>
+      </label>
+      @if (errorForm()) {
+        <p class="mt-3 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{{ errorForm() }}</p>
+      }
+      <div class="mt-3 flex gap-2">
+        <button type="submit" [disabled]="guardando()" class="btn-primary">
+          {{ guardando() ? 'Guardando...' : 'Guardar' }}
+        </button>
+        <button type="button" (click)="cerrarForm()" class="btn-ghost">Cancelar</button>
+      </div>
+    </form>
+  }
+
+  @if (lista().length > 0) {
+    <ul class="mt-4 divide-y divide-slate-100">
+      @for (r of lista(); track r.id_recordatorio) {
+        <li class="flex items-start justify-between gap-3 py-3">
+          <div class="min-w-0">
+            <p class="font-semibold text-slate-800">
+              {{ r.titulo }}
+              <span class="ml-1 rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600">{{ r.tipo }}</span>
+            </p>
+            <p class="mt-0.5 text-sm text-slate-500">
+              Programa: {{ r.fecha_programada.slice(0, 16).replace('T', ' ') }}
+              @if (r.frecuencia) { · cada {{ r.frecuencia }} }
+              @if (r.notificado) { · notificado }
+            </p>
+            @if (r.descripcion) {
+              <p class="mt-0.5 text-sm text-slate-400">{{ r.descripcion }}</p>
+            }
+          </div>
+          <div class="flex shrink-0 gap-2">
+            <button (click)="abrirFormEdicion(r)" class="btn-ghost">Editar</button>
+            <button (click)="borrar(r)" class="btn-danger">Borrar</button>
+          </div>
+        </li>
+      }
+    </ul>
+  }
+</div>
