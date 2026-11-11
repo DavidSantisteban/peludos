@@ -35,7 +35,7 @@ export interface Recordatorio {
   descripcion?: string | null;
   tipo: string;
   fecha_programada: string; // ISO 8601
-  frecuencia?: string | null; // max 20
+  frecuencia?: string | null; // 'unica' | 'diaria' | 'semanal' | 'mensual' | 'anual'
   notificado?: boolean;
   fecha_notificacion?: string | null;
 }

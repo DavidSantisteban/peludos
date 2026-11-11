@@ -93,6 +93,10 @@ export class CitaNueva implements OnInit {
   async submit(): Promise<void> {
     if (this.form.invalid || this.enviando()) {
       this.form.markAllAsTouched();
+      // antes de esto el click con form incompleto no mostraba nada
+      // (parecia que el boton no funcionaba): mensaje visible por campo
+      // y global.
+      this.errorForm.set('Revisa los campos marcados: faltan datos obligatorios.');
       return;
     }
     const v = this.form.controls;

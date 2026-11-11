@@ -30,6 +30,8 @@ export class Pedidos implements OnInit {
 
   /** pedido que tiene el form de resena abierto. */
   resenaAbierta = signal<number | null>(null);
+  /** pedido con el detalle de productos desplegado. */
+  detalleAbierto = signal<number | null>(null);
   /** calificacion elegida por pedido (default 5). */
   calificaciones = signal<Record<number, number>>({});
   comentarios = signal<Record<number, string>>({});
@@ -102,6 +104,10 @@ export class Pedidos implements OnInit {
     if (this.resenaAbierta() === idPedido && !(idPedido in this.calificaciones())) {
       this.calificaciones.update((c) => ({ ...c, [idPedido]: 5 }));
     }
+  }
+
+  toggleDetalle(idPedido: number): void {
+    this.detalleAbierto.set(this.detalleAbierto() === idPedido ? null : idPedido);
   }
 
   setCalificacion(idPedido: number, valor: number): void {

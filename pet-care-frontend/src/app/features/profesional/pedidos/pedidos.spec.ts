@@ -60,4 +60,28 @@ describe('Pedidos de la veterinaria - el profesional despacha hasta enviado', ()
     expect(caja.componentInstance.puedeCancelar('confirmado')).toBe(true);
     expect(caja.componentInstance.puedeCancelar('procesando')).toBe(false);
   });
+
+  it('muestra quien pidio y despliega las lineas al abrir el detalle', async () => {
+    await caja.detectChanges();
+    await new Promise((r) => setTimeout(r));
+    const p = pedido('pendiente', 9);
+    p.cliente_nombre = 'Cliente Demo';
+    p.items = [
+      { id_producto: 3, nombre_producto: 'Collar antipulgas', cantidad: 2, precio_unitario: '8.50', subtotal: '17.00' },
+    ];
+    caja.componentInstance.lista.set([p]);
+    caja.detectChanges();
+
+    const html = caja.nativeElement as HTMLElement;
+    // quien lo pidio, no un numero de cliente
+    expect(html.textContent).toContain('Cliente Demo');
+    expect(html.textContent).not.toContain('Cliente #');
+
+    expect(html.textContent).toContain('Ver qué pidió el cliente');
+    expect(html.textContent).not.toContain('Collar antipulgas');
+    caja.componentInstance.toggleDetalle(9);
+    caja.detectChanges();
+    expect(html.textContent).toContain('Collar antipulgas × 2');
+    expect(html.textContent).toContain('17.00');
+  });
 });

@@ -64,6 +64,15 @@ export const TRANSICIONES_PROFESIONAL_PEDIDO: Record<string, string[]> = {
 };
 
 /** Pedido (PedidoResponse). */
+/** Linea del pedido (PedidoItemResponse): el detalle de que compro. */
+export interface PedidoItem {
+  id_producto: number;
+  nombre_producto: string;
+  cantidad: number;
+  precio_unitario: string | number;
+  subtotal: string | number;
+}
+
 export interface Pedido {
   id_pedido: number;
   id_usuario: number;
@@ -76,4 +85,8 @@ export interface Pedido {
   direccion_entrega: string;
   notas?: string | null;
   fecha_entrega?: string | null;
+  /** Enriquecidos por el backend: lineas del carrito y nombre de quien
+   * compro (la lista de la clinica lo muestra). */
+  items?: PedidoItem[];
+  cliente_nombre?: string | null;
 }

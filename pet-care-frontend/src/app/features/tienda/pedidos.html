@@ -44,6 +44,28 @@
           </span>
         </div>
 
+        @if (p.items && p.items.length > 0) {
+          <div class="mt-3 border-t border-slate-100 pt-3">
+            <button
+              type="button"
+              (click)="toggleDetalle(p.id_pedido)"
+              class="rounded-lg bg-slate-50 px-3 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-slate-100"
+            >
+              {{ detalleAbierto() === p.id_pedido ? 'Ocultar detalle' : '🛍️ Ver qué pedí' }}
+            </button>
+            @if (detalleAbierto() === p.id_pedido) {
+              <ul class="mt-3 space-y-1.5">
+                @for (it of p.items; track it.id_producto) {
+                  <li class="flex items-center justify-between gap-3 text-sm">
+                    <span class="text-slate-700">{{ it.nombre_producto }} × {{ it.cantidad }}</span>
+                    <span class="font-medium text-slate-600">$ {{ dinero(it.subtotal) }}</span>
+                  </li>
+                }
+              </ul>
+            }
+          </div>
+        }
+
         @if (puedeCancelar(p) || puedeConfirmar(p)) {
           <div class="mt-3 border-t border-slate-100 pt-3">
             <div class="flex flex-wrap gap-2">

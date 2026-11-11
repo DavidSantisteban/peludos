@@ -294,3 +294,56 @@ def test_lista_recordatorio_existente_con_fecha_programada_pasada():
 
     assert response.status_code == 200
     assert response.json()[0]["titulo"] == "Control vencido"
+
+
+def test_frecuencia_es_lista_cerrada_no_texto_libre():
+    """La frecuencia solo acepta la lista compartida con el select del front."""
+    reset_db()
+    id_mascota, token = create_pet_context()
+
+    for invalida in ("cada semana", "semanal2", "bimestral"):
+        response = client.post(
+            "/recordatorios",
+            json=reminder_payload(id_mascota, frecuencia=invalida),
+            headers={"Authorization": f"Bearer {token}"},
+        )
+        assert response.status_code == 422
+
+    respuesta = client.post(
+        "/recordatorios",
+        json=reminder_payload(id_mascota, frecuencia="bimestral"),
+        headers={"Authorization": f"Bearer {token}"},
+    )
+    assert "Frecuencia inválida" in str(respuesta.json()["detail"])
+
+
+def test_frecuencia_normaliza_mayusculas_y_espacios():
+    reset_db()
+    id_mascota, token = create_pet_context()
+
+    response = client.post(
+        "/recordatorios",
+        json=reminder_payload(id_mascota, frecuencia="  MENSUAL "),
+        headers={"Authorization": f"Bearer {token}"},
+    )
+
+    assert response.status_code == 201
+    assert response.json()["frecuencia"] == "mensual"
+
+
+def test_actualizar_frecuencia_invalida_tambien_se_rechaza():
+    reset_db()
+    id_mascota, token = create_pet_context()
+    id_recordatorio = client.post(
+        "/recordatorios",
+        json=reminder_payload(id_mascota),
+        headers={"Authorization": f"Bearer {token}"},
+    ).json()["id_recordatorio"]
+
+    response = client.patch(
+        f"/recordatorios/{id_recordatorio}",
+        json={"frecuencia": "cuando se acuerde"},
+        headers={"Authorization": f"Bearer {token}"},
+    )
+
+    assert response.status_code == 422

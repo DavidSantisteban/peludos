@@ -3,6 +3,10 @@ from typing import Optional
 
 from pydantic import BaseModel, ConfigDict, field_validator
 
+# La frecuencia no es texto libre: es una lista cerrada que el front
+# muestra como select (misma lista que se valida aca).
+FRECUENCIAS = ("unica", "diaria", "semanal", "mensual", "anual")
+
 
 def _validar_texto_obligatorio(valor: str, longitud_maxima: int) -> str:
     valor = valor.strip()
@@ -46,6 +50,22 @@ def _validar_fecha_notificacion(valor: Optional[datetime]) -> Optional[datetime]
     return valor
 
 
+def _validar_frecuencia_lista(valor: Optional[str]) -> Optional[str]:
+    """Normaliza y valida contra la lista cerrada de frecuencias."""
+    if valor is None:
+        return None
+    valor = valor.strip().lower()
+    if not valor:
+        raise ValueError(
+            "no puede ser una cadena vacía o solo espacios; omite el campo en su lugar"
+        )
+    if valor not in FRECUENCIAS:
+        raise ValueError(
+            f"Frecuencia inválida. Valores permitidos: {', '.join(FRECUENCIAS)}"
+        )
+    return valor
+
+
 class RecordatorioBase(BaseModel):
     """Campos compartidos entre creación y lectura."""
 
@@ -76,7 +96,7 @@ class RecordatorioBase(BaseModel):
     @field_validator("frecuencia")
     @classmethod
     def validar_frecuencia(cls, valor: Optional[str]) -> Optional[str]:
-        return _validar_texto_opcional(valor, 20)
+        return _validar_frecuencia_lista(valor)
 
 
 class RecordatorioCreate(RecordatorioBase):
@@ -123,7 +143,7 @@ class RecordatorioUpdate(BaseModel):
     @field_validator("frecuencia")
     @classmethod
     def validar_frecuencia(cls, valor: Optional[str]) -> Optional[str]:
-        return _validar_texto_opcional(valor, 20)
+        return _validar_frecuencia_lista(valor)
 
     @field_validator("fecha_programada")
     @classmethod

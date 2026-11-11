@@ -20,8 +20,12 @@ export class AdminUsuarios implements OnInit {
   error = signal<string | null>(null);
   lista = signal<Usuario[]>([]);
 
-  filtroRol = signal<'todos' | 'cliente' | 'profesional' | 'administrador'>('todos');
+  filtroRol = signal<'todos' | 'cliente' | 'profesional' | 'gestor' | 'administrador'>('todos');
   filtroActivo = signal<'todos' | 'activos' | 'inactivos'>('todos');
+
+  /** Roles que el backend deja asignar desde aqui (schemas/usuario.py):
+   * profesional y gestor nacen con su ficha, no se cambian a mano. */
+  rolesCambiables = ['cliente', 'administrador'];
   /** id de usuario con el menu de rol abierto. */
   rolAbierto = signal<number | null>(null);
   cambiando = signal<number | null>(null);
@@ -57,6 +61,10 @@ export class AdminUsuarios implements OnInit {
 
   async cambiarActivo(u: Usuario): Promise<void> {
     if (this.cambiando() !== null) return;
+    // desactivar corta el acceso: pide confirmacion; reactivar no
+    if (u.activo && !confirm(`¿Desactivar la cuenta de ${u.nombre_completo} (${u.correo_electronico})? Ya no podrá iniciar sesión.`)) {
+      return;
+    }
     this.cambiando.set(u.id_usuario);
     try {
       const actualizado = await this.service.cambiarActivo(u.id_usuario, !u.activo);

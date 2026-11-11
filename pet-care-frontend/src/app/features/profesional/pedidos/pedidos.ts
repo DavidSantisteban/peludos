@@ -24,6 +24,12 @@ export class PedidosVeterinaria implements OnInit {
   enCurso = signal<number | null>(null);
   /** aviso por pedido: 'Estado...' o un error corto */
   avisos = signal<Record<number, string>>({});
+  /** pedido con el detalle de productos desplegado. */
+  detalleAbierto = signal<number | null>(null);
+
+  toggleDetalle(idPedido: number): void {
+    this.detalleAbierto.set(this.detalleAbierto() === idPedido ? null : idPedido);
+  }
 
   ngOnInit(): void {
     void this.cargar();

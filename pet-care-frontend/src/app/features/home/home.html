@@ -25,6 +25,30 @@
         <p class="text-sm text-slate-500">Despacha las compras de tus clientes.</p>
       </a>
     </div>
+  } @else if (auth.usuario()?.rol === 'gestor') {
+    <p class="mt-2 text-slate-600">La recepción de tu clínica: agenda del equipo, personal, catálogo y pedidos.</p>
+    <div class="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <a routerLink="/gestor" class="rounded-xl border border-slate-200 p-5 transition hover:border-emerald-300 hover:bg-emerald-50/50">
+        <span class="text-2xl">🏥</span>
+        <p class="mt-1 font-semibold text-slate-800">Agenda de la clínica</p>
+        <p class="text-sm text-slate-500">Todas las citas del equipo: confirmar, reprogramar y reasignar.</p>
+      </a>
+      <a routerLink="/gestor/personal" class="rounded-xl border border-slate-200 p-5 transition hover:border-emerald-300 hover:bg-emerald-50/50">
+        <span class="text-2xl">👥</span>
+        <p class="mt-1 font-semibold text-slate-800">Personal</p>
+        <p class="text-sm text-slate-500">Fichas y cuentas de login de tu equipo.</p>
+      </a>
+      <a routerLink="/gestor/catalogo" class="rounded-xl border border-slate-200 p-5 transition hover:border-emerald-300 hover:bg-emerald-50/50">
+        <span class="text-2xl">📦</span>
+        <p class="mt-1 font-semibold text-slate-800">Catálogo</p>
+        <p class="text-sm text-slate-500">Los productos de tu clínica en la tienda.</p>
+      </a>
+      <a routerLink="/gestor/pedidos" class="rounded-xl border border-slate-200 p-5 transition hover:border-emerald-300 hover:bg-emerald-50/50">
+        <span class="text-2xl">🧾</span>
+        <p class="mt-1 font-semibold text-slate-800">Pedidos</p>
+        <p class="text-sm text-slate-500">Despacha las compras de tus clientes.</p>
+      </a>
+    </div>
   } @else {
     <p class="mt-2 text-slate-600">Tus mascotas, la tienda y sus citas, todo desde acá.</p>
     <div class="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">

@@ -147,6 +147,19 @@ describe('Home - una vista por rol', () => {
     expect(html.textContent).toContain('Ir al panel de administración');
   });
 
+  it('el gestor ve su clinica, no el home del cliente (regresion)', () => {
+    const html = (montar('gestor').nativeElement as HTMLElement);
+    const rutas = enlaces(html);
+    expect(rutas).toContain('/gestor');
+    expect(rutas).toContain('/gestor/personal');
+    expect(rutas).toContain('/gestor/catalogo');
+    expect(rutas).toContain('/gestor/pedidos');
+    // nada de accesos de cliente: con esos enlaces el gestor daria 403 o 404
+    expect(rutas).not.toContain('/mascotas');
+    expect(rutas).not.toContain('/pedidos');
+    expect(html.textContent).toContain('Agenda de la clínica');
+  });
+
   it('el cliente ve el bloque de recordatorios con nombre de mascota y urgencia', async () => {
     caja = montar('cliente', [recordatorio(1, -2), recordatorio(2, 3), recordatorio(3, 30)]);
     await cargado();

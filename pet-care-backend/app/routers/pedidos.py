@@ -18,6 +18,7 @@ from app.crud.profesional import get_profesional_by_id_usuario
 from app.crud.gestor_veterinaria import get_gestor_by_id_usuario
 from app.crud.veterinaria import get_veterinaria_by_id
 from app.database import get_db
+from app.models.detalle_carrito import DetalleCarrito
 from app.models.pedido import Pedido
 from app.models.producto import Producto
 from app.models.usuario import Usuario
@@ -59,6 +60,48 @@ def get_pedido_del_usuario(db: Session, id_pedido: int, id_usuario: int) -> Pedi
             status_code=status.HTTP_404_NOT_FOUND, detail="Pedido no encontrado"
         )
     return pedido
+
+
+def detallar_pedidos(db: Session, pedidos: list[Pedido]) -> list[dict]:
+    """Completa cada pedido con sus lineas y el nombre de quien compro.
+
+    Los items viven en detalle_carrito (via id_carrito) y el nombre en
+    usuarios (via id_usuario): dos consultas en lote para no caer en N+1
+    en los listados.
+    """
+    if not pedidos:
+        return []
+    filas = (
+        db.query(DetalleCarrito, Producto)
+        .join(Producto, Producto.id_producto == DetalleCarrito.id_producto)
+        .filter(DetalleCarrito.id_carrito.in_([p.id_carrito for p in pedidos]))
+        .order_by(DetalleCarrito.id_detalle_carrito)
+        .all()
+    )
+    usuarios = (
+        db.query(Usuario)
+        .filter(Usuario.id_usuario.in_([p.id_usuario for p in pedidos]))
+        .all()
+    )
+    nombres = {u.id_usuario: u.nombre_completo for u in usuarios}
+    items_por_carrito: dict[int, list[dict]] = {}
+    for detalle, producto in filas:
+        items_por_carrito.setdefault(detalle.id_carrito, []).append(
+            {
+                "id_producto": detalle.id_producto,
+                "nombre_producto": producto.nombre_producto,
+                "cantidad": detalle.cantidad,
+                "precio_unitario": detalle.precio_unitario,
+                "subtotal": detalle.subtotal,
+            }
+        )
+    respuestas = []
+    for pedido in pedidos:
+        datos = PedidoResponse.model_validate(pedido).model_dump(mode="python")
+        datos["items"] = items_por_carrito.get(pedido.id_carrito, [])
+        datos["cliente_nombre"] = nombres.get(pedido.id_usuario)
+        respuestas.append(datos)
+    return respuestas
 
 
 def validar_carrito_para_pedido(
@@ -188,7 +231,7 @@ def create_my_pedido(
     carrito.estado = "comprado"
     db.commit()
     db.refresh(pedido)
-    return pedido
+    return detallar_pedidos(db, [pedido])[0]
 
 
 @router.get("", response_model=list[PedidoResponse])
@@ -196,7 +239,7 @@ def list_my_pedidos(
     usuario_actual: Usuario = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    return get_pedidos_by_usuario(db, usuario_actual.id_usuario)
+    return detallar_pedidos(db, get_pedidos_by_usuario(db, usuario_actual.id_usuario))
 
 
 @router.get("/todos", response_model=list[PedidoResponse])
@@ -206,7 +249,7 @@ def list_todos_pedidos(
 ):
     """Listado global de pedidos. Solo administradores (supervision)."""
     del _administrador
-    return get_pedidos_todos(db)
+    return detallar_pedidos(db, get_pedidos_todos(db))
 
 
 @router.get("/mi-veterinaria", response_model=list[PedidoResponse])
@@ -235,7 +278,7 @@ def list_pedidos_mi_veterinaria(
                 detail="El usuario autenticado no tiene una ficha de profesional",
             )
         id_veterinaria = profesional.id_veterinaria
-    return get_pedidos_by_veterinaria(db, id_veterinaria)
+    return detallar_pedidos(db, get_pedidos_by_veterinaria(db, id_veterinaria))
 
 
 @router.get("/{id_pedido}", response_model=PedidoResponse)
@@ -244,7 +287,8 @@ def get_my_pedido(
     usuario_actual: Usuario = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    return get_pedido_del_usuario(db, id_pedido, usuario_actual.id_usuario)
+    pedido = get_pedido_del_usuario(db, id_pedido, usuario_actual.id_usuario)
+    return detallar_pedidos(db, [pedido])[0]
 
 
 @router.patch("/{id_pedido}", response_model=PedidoResponse)
@@ -264,7 +308,7 @@ def update_my_pedido(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="El pedido ya fue confirmado y no se puede editar",
         )
-    return update_pedido(db, pedido, pedido_data)
+    return detallar_pedidos(db, [update_pedido(db, pedido, pedido_data)])[0]
 
 
 def reponer_stock_de_pedido(db: Session, pedido: Pedido) -> None:
@@ -351,4 +395,4 @@ def update_pedido_estado(
     pedido.estado_pedido = nuevo
     db.commit()
     db.refresh(pedido)
-    return pedido
+    return detallar_pedidos(db, [pedido])[0]
