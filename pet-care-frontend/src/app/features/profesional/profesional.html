@@ -21,6 +21,60 @@
     </div>
   }
 
+  <!-- agenda del dia -->
+  <h2 class="mt-8 text-lg font-bold text-slate-800">Agenda de hoy</h2>
+  @if (agendaHoy().length === 0) {
+    <p class="mt-2 rounded-2xl bg-white p-6 text-sm text-slate-500 shadow-sm">No tienes citas para hoy.</p>
+  } @else {
+    <div class="mt-3 space-y-3">
+      @for (c of agendaHoy(); track c.id_cita) {
+        <div class="flex flex-wrap items-start justify-between gap-4 rounded-2xl bg-white p-5 shadow-sm">
+          <div class="flex min-w-0 flex-1 items-start gap-4">
+            <div class="flex flex-col items-center rounded-xl bg-emerald-50 px-4 py-2">
+              <span class="text-2xl font-bold text-emerald-700">{{ horaCita(c.fecha_cita) }}</span>
+              <span class="text-[10px] font-semibold uppercase tracking-wide text-emerald-600">Hoy</span>
+            </div>
+            <div class="min-w-0">
+              <p class="font-semibold text-slate-800">🐾 {{ nombreMascota(c) }} · {{ c.motivo }}</p>
+              @if (c.notas) {
+                <p class="mt-0.5 line-clamp-1 text-sm text-slate-500">📝 {{ c.notas }}</p>
+              }
+
+              <div class="mt-3 flex flex-wrap gap-2">
+                @for (a of acciones(c.estado); track a.destino) {
+                  <button
+                    type="button"
+                    (click)="cambiarEstado(c, a.destino)"
+                    [disabled]="cambiando() !== null"
+                    class="rounded-lg px-3 py-1.5 text-sm font-medium transition disabled:opacity-60 {{ a.clase }}"
+                  >
+                    {{ cambiando() === c.id_cita ? '...' : a.label }}
+                  </button>
+                }
+                <button
+                  type="button"
+                  (click)="abrirChat(c.id_cita)"
+                  class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+                >
+                  {{ chatAbierto() === c.id_cita ? 'Cerrar chat' : '💬 Chat con el cliente' }}
+                </button>
+              </div>
+
+              @if (chatAbierto() === c.id_cita) {
+                <app-chat class="mt-4 block" [idCita]="c.id_cita" />
+              }
+
+              @if (avisos()[c.id_cita]) {
+                <p class="mt-3 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{{ avisos()[c.id_cita] }}</p>
+              }
+            </div>
+          </div>
+          <span class="rounded-full px-2.5 py-0.5 text-xs font-medium {{ badgeEstado(c.estado) }}">{{ c.estado }}</span>
+        </div>
+      }
+    </div>
+  }
+
   <!-- proximas -->
   <h2 class="mt-8 text-lg font-bold text-slate-800">Próximas citas</h2>
   @if (proximas().length === 0) {
@@ -32,7 +86,7 @@
           <div class="flex flex-wrap items-start justify-between gap-3">
             <div>
               <p class="font-semibold text-slate-800">🕒 {{ fechaCita(c.fecha_cita) }}</p>
-              <p class="mt-0.5 text-sm text-slate-600">🐾 Mascota #{{ c.id_mascota }} · {{ c.motivo }}</p>
+              <p class="mt-0.5 text-sm text-slate-600">🐾 {{ nombreMascota(c) }} · {{ c.motivo }}</p>
             </div>
             <span class="rounded-full px-2.5 py-0.5 text-xs font-medium {{ badgeEstado(c.estado) }}">{{ c.estado }}</span>
           </div>
@@ -80,7 +134,7 @@
           <div class="flex flex-wrap items-start justify-between gap-3">
             <div>
               <p class="font-semibold text-slate-700">🕒 {{ fechaCita(c.fecha_cita) }}</p>
-              <p class="mt-0.5 text-sm text-slate-500">🐾 Mascota #{{ c.id_mascota }} · {{ c.motivo }}</p>
+              <p class="mt-0.5 text-sm text-slate-500">🐾 {{ nombreMascota(c) }} · {{ c.motivo }}</p>
             </div>
             <span class="rounded-full px-2.5 py-0.5 text-xs font-medium {{ badgeEstado(c.estado) }}">{{ c.estado }}</span>
           </div>
