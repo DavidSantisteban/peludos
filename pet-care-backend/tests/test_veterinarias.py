@@ -76,7 +76,6 @@ def payload_veterinaria_valida(**kwargs) -> dict:
         "horario_atencion": "Lunes a domingo 09:00 - 18:00",
         "latitud": "-33.456789",
         "longitud": "-70.654321",
-        "calificacion_promedio": "4.80",
     }
     datos.update(kwargs)
     return datos
@@ -98,7 +97,7 @@ def test_create_and_list_veterinarias_for_current_user():
     assert payload["direccion"] == "Av. Principal 123"
     assert payload["telefono"] == "+56 9 1234 5678"
     assert payload["correo_electronico"] == "contacto@buenasmascotas.cl"
-    assert float(payload["calificacion_promedio"]) == 4.8
+    assert float(payload["calificacion_promedio"]) == 0.0
     assert payload["activo"] is True
 
     listing = client.get(
@@ -122,12 +121,12 @@ def test_update_and_soft_delete_veterinaria():
 
     response = client.patch(
         f"/veterinarias/{veterinaria_id}",
-        json={"nombre_comercial": "      vet del barrio   ", "calificacion_promedio": "4.90"},
+        json={"nombre_comercial": "      vet del barrio   "},
         headers={"Authorization": f"Bearer {token}"},
     )
     assert response.status_code == 200
     assert response.json()["nombre_comercial"] == "Vet Del Barrio"
-    assert float(response.json()["calificacion_promedio"]) == 4.9
+    assert float(response.json()["calificacion_promedio"]) == 0.0
 
     response = client.delete(
         f"/veterinarias/{veterinaria_id}",

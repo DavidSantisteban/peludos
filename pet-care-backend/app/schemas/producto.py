@@ -127,6 +127,24 @@ class ProductoUpdate(BaseModel):
         return _validar_stock(valor) if valor is not None else valor
 
 
+class ProductoPublicoResponse(BaseModel):
+    """Vista pública del catálogo: nunca expone precio_compra."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id_producto: int
+    id_veterinaria: int
+    nombre_producto: str
+    descripcion: Optional[str] = None
+    categoria: Optional[str] = None
+    precio_venta: Decimal
+    stock: int
+    unidad_medida: Optional[str] = None
+    imagen_url: Optional[str] = None
+    activo: bool
+    fecha_creacion: datetime
+
+
 class ProductoResponse(ProductoBase):
     model_config = ConfigDict(from_attributes=True)
 

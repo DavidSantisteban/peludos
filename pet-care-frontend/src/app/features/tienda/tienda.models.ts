@@ -6,7 +6,6 @@ export interface Producto {
   nombre_producto: string;
   descripcion?: string | null;
   categoria?: string | null;
-  precio_compra: string | number;
   precio_venta: string | number;
   stock: number;
   unidad_medida?: string | null;

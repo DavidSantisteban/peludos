@@ -1,9 +1,6 @@
 from datetime import datetime, timedelta, timezone
 from typing import Optional
 
-from datetime import datetime, timedelta, timezone
-from typing import Optional
-
 from jose import JWTError, jwt
 from passlib.context import CryptContext
 from fastapi import Depends, HTTPException, status
@@ -80,9 +77,14 @@ def get_current_user(
     if id_usuario_str is None:
         raise credentials_exception
 
+    try:
+        id_usuario = int(id_usuario_str)
+    except (ValueError, TypeError):
+        raise credentials_exception
+
     usuario = (
         db.query(Usuario)
-        .filter(Usuario.id_usuario == int(id_usuario_str))
+        .filter(Usuario.id_usuario == id_usuario)
         .first()
     )
     if usuario is None:

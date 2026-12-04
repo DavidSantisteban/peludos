@@ -192,3 +192,37 @@ def test_admin_actualiza_y_desactiva_ficha():
         "/gestores-veterinaria", headers={"Authorization": f"Bearer {token_admin}"}
     )
     assert len(listado.json()) == 0
+
+
+def test_cliente_no_puede_listar_ni_ver_detalle_de_gestores():
+    reset_db()
+    _, token_admin = create_user_and_token("admin-g@test.com", rol="administrador")
+    _, token_cliente = create_user_and_token("cliente-g@test.com", rol="cliente")
+    id_veterinaria = crear_veterinaria_activa()
+    ficha = client.post(
+        "/gestores-veterinaria",
+        json=payload_gestor_valido(id_veterinaria),
+        headers={"Authorization": f"Bearer {token_admin}"},
+    ).json()
+
+    assert (
+        client.get(
+            "/gestores-veterinaria",
+            headers={"Authorization": f"Bearer {token_cliente}"},
+        ).status_code
+        == 403
+    )
+    assert (
+        client.get(
+            f"/gestores-veterinaria/veterinaria/{id_veterinaria}",
+            headers={"Authorization": f"Bearer {token_cliente}"},
+        ).status_code
+        == 403
+    )
+    assert (
+        client.get(
+            f"/gestores-veterinaria/{ficha['id_gestor']}",
+            headers={"Authorization": f"Bearer {token_cliente}"},
+        ).status_code
+        == 403
+    )

@@ -3,6 +3,20 @@ from typing import Optional
 
 from pydantic import BaseModel, EmailStr, ConfigDict, field_validator
 
+from app.schemas.validadores import (
+    validar_contrasena_inicial,
+    validar_telefono_opcional,
+)
+
+
+def _validar_nombre_usuario(valor: str) -> str:
+    valor = valor.strip()
+    if not valor:
+        raise ValueError("no puede estar vacío ni contener solo espacios")
+    if len(valor) > 100:
+        raise ValueError("no puede superar los 100 caracteres")
+    return valor
+
 
 class UsuarioBase(BaseModel):
     """Campos comunes compartidos entre creación y lectura."""
@@ -12,11 +26,26 @@ class UsuarioBase(BaseModel):
     telefono: Optional[str] = None
     direccion: Optional[str] = None
 
+    @field_validator("nombre_completo")
+    @classmethod
+    def validar_nombre_completo(cls, valor: str) -> str:
+        return _validar_nombre_usuario(valor)
+
+    @field_validator("telefono")
+    @classmethod
+    def validar_telefono(cls, valor: Optional[str]) -> Optional[str]:
+        return validar_telefono_opcional(valor)
+
 
 class UsuarioCreate(UsuarioBase):
     """Lo que se recibe al registrar un usuario (incluye password en texto plano, solo de entrada)."""
 
     contrasena: str
+
+    @field_validator("contrasena")
+    @classmethod
+    def validar_contrasena(cls, valor: str) -> str:
+        return validar_contrasena_inicial(valor)
 
 
 class UsuarioUpdate(BaseModel):
@@ -25,6 +54,16 @@ class UsuarioUpdate(BaseModel):
     nombre_completo: Optional[str] = None
     telefono: Optional[str] = None
     direccion: Optional[str] = None
+
+    @field_validator("nombre_completo")
+    @classmethod
+    def validar_nombre_completo(cls, valor: Optional[str]) -> Optional[str]:
+        return _validar_nombre_usuario(valor) if valor is not None else valor
+
+    @field_validator("telefono")
+    @classmethod
+    def validar_telefono(cls, valor: Optional[str]) -> Optional[str]:
+        return validar_telefono_opcional(valor)
 
 class UsuarioResponse(UsuarioBase):
     """Lo que se devuelve al cliente. NUNCA incluye contrasena_hash."""

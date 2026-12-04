@@ -40,7 +40,7 @@ export class CatalogoService {
   private http = inject(HttpClient);
 
   listar(): Promise<Producto[]> {
-    return firstValueFrom(this.http.get<Producto[]>('/productos'));
+    return firstValueFrom(this.http.get<Producto[]>('/productos/mi-veterinaria'));
   }
 
   crear(datos: ProductoDatos): Promise<Producto> {

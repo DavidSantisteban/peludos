@@ -2,6 +2,7 @@ from typing import Optional
 
 from sqlalchemy.orm import Session
 
+from app.models.gestor_veterinaria import GestorVeterinaria
 from app.models.profesional import Profesional
 from app.models.usuario import Usuario
 from app.schemas.usuario import UsuarioCreate, UsuarioUpdate, UsuarioRolUpdate
@@ -77,31 +78,63 @@ def contar_usuarios_activos_con_rol(db: Session, rol: str) -> int:
     )
 
 
+def tiene_ficha_laboral_activa(db: Session, id_usuario: int) -> bool:
+    """True si el usuario tiene ficha activa de profesional o gestor."""
+    prof = (
+        db.query(Profesional)
+        .filter(
+            Profesional.id_usuario == id_usuario,
+            Profesional.activo.is_(True),
+        )
+        .first()
+    )
+    if prof is not None:
+        return True
+    gestor = (
+        db.query(GestorVeterinaria)
+        .filter(
+            GestorVeterinaria.id_usuario == id_usuario,
+            GestorVeterinaria.activo.is_(True),
+        )
+        .first()
+    )
+    return gestor is not None
+
+
+def _sincronizar_fichas_laborales(
+    db: Session, id_usuario: int, activo: bool
+) -> None:
+    prof = (
+        db.query(Profesional)
+        .filter(Profesional.id_usuario == id_usuario)
+        .first()
+    )
+    if prof is not None:
+        prof.activo = activo
+    gestor = (
+        db.query(GestorVeterinaria)
+        .filter(GestorVeterinaria.id_usuario == id_usuario)
+        .first()
+    )
+    if gestor is not None:
+        gestor.activo = activo
+
+
 def desactivar_usuario(db: Session, usuario: Usuario) -> Usuario:
-    """Soft delete: marca el usuario como inactivo en vez de borrarlo físicamente."""
+    """Soft delete: marca el usuario como inactivo y sincroniza su ficha laboral."""
     usuario.activo = False
+    _sincronizar_fichas_laborales(db, usuario.id_usuario, False)
     db.commit()
     db.refresh(usuario)
     return usuario
 
 
 def cambiar_activo_usuario(db: Session, usuario: Usuario, activo: bool) -> Usuario:
-    """Activa o desactiva la cuenta y sincroniza su ficha de profesional.
-
-    Si el usuario tiene una ficha de profesional vinculada, la ficha cambia
-    al mismo estado: no tiene sentido un login habilitado con ficha inactiva
-    ni una ficha activa sin cuenta para entrar al portal.
-    """
+    """Activa o desactiva la cuenta y sincroniza su ficha de profesional o gestor."""
     cambio = activo != usuario.activo
     usuario.activo = activo
     if cambio:
-        ficha = (
-            db.query(Profesional)
-            .filter(Profesional.id_usuario == usuario.id_usuario)
-            .first()
-        )
-        if ficha is not None:
-            ficha.activo = activo
+        _sincronizar_fichas_laborales(db, usuario.id_usuario, activo)
     db.commit()
     db.refresh(usuario)
     return usuario

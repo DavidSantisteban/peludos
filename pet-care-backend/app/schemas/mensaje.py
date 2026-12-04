@@ -26,9 +26,12 @@ class MensajeBase(BaseModel):
 
 
 class MensajeCreate(MensajeBase):
-    """Lo que recibe el backend al enviar un mensaje."""
+    """Lo que recibe el backend al enviar un mensaje.
 
-    pass
+    Exige id_cita para acotar la mensajería a los participantes reales de una cita.
+    """
+
+    id_cita: int
 
 
 class MensajeResponse(MensajeBase):

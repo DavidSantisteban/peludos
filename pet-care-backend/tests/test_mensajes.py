@@ -1,3 +1,5 @@
+from datetime import date, datetime, timedelta, timezone
+
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
@@ -5,12 +7,18 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from app.core.security import create_access_token
+from app.crud.cita_veterinaria import create_cita
+from app.crud.mascota import create_mascota
+from app.crud.profesional import create_profesional
 from app.crud.usuario import create_usuario
+from app.crud.veterinaria import create_veterinaria
 from app.database import Base, get_db
 from app.main import app
-from app.models.usuario import Usuario
-from app.models.veterinaria import Veterinaria
+from app.schemas.cita_veterinaria import CitaVeterinariaCreate
+from app.schemas.mascota import MascotaCreate
+from app.schemas.profesional import ProfesionalCreate
 from app.schemas.usuario import UsuarioCreate
+from app.schemas.veterinaria import VeterinariaCreate
 
 SQLALCHEMY_DATABASE_URL = "sqlite:///:memory:"
 engine = create_engine(
@@ -46,7 +54,7 @@ def reset_db():
     Base.metadata.create_all(bind=engine)
 
 
-def create_user_and_token(email: str = "usuario@test.com") -> tuple[Usuario, str]:
+def create_user_and_token(email: str = "usuario@test.com", rol: str = "cliente") -> tuple[int, str]:
     db = TestingSessionLocal()
     usuario = create_usuario(
         db,
@@ -56,58 +64,144 @@ def create_user_and_token(email: str = "usuario@test.com") -> tuple[Usuario, str
             contrasena="secret123",
         ),
     )
+    if rol != "cliente":
+        usuario.rol = rol
+        db.commit()
+        db.refresh(usuario)
     token = create_access_token({"sub": str(usuario.id_usuario)})
     id_usuario = usuario.id_usuario
     db.close()
     return id_usuario, token
 
 
+def crear_contexto_cita() -> dict:
+    """Crea cliente + profesional + veterinaria + mascota + cita para mensajeria."""
+    id_cliente, token_cliente = create_user_and_token("cliente-msg@test.com")
+    id_prof_usuario, token_prof = create_user_and_token("prof-msg@test.com", rol="profesional")
+    db = TestingSessionLocal()
+    vet = create_veterinaria(
+        db,
+        VeterinariaCreate(
+            nombre_comercial="Buenas Mascotas Clinic",
+            direccion="Av. Principal 123",
+            telefono="+56 9 1234 5678",
+        ),
+    )
+    prof = create_profesional(
+        db,
+        ProfesionalCreate(
+            id_veterinaria=vet.id_veterinaria,
+            nombre_completo="Dra. Ana",
+            especialidad="medicina general",
+            numero_registro_profesional="REG-MSG-1",
+        ),
+    )
+    prof.id_usuario = id_prof_usuario
+    db.commit()
+    mascota = create_mascota(
+        db,
+        id_cliente,
+        MascotaCreate(
+            nombre="Luna",
+            especie="perro",
+            raza="labrador",
+            sexo="hembra",
+            fecha_nacimiento=date(2021, 5, 1),
+            peso_kg="15.00",
+            color_mascota="dorado",
+        ),
+    )
+    cita = create_cita(
+        db,
+        CitaVeterinariaCreate(
+            id_mascota=mascota.id_mascota,
+            id_profesional=prof.id_profesional,
+            id_veterinaria=vet.id_veterinaria,
+            fecha_cita=datetime.now(timezone.utc) + timedelta(days=2),
+            motivo="Consulta",
+        ),
+    )
+    ctx = {
+        "id_cliente": id_cliente,
+        "token_cliente": token_cliente,
+        "id_prof": id_prof_usuario,
+        "token_prof": token_prof,
+        "id_vet": vet.id_veterinaria,
+        "id_cita": cita.id_cita,
+    }
+    db.close()
+    return ctx
+
+
 def auth_header(token: str) -> dict:
     return {"Authorization": f"Bearer {token}"}
 
 
-def test_send_and_list_mensajes_for_current_user():
+def test_rechaza_mensaje_sin_id_cita():
     reset_db()
-    id_remitente, token_remitente = create_user_and_token("remitente@test.com")
-    id_destinatario, _ = create_user_and_token("destinatario@test.com")
+    _, token_a = create_user_and_token("a-sin-cita@test.com")
+    id_b, _ = create_user_and_token("b-sin-cita@test.com")
 
     response = client.post(
         "/mensajes",
-        json={"id_usuario_destinatario": id_destinatario, "contenido": "Hola, ¿cómo estás?"},
-        headers=auth_header(token_remitente),
+        json={"id_usuario_destinatario": id_b, "contenido": "Spam sin cita"},
+        headers=auth_header(token_a),
+    )
+    assert response.status_code == 422
+
+
+def test_send_and_list_mensajes_for_current_user():
+    reset_db()
+    ctx = crear_contexto_cita()
+
+    response = client.post(
+        "/mensajes",
+        json={
+            "id_usuario_destinatario": ctx["id_prof"],
+            "id_cita": ctx["id_cita"],
+            "contenido": "Hola, ¿cómo estás?",
+        },
+        headers=auth_header(ctx["token_cliente"]),
     )
 
     assert response.status_code == 201
     payload = response.json()
     assert payload["contenido"] == "Hola, ¿cómo estás?"
-    assert payload["id_usuario_remitente"] == id_remitente
-    assert payload["id_usuario_destinatario"] == id_destinatario
+    assert payload["id_usuario_remitente"] == ctx["id_cliente"]
+    assert payload["id_usuario_destinatario"] == ctx["id_prof"]
     assert payload["leido"] is False
 
-    listing = client.get("/mensajes", headers=auth_header(token_remitente))
+    listing = client.get("/mensajes", headers=auth_header(ctx["token_cliente"]))
     assert listing.status_code == 200
     assert len(listing.json()) == 1
 
 
 def test_get_conversacion_entre_dos_usuarios():
     reset_db()
-    id_a, token_a = create_user_and_token("a@test.com")
-    id_b, token_b = create_user_and_token("b@test.com")
+    ctx = crear_contexto_cita()
 
     client.post(
         "/mensajes",
-        json={"id_usuario_destinatario": id_b, "contenido": "Hola B"},
-        headers=auth_header(token_a),
+        json={
+            "id_usuario_destinatario": ctx["id_prof"],
+            "id_cita": ctx["id_cita"],
+            "contenido": "Hola B",
+        },
+        headers=auth_header(ctx["token_cliente"]),
     )
     client.post(
         "/mensajes",
-        json={"id_usuario_destinatario": id_a, "contenido": "Hola A"},
-        headers=auth_header(token_b),
+        json={
+            "id_usuario_destinatario": ctx["id_cliente"],
+            "id_cita": ctx["id_cita"],
+            "contenido": "Hola A",
+        },
+        headers=auth_header(ctx["token_prof"]),
     )
 
     response = client.get(
-        f"/mensajes/conversacion/{id_b}",
-        headers=auth_header(token_a),
+        f"/mensajes/conversacion/{ctx['id_prof']}",
+        headers=auth_header(ctx["token_cliente"]),
     )
     assert response.status_code == 200
     conversacion = response.json()
@@ -118,40 +212,46 @@ def test_get_conversacion_entre_dos_usuarios():
 
 def test_marcar_mensaje_como_leido():
     reset_db()
-    id_a, token_a = create_user_and_token("a@test.com")
-    id_b, token_b = create_user_and_token("b@test.com")
+    ctx = crear_contexto_cita()
 
     response = client.post(
         "/mensajes",
-        json={"id_usuario_destinatario": id_b, "contenido": "Hola B"},
-        headers=auth_header(token_a),
+        json={
+            "id_usuario_destinatario": ctx["id_prof"],
+            "id_cita": ctx["id_cita"],
+            "contenido": "Hola B",
+        },
+        headers=auth_header(ctx["token_cliente"]),
     )
     id_mensaje = response.json()["id_mensaje"]
 
     response = client.patch(
         f"/mensajes/{id_mensaje}/leido",
-        headers=auth_header(token_b),
+        headers=auth_header(ctx["token_prof"]),
     )
     assert response.status_code == 200
     assert response.json()["leido"] is True
 
     response = client.patch(
         f"/mensajes/{id_mensaje}/leido",
-        headers=auth_header(token_a),
+        headers=auth_header(ctx["token_cliente"]),
     )
     assert response.status_code == 403
 
 
 def test_no_puede_acceder_a_mensaje_ajeno():
     reset_db()
-    id_a, token_a = create_user_and_token("a@test.com")
-    id_b, token_b = create_user_and_token("b@test.com")
+    ctx = crear_contexto_cita()
     _, token_c = create_user_and_token("c@test.com")
 
     response = client.post(
         "/mensajes",
-        json={"id_usuario_destinatario": id_b, "contenido": "Hola B"},
-        headers=auth_header(token_a),
+        json={
+            "id_usuario_destinatario": ctx["id_prof"],
+            "id_cita": ctx["id_cita"],
+            "contenido": "Hola B",
+        },
+        headers=auth_header(ctx["token_cliente"]),
     )
     id_mensaje = response.json()["id_mensaje"]
 
@@ -162,12 +262,16 @@ def test_no_puede_acceder_a_mensaje_ajeno():
 
 def test_rechaza_enviarse_mensaje_a_si_mismo():
     reset_db()
-    id_a, token_a = create_user_and_token("a@test.com")
+    ctx = crear_contexto_cita()
 
     response = client.post(
         "/mensajes",
-        json={"id_usuario_destinatario": id_a, "contenido": "Hola yo mismo"},
-        headers=auth_header(token_a),
+        json={
+            "id_usuario_destinatario": ctx["id_cliente"],
+            "id_cita": ctx["id_cita"],
+            "contenido": "Hola yo mismo",
+        },
+        headers=auth_header(ctx["token_cliente"]),
     )
     assert response.status_code == 400
     assert "ti mismo" in response.json()["detail"].lower()
@@ -175,72 +279,63 @@ def test_rechaza_enviarse_mensaje_a_si_mismo():
 
 def test_rechaza_destinatario_inexistente():
     reset_db()
-    id_a, token_a = create_user_and_token("a@test.com")
+    ctx = crear_contexto_cita()
 
     response = client.post(
         "/mensajes",
-        json={"id_usuario_destinatario": 9999, "contenido": "Hola"},
-        headers=auth_header(token_a),
+        json={
+            "id_usuario_destinatario": 9999,
+            "id_cita": ctx["id_cita"],
+            "contenido": "Hola",
+        },
+        headers=auth_header(ctx["token_cliente"]),
     )
     assert response.status_code == 400
     assert "destinatario" in response.json()["detail"].lower()
 
 
-def test_rechaza_veterinaria_inexistente():
+def test_rechaza_veterinaria_inexistente_y_acepta_activa():
     reset_db()
-    id_a, token_a = create_user_and_token("a@test.com")
-    id_b, _ = create_user_and_token("b@test.com")
+    ctx = crear_contexto_cita()
 
-    response = client.post(
+    invalida = client.post(
         "/mensajes",
         json={
-            "id_usuario_destinatario": id_b,
+            "id_usuario_destinatario": ctx["id_prof"],
+            "id_cita": ctx["id_cita"],
             "id_veterinaria": 9999,
             "contenido": "Hola",
         },
-        headers=auth_header(token_a),
+        headers=auth_header(ctx["token_cliente"]),
     )
-    assert response.status_code == 400
-    assert "veterinaria" in response.json()["detail"].lower()
+    assert invalida.status_code == 400
+    assert "veterinaria" in invalida.json()["detail"].lower()
 
-
-def test_acepta_veterinaria_activa():
-    reset_db()
-    id_a, token_a = create_user_and_token("a@test.com")
-    id_b, _ = create_user_and_token("b@test.com")
-    db = TestingSessionLocal()
-    veterinaria = Veterinaria(
-        nombre_comercial="Buenas Mascotas Clinic",
-        direccion="Av. Principal 123",
-        telefono="+56 9 1234 5678",
-    )
-    db.add(veterinaria)
-    db.commit()
-    db.refresh(veterinaria)
-    id_veterinaria = veterinaria.id_veterinaria
-    db.close()
-
-    response = client.post(
+    valida = client.post(
         "/mensajes",
         json={
-            "id_usuario_destinatario": id_b,
-            "id_veterinaria": id_veterinaria,
+            "id_usuario_destinatario": ctx["id_prof"],
+            "id_cita": ctx["id_cita"],
+            "id_veterinaria": ctx["id_vet"],
             "contenido": "Consulta sobre horarios",
         },
-        headers=auth_header(token_a),
+        headers=auth_header(ctx["token_cliente"]),
     )
-    assert response.status_code == 201
-    assert response.json()["id_veterinaria"] == id_veterinaria
+    assert valida.status_code == 201
+    assert valida.json()["id_veterinaria"] == ctx["id_vet"]
 
 
 def test_rechaza_contenido_vacio():
     reset_db()
-    id_a, token_a = create_user_and_token("a@test.com")
-    id_b, _ = create_user_and_token("b@test.com")
+    ctx = crear_contexto_cita()
 
     response = client.post(
         "/mensajes",
-        json={"id_usuario_destinatario": id_b, "contenido": "   "},
-        headers=auth_header(token_a),
+        json={
+            "id_usuario_destinatario": ctx["id_prof"],
+            "id_cita": ctx["id_cita"],
+            "contenido": "   ",
+        },
+        headers=auth_header(ctx["token_cliente"]),
     )
     assert response.status_code == 422

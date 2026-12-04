@@ -17,9 +17,9 @@ describe('CatalogoService', () => {
 
   afterEach(() => http.verify());
 
-  it('listar() pide GET /productos (la pagina filtra por su veterinaria)', async () => {
+  it('listar() pide GET /productos/mi-veterinaria', async () => {
     const promesa = service.listar();
-    const req = http.expectOne('/productos');
+    const req = http.expectOne('/productos/mi-veterinaria');
     req.flush([]);
     expect(await promesa).toEqual([]);
   });
