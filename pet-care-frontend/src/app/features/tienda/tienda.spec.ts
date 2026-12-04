@@ -11,7 +11,6 @@ function producto(over: Partial<Producto> = {}): Producto {
     nombre_producto: 'Alimento premium',
     descripcion: 'Carne como primer ingrediente',
     categoria: 'alimento',
-    precio_compra: '18.00',
     precio_venta: '32.50',
     stock: 12,
     unidad_medida: 'kg',

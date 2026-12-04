@@ -21,6 +21,22 @@ def get_productos_activos(db: Session) -> list[Producto]:
     )
 
 
+def get_productos_activos_by_veterinaria(
+    db: Session, id_veterinaria: int
+) -> list[Producto]:
+    """Productos activos de una veterinaria activa (para su gestor)."""
+    return (
+        db.query(Producto)
+        .join(Veterinaria, Veterinaria.id_veterinaria == Producto.id_veterinaria)
+        .filter(
+            Producto.id_veterinaria == id_veterinaria,
+            Producto.activo.is_(True),
+            Veterinaria.activo.is_(True),
+        )
+        .all()
+    )
+
+
 def create_producto(db: Session, producto_data: ProductoCreate) -> Producto:
     nuevo_producto = Producto(**producto_data.model_dump())
     db.add(nuevo_producto)

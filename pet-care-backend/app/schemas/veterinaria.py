@@ -81,7 +81,6 @@ class VeterinariaBase(BaseModel):
     horario_atencion: Optional[str] = None
     latitud: Optional[Decimal] = None
     longitud: Optional[Decimal] = None
-    calificacion_promedio: Decimal = Decimal("0.00")
 
     @field_validator("nombre_comercial")
     @classmethod
@@ -118,20 +117,17 @@ class VeterinariaBase(BaseModel):
     def validar_longitud(cls, valor: Optional[Decimal]) -> Optional[Decimal]:
         return _validar_longitud(valor)
 
-    @field_validator("calificacion_promedio")
-    @classmethod
-    def validar_calificacion(cls, valor: Decimal) -> Decimal:
-        return _validar_calificacion(valor)
-
 
 class VeterinariaCreate(VeterinariaBase):
     """Lo que recibe el backend al crear una veterinaria."""
 
-    pass
+    model_config = ConfigDict(extra="forbid")
 
 
 class VeterinariaUpdate(BaseModel):
     """Campos que un usuario puede actualizar en la veterinaria."""
+
+    model_config = ConfigDict(extra="forbid")
 
     nombre_comercial: Optional[str] = None
     direccion: Optional[str] = None
@@ -140,7 +136,6 @@ class VeterinariaUpdate(BaseModel):
     horario_atencion: Optional[str] = None
     latitud: Optional[Decimal] = None
     longitud: Optional[Decimal] = None
-    calificacion_promedio: Optional[Decimal] = None
 
     @field_validator("nombre_comercial")
     @classmethod
@@ -177,11 +172,6 @@ class VeterinariaUpdate(BaseModel):
     def validar_longitud(cls, valor: Optional[Decimal]) -> Optional[Decimal]:
         return _validar_longitud(valor)
 
-    @field_validator("calificacion_promedio")
-    @classmethod
-    def validar_calificacion(cls, valor: Optional[Decimal]) -> Optional[Decimal]:
-        return _validar_calificacion(valor) if valor is not None else valor
-
 
 class VeterinariaResponse(VeterinariaBase):
     """Lo que se devuelve al cliente."""
@@ -189,4 +179,5 @@ class VeterinariaResponse(VeterinariaBase):
     model_config = ConfigDict(from_attributes=True)
 
     id_veterinaria: int
+    calificacion_promedio: Decimal
     activo: bool

@@ -1,6 +1,6 @@
 # 004 · Permisos, privacidad y ciclo de vida de cuentas
 
-**Estado:** propuesta
+**Estado:** implementado ✅
 
 ## Qué hace
 
@@ -25,16 +25,16 @@ Cierra fugas de información comercial y personal en la API, alinea el ciclo de 
 
 ## Criterios de aceptación
 
-- [ ] `GET /productos` y `GET /productos/{id}` devuelven un schema público sin `precio_compra`; un nuevo endpoint `GET /productos/mi-veterinaria` (solo `gestor`) devuelve los productos de su clínica incluyendo `precio_compra`, y `CatalogoClinica` en Angular lo consume.
-- [ ] `GET /gestores-veterinaria`, `GET /gestores-veterinaria/veterinaria/{id}` y `GET /gestores-veterinaria/{id}` responden `403` para usuarios que no sean `administrador`.
-- [ ] `POST /mensajes` exige `id_cita` (o rechaza con `400`/`422` mensajes arbitrarios sin relación) impidiendo mensajería y enumeración entre usuarios sin cita en común.
-- [ ] `PATCH /usuarios/{id}/activo` sincroniza `GestorVeterinaria.activo` igual que `Profesional.activo`.
-- [ ] `DELETE /usuarios/me` responde `400` si quien la invoca es el último `administrador` activo, y sincroniza ficha de profesional/gestor si corresponde.
-- [ ] `PATCH /usuarios/{id}/rol` responde `400` si el usuario tiene una ficha activa de `Profesional` o `GestorVeterinaria`.
-- [ ] Los endpoints operativos de `pedidos.py` y `citas_veterinarias.py` rechazan operaciones cuando la ficha del profesional/gestor o su veterinaria están inactivas.
-- [ ] `UsuarioCreate` valida `contrasena` con `validar_contrasena_inicial` (8-72 chars) y longitudes máximas en `nombre_completo` (100) y `telefono` (20).
-- [ ] `VeterinariaCreate` y `VeterinariaUpdate` no aceptan `calificacion_promedio`.
-- [ ] `app/core/security.py` captura `(ValueError, TypeError)` al parsear `sub` (devuelve `401`) y no tiene imports duplicados (igual que `usuarios.py`).
+- [x] `GET /productos` y `GET /productos/{id}` devuelven un schema público sin `precio_compra`; un nuevo endpoint `GET /productos/mi-veterinaria` (solo `gestor`) devuelve los productos de su clínica incluyendo `precio_compra`, y `CatalogoClinica` en Angular lo consume.
+- [x] `GET /gestores-veterinaria`, `GET /gestores-veterinaria/veterinaria/{id}` y `GET /gestores-veterinaria/{id}` responden `403` para usuarios que no sean `administrador`.
+- [x] `POST /mensajes` exige `id_cita` (o rechaza con `400`/`422` mensajes arbitrarios sin relación) impidiendo mensajería y enumeración entre usuarios sin cita en común.
+- [x] `PATCH /usuarios/{id}/activo` sincroniza `GestorVeterinaria.activo` igual que `Profesional.activo`.
+- [x] `DELETE /usuarios/me` responde `400` si quien la invoca es el último `administrador` activo, y sincroniza ficha de profesional/gestor si corresponde.
+- [x] `PATCH /usuarios/{id}/rol` responde `400` si el usuario tiene una ficha activa de `Profesional` o `GestorVeterinaria`.
+- [x] Los endpoints operativos de `pedidos.py` y `citas_veterinarias.py` rechazan operaciones cuando la ficha del profesional/gestor o su veterinaria están inactivas.
+- [x] `UsuarioCreate` valida `contrasena` con `validar_contrasena_inicial` (8-72 chars) y longitudes máximas en `nombre_completo` (100) y `telefono` (20).
+- [x] `VeterinariaCreate` y `VeterinariaUpdate` no aceptan `calificacion_promedio`.
+- [x] `app/core/security.py` captura `(ValueError, TypeError)` al parsear `sub` (devuelve `401`) y no tiene imports duplicados (igual que `usuarios.py`).
 
 ## Fuera de alcance
 

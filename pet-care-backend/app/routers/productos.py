@@ -7,6 +7,7 @@ from app.crud.producto import (
     create_producto,
     desactivar_producto,
     get_productos_activos,
+    get_productos_activos_by_veterinaria,
     update_producto,
 )
 from app.crud.veterinaria import get_veterinaria_by_id
@@ -14,7 +15,12 @@ from app.database import get_db
 from app.models.producto import Producto
 from app.models.usuario import Usuario
 from app.models.veterinaria import Veterinaria
-from app.schemas.producto import ProductoCreate, ProductoResponse, ProductoUpdate
+from app.schemas.producto import (
+    ProductoCreate,
+    ProductoPublicoResponse,
+    ProductoResponse,
+    ProductoUpdate,
+)
 
 router = APIRouter(prefix="/productos", tags=["Productos"])
 
@@ -79,7 +85,7 @@ def create_producto_for_current_user(
     return create_producto(db, producto_data)
 
 
-@router.get("", response_model=list[ProductoResponse])
+@router.get("", response_model=list[ProductoPublicoResponse])
 def list_active_productos(
     usuario_actual: Usuario = Depends(get_current_user),
     db: Session = Depends(get_db),
@@ -88,7 +94,17 @@ def list_active_productos(
     return get_productos_activos(db)
 
 
-@router.get("/{id_producto}", response_model=ProductoResponse)
+@router.get("/mi-veterinaria", response_model=list[ProductoResponse])
+def list_my_veterinaria_productos(
+    usuario_actual: Usuario = Depends(require_roles("gestor")),
+    db: Session = Depends(get_db),
+):
+    """Catálogo completo de la veterinaria del gestor (incluye precio_compra)."""
+    ficha = get_ficha_gestor_autenticada(db, usuario_actual)
+    return get_productos_activos_by_veterinaria(db, ficha.id_veterinaria)
+
+
+@router.get("/{id_producto}", response_model=ProductoPublicoResponse)
 def get_producto_detail(
     id_producto: int,
     usuario_actual: Usuario = Depends(get_current_user),

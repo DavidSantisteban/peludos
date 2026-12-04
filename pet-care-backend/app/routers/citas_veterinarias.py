@@ -106,8 +106,16 @@ def get_cita_del_profesional(
             detail="Cita veterinaria no encontrada",
         )
     profesional = get_profesional_by_id(db, cita.id_profesional)
+    veterinaria = (
+        get_veterinaria_by_id(db, profesional.id_veterinaria)
+        if profesional is not None
+        else None
+    )
     if (
         profesional is None
+        or not profesional.activo
+        or veterinaria is None
+        or not veterinaria.activo
         or profesional.id_usuario != id_usuario_profesional
     ):
         raise HTTPException(
@@ -123,9 +131,16 @@ def get_gestor_del_consultorio(
     """Guard: el gestor autenticado debe tener ficha y gestionar la
     veterinaria de la cita. Si no, la cita 'no existe' para el."""
     ficha = get_gestor_by_id_usuario(db, usuario_actual.id_usuario)
+    veterinaria = (
+        get_veterinaria_by_id(db, ficha.id_veterinaria)
+        if ficha is not None
+        else None
+    )
     if (
         ficha is None
         or not ficha.activo
+        or veterinaria is None
+        or not veterinaria.activo
         or ficha.id_veterinaria != cita.id_veterinaria
     ):
         raise HTTPException(
@@ -253,7 +268,12 @@ def list_citas_clinica(
     recepcion de la clinica. Solo su veterinaria.
     """
     ficha = get_gestor_by_id_usuario(db, usuario_actual.id_usuario)
-    if ficha is None or not ficha.activo:
+    veterinaria = (
+        get_veterinaria_by_id(db, ficha.id_veterinaria)
+        if ficha is not None
+        else None
+    )
+    if ficha is None or not ficha.activo or veterinaria is None or not veterinaria.activo:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="El usuario autenticado no tiene una ficha de gestor",
@@ -281,8 +301,16 @@ def update_cita_estado(
             detail="Cita veterinaria no encontrada",
         )
     profesional = get_profesional_by_id(db, cita.id_profesional)
+    veterinaria = (
+        get_veterinaria_by_id(db, profesional.id_veterinaria)
+        if profesional is not None
+        else None
+    )
     es_profesional_asignado = (
         profesional is not None
+        and profesional.activo
+        and veterinaria is not None
+        and veterinaria.activo
         and profesional.id_usuario == usuario_actual.id_usuario
     )
     if usuario_actual.rol == "gestor":

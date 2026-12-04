@@ -137,22 +137,22 @@ def create_cuenta_gestor(
 
 @router.get("", response_model=list[GestorVeterinariaResponse])
 def list_active_gestores(
-    usuario_actual: Usuario = Depends(get_current_user),
+    _administrador: Usuario = Depends(require_roles("administrador")),
     db: Session = Depends(get_db),
 ):
-    """Lista los gestores activos."""
-    del usuario_actual
+    """Lista los gestores activos. Solo administradores."""
+    del _administrador
     return get_gestores_activos(db)
 
 
 @router.get("/veterinaria/{id_veterinaria}", response_model=list[GestorVeterinariaResponse])
 def list_active_gestores_by_veterinaria(
     id_veterinaria: int,
-    usuario_actual: Usuario = Depends(get_current_user),
+    _administrador: Usuario = Depends(require_roles("administrador")),
     db: Session = Depends(get_db),
 ):
-    """Lista los gestores activos de una veterinaria."""
-    del usuario_actual
+    """Lista los gestores activos de una veterinaria. Solo administradores."""
+    del _administrador
     validar_veterinaria_activa(db, id_veterinaria)
     return get_gestores_activos_by_veterinaria(db, id_veterinaria)
 
@@ -160,11 +160,11 @@ def list_active_gestores_by_veterinaria(
 @router.get("/{id_gestor}", response_model=GestorVeterinariaResponse)
 def get_gestor_detail(
     id_gestor: int,
-    usuario_actual: Usuario = Depends(get_current_user),
+    _administrador: Usuario = Depends(require_roles("administrador")),
     db: Session = Depends(get_db),
 ):
-    """Devuelve el detalle de un gestor activo."""
-    del usuario_actual
+    """Devuelve el detalle de un gestor activo. Solo administradores."""
+    del _administrador
     return get_gestor_activo(db, id_gestor)
 
 

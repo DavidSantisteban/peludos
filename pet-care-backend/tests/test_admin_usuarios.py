@@ -331,3 +331,112 @@ def crear_cuenta_profesional_y_login(id_prof: int) -> tuple[int, str]:
     )
     assert login.status_code == 200
     return id_usuario, login.json()["access_token"]
+
+
+def test_desactivar_y_reactivar_gestor_sincroniza_ficha():
+    reset_db()
+    _, token_admin = create_user("admin-gestor-sync@test.com", rol="administrador")
+    id_vet, _ = crear_ficha_profesional()
+
+    ficha = client.post(
+        "/gestores-veterinaria",
+        json={"id_veterinaria": id_vet, "nombre_completo": "Rocio Sync"},
+        headers=auth(token_admin),
+    )
+    assert ficha.status_code == 201
+    id_gestor = ficha.json()["id_gestor"]
+
+    cuenta = client.post(
+        f"/gestores-veterinaria/{id_gestor}/cuenta",
+        json={
+            "correo_electronico": "gestor-sync@test.com",
+            "contrasena": "secret123",
+        },
+        headers=auth(token_admin),
+    )
+    assert cuenta.status_code == 201
+    id_usuario_gestor = cuenta.json()["id_usuario"]
+
+    # Desactivar usuario desactiva tambien la ficha de gestor
+    assert (
+        client.patch(
+            f"/usuarios/{id_usuario_gestor}/activo",
+            json={"activo": False},
+            headers=auth(token_admin),
+        ).status_code
+        == 200
+    )
+    assert (
+        id_gestor
+        not in [
+            g["id_gestor"]
+            for g in client.get("/gestores-veterinaria", headers=auth(token_admin)).json()
+        ]
+    )
+
+    # Reactivar usuario vuelve a activar la ficha de gestor
+    assert (
+        client.patch(
+            f"/usuarios/{id_usuario_gestor}/activo",
+            json={"activo": True},
+            headers=auth(token_admin),
+        ).status_code
+        == 200
+    )
+    assert (
+        id_gestor
+        in [
+            g["id_gestor"]
+            for g in client.get("/gestores-veterinaria", headers=auth(token_admin)).json()
+        ]
+    )
+
+
+def test_ultimo_admin_no_puede_desactivarse_por_delete_me():
+    reset_db()
+    _, token_admin = create_user("unico-admin@test.com", rol="administrador")
+
+    resp = client.delete("/usuarios/me", headers=auth(token_admin))
+    assert resp.status_code == 400
+    assert "último administrador" in resp.json()["detail"]
+
+
+def test_no_puede_cambiar_rol_manual_con_ficha_laboral_activa():
+    reset_db()
+    _, token_admin = create_user("admin-rol-ficha@test.com", rol="administrador")
+    _, id_prof = crear_ficha_profesional()
+    id_usuario_prof, _ = crear_cuenta_profesional_y_login(id_prof)
+
+    resp = client.patch(
+        f"/usuarios/{id_usuario_prof}/rol",
+        json={"rol": "cliente"},
+        headers=auth(token_admin),
+    )
+    assert resp.status_code == 400
+
+
+def test_registro_valida_contrasena_y_longitudes_y_jwt_sub_invalido_da_401():
+    reset_db()
+    corta = client.post(
+        "/auth/register",
+        json={
+            "nombre_completo": "Ana",
+            "correo_electronico": "corta@test.com",
+            "contrasena": "123",
+        },
+    )
+    assert corta.status_code == 422
+
+    largo = client.post(
+        "/auth/register",
+        json={
+            "nombre_completo": "A" * 101,
+            "correo_electronico": "largo@test.com",
+            "contrasena": "secret123",
+        },
+    )
+    assert largo.status_code == 422
+
+    token_malo = create_access_token({"sub": "no-numerico"})
+    resp = client.get("/usuarios/me", headers=auth(token_malo))
+    assert resp.status_code == 401

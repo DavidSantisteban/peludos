@@ -20,9 +20,9 @@ from app.crud.usuario import (
     contar_usuarios_activos_con_rol,
     get_usuario_by_id,
     get_usuarios,
+    tiene_ficha_laboral_activa,
 )
 from app.core.security import get_current_user, require_roles
-from fastapi import HTTPException, status
 
 router = APIRouter(prefix="/usuarios", tags=["Usuarios"])
 
@@ -48,6 +48,14 @@ def deactivate_current_user(
     db: Session = Depends(get_db),
 ):
     """Desactiva (soft delete) al usuario autenticado. No borra el registro físicamente."""
+    if (
+        usuario_actual.rol == "administrador"
+        and contar_usuarios_activos_con_rol(db, "administrador") <= 1
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="No se puede desactivar al último administrador activo",
+        )
     return desactivar_usuario(db, usuario_actual)
 
 
@@ -125,6 +133,11 @@ def update_user_role(
     if usuario is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Usuario no encontrado"
+        )
+    if tiene_ficha_laboral_activa(db, usuario.id_usuario):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="No se puede cambiar el rol manualmente mientras exista una ficha laboral activa",
         )
     if (
         usuario.activo

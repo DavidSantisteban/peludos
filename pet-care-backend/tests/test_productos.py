@@ -245,3 +245,38 @@ def test_gestor_no_gestiona_productos_de_otra_veterinaria():
     )
     assert mover.status_code == 400
     assert "otra veterinaria" in mover.json()["detail"]
+
+
+def test_catalogo_publico_oculta_precio_compra_y_mi_veterinaria_lo_incluye():
+    reset_db()
+    id_veterinaria, token_gestor = create_veterinaria_context()
+    _, token_cliente = create_user_and_token("cliente-priv@test.com", "cliente")
+
+    creado = client.post(
+        "/productos", json=product_payload(id_veterinaria), headers=auth(token_gestor)
+    )
+    assert creado.status_code == 201
+    id_producto = creado.json()["id_producto"]
+    assert "precio_compra" in creado.json()
+
+    # Catalogo publico (GET /productos y GET /productos/{id}) oculta precio_compra
+    listado = client.get("/productos", headers=auth(token_cliente))
+    assert listado.status_code == 200
+    assert len(listado.json()) == 1
+    assert "precio_compra" not in listado.json()[0]
+
+    detalle = client.get(f"/productos/{id_producto}", headers=auth(token_cliente))
+    assert detalle.status_code == 200
+    assert "precio_compra" not in detalle.json()
+
+    # Endpoint de gestion del gestor si devuelve precio_compra y solo de su clinica
+    propios = client.get("/productos/mi-veterinaria", headers=auth(token_gestor))
+    assert propios.status_code == 200
+    assert len(propios.json()) == 1
+    assert Decimal(propios.json()[0]["precio_compra"]) == Decimal("10.50")
+
+    # Cliente no puede acceder a /productos/mi-veterinaria
+    assert (
+        client.get("/productos/mi-veterinaria", headers=auth(token_cliente)).status_code
+        == 403
+    )

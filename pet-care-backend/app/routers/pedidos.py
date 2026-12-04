@@ -281,7 +281,7 @@ def list_pedidos_mi_veterinaria(
     """
     if usuario_actual.rol == "gestor":
         ficha = get_gestor_by_id_usuario(db, usuario_actual.id_usuario)
-        if ficha is None:
+        if ficha is None or not ficha.activo:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail="El usuario autenticado no tiene una ficha de gestor",
@@ -289,12 +289,18 @@ def list_pedidos_mi_veterinaria(
         id_veterinaria = ficha.id_veterinaria
     else:
         profesional = get_profesional_by_id_usuario(db, usuario_actual.id_usuario)
-        if profesional is None:
+        if profesional is None or not profesional.activo:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail="El usuario autenticado no tiene una ficha de profesional",
             )
         id_veterinaria = profesional.id_veterinaria
+    veterinaria = get_veterinaria_by_id(db, id_veterinaria)
+    if veterinaria is None or not veterinaria.activo:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="La veterinaria asociada no está activa",
+        )
     return detallar_pedidos(db, get_pedidos_by_veterinaria(db, id_veterinaria))
 
 
@@ -389,8 +395,16 @@ def update_pedido_estado(
         permitidos = TRANSICIONES_CLIENTE.get(pedido.estado_pedido, set())
     elif rol == "profesional":
         profesional = get_profesional_by_id_usuario(db, usuario_actual.id_usuario)
+        veterinaria = (
+            get_veterinaria_by_id(db, profesional.id_veterinaria)
+            if profesional is not None
+            else None
+        )
         if (
             profesional is None
+            or not profesional.activo
+            or veterinaria is None
+            or not veterinaria.activo
             or profesional.id_veterinaria != pedido.id_veterinaria
         ):
             raise HTTPException(
@@ -400,9 +414,16 @@ def update_pedido_estado(
         permitidos = TRANSICIONES_PROFESIONAL[pedido.estado_pedido]
     elif rol == "gestor":
         ficha = get_gestor_by_id_usuario(db, usuario_actual.id_usuario)
+        veterinaria = (
+            get_veterinaria_by_id(db, ficha.id_veterinaria)
+            if ficha is not None
+            else None
+        )
         if (
             ficha is None
             or not ficha.activo
+            or veterinaria is None
+            or not veterinaria.activo
             or ficha.id_veterinaria != pedido.id_veterinaria
         ):
             raise HTTPException(
