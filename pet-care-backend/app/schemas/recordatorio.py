@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Optional
 
 from pydantic import BaseModel, ConfigDict, field_validator
@@ -32,22 +32,26 @@ def _validar_texto_opcional(
     return valor
 
 
-def _ahora_para(valor: datetime) -> datetime:
+def _normalizar_utc(valor: datetime) -> datetime:
     if valor.tzinfo is not None and valor.utcoffset() is not None:
-        return datetime.now(valor.tzinfo)
-    return datetime.now()
+        return valor.astimezone(timezone.utc)
+    return valor.replace(tzinfo=timezone.utc)
 
 
 def _validar_fecha_programada(valor: datetime) -> datetime:
-    if valor < _ahora_para(valor):
+    valor_utc = _normalizar_utc(valor)
+    if valor_utc < datetime.now(timezone.utc):
         raise ValueError("no puede estar en el pasado")
-    return valor
+    return valor_utc
 
 
 def _validar_fecha_notificacion(valor: Optional[datetime]) -> Optional[datetime]:
-    if valor is not None and valor > _ahora_para(valor):
+    if valor is None:
+        return None
+    valor_utc = _normalizar_utc(valor)
+    if valor_utc > datetime.now(timezone.utc):
         raise ValueError("no puede estar en el futuro")
-    return valor
+    return valor_utc
 
 
 def _validar_frecuencia_lista(valor: Optional[str]) -> Optional[str]:
@@ -164,3 +168,10 @@ class RecordatorioResponse(RecordatorioBase):
     id_recordatorio: int
     activo: bool
     fecha_creacion: datetime
+
+
+class RecordatorioCompletarResponse(BaseModel):
+    """Resultado de completar un recordatorio y su siguiente ocurrencia si es recurrente."""
+
+    recordatorio: RecordatorioResponse
+    siguiente: Optional[RecordatorioResponse] = None

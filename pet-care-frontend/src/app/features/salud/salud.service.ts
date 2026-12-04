@@ -52,4 +52,12 @@ export class SaludService {
   borrarRecordatorio(id: number): Promise<Recordatorio> {
     return firstValueFrom(this.http.delete<Recordatorio>(`/recordatorios/${id}`));
   }
+  completarRecordatorio(id: number): Promise<{ recordatorio: Recordatorio; siguiente: Recordatorio | null }> {
+    return firstValueFrom(
+      this.http.post<{ recordatorio: Recordatorio; siguiente: Recordatorio | null }>(
+        `/recordatorios/${id}/completar`,
+        {},
+      ),
+    );
+  }
 }

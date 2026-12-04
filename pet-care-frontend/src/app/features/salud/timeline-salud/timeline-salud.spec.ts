@@ -131,4 +131,16 @@ describe('TimelineSalud - linea de tiempo de la mascota', () => {
 
     expect((caja.nativeElement as HTMLElement).textContent).toContain('No se pudo cargar la línea de tiempo');
   });
+
+  it('un recordatorio vencido pero ya notificado pasa al historial y no se marca vencido', async () => {
+    const caja = montar({
+      recordatorios: [recordatorio({ titulo: 'Pipeta completada', notificado: true })],
+    });
+    await cargado(caja);
+
+    const texto = (caja.nativeElement as HTMLElement).textContent ?? '';
+    expect(texto).toContain('Pipeta completada');
+    expect(texto).not.toContain('Vencido');
+    expect(texto).toContain('Historial');
+  });
 });
