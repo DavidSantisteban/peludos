@@ -1,10 +1,13 @@
-from sqlalchemy import Column, DECIMAL, DateTime, ForeignKey, Integer, String, Text, func
+from sqlalchemy import Column, DECIMAL, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint, func
 
 from app.database import Base
 
 
 class Pedido(Base):
     __tablename__ = "pedidos"
+    __table_args__ = (
+        UniqueConstraint("id_carrito", name="uq_pedidos_id_carrito"),
+    )
 
     id_pedido = Column(Integer, primary_key=True, index=True, autoincrement=True)
     id_usuario = Column(
@@ -25,7 +28,7 @@ class Pedido(Base):
         nullable=False,
         index=True,
     )
-    fecha_pedido = Column(DateTime, nullable=False, server_default=func.now())
+    fecha_pedido = Column(DateTime(timezone=True), nullable=False, server_default=func.now())
     total = Column(DECIMAL(10, 2), nullable=False)
     estado_pedido = Column(
         String(30), nullable=False, default="pendiente", server_default="pendiente"
@@ -33,4 +36,4 @@ class Pedido(Base):
     metodo_pago = Column(String(30), nullable=True)
     direccion_entrega = Column(Text, nullable=False)
     notas = Column(Text, nullable=True)
-    fecha_entrega = Column(DateTime, nullable=True)
+    fecha_entrega = Column(DateTime(timezone=True), nullable=True)

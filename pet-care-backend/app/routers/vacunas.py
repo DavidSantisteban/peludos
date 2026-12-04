@@ -27,6 +27,7 @@ def get_vacuna_del_usuario(
     mascota = get_mascota_by_id(db, vacuna.id_mascota) if vacuna else None
     if (
         vacuna is None
+        or not vacuna.activo
         or mascota is None
         or mascota.id_usuario != id_usuario
         or not mascota.activo

@@ -21,7 +21,6 @@ class Profesional(Base):
         ForeignKey("usuarios.id_usuario"),
         nullable=True,
         unique=True,
-        index=True,
     )
     nombre_completo = Column(String(100), nullable=False)
     especialidad = Column(String(50), nullable=False)

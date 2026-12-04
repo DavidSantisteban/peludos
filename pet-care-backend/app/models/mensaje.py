@@ -33,4 +33,4 @@ class Mensaje(Base):
     )
     contenido = Column(Text, nullable=False)
     leido = Column(Boolean, nullable=False, default=False, server_default="false")
-    fecha_envio = Column(DateTime, nullable=False, server_default=func.now())
+    fecha_envio = Column(DateTime(timezone=True), nullable=False, server_default=func.now())

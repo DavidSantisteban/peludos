@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Date, DateTime, ForeignKey, Integer, String, func
+from sqlalchemy import Boolean, Column, Date, DateTime, ForeignKey, Integer, String, func, true
 
 from app.database import Base
 
@@ -25,4 +25,5 @@ class Vacuna(Base):
     numero_dosis = Column(Integer, nullable=False, default=1, server_default="1")
     lote = Column(String(50), nullable=True)
     veterinario_nombre = Column(String(100), nullable=True)
-    fecha_creacion = Column(DateTime, nullable=False, server_default=func.now())
+    activo = Column(Boolean, nullable=False, default=True, server_default=true())
+    fecha_creacion = Column(DateTime(timezone=True), nullable=False, server_default=func.now())

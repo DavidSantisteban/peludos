@@ -30,18 +30,8 @@ depends_on: Union[str, Sequence[str], None] = None
 def upgrade() -> None:
     dialecto = op.get_bind().dialect.name
 
-    # 1. Fusionar lineas duplicadas: queda la primera, con la suma de
-    # cantidades y su subtotal recalculado desde su precio_unitario.
-    op.execute(
-        """
-        DELETE FROM detalle_carrito
-        WHERE id_detalle_carrito NOT IN (
-            SELECT min(id_detalle_carrito)
-            FROM detalle_carrito
-            GROUP BY id_carrito, id_producto
-        )
-        """
-    )
+    # 1. Fusionar lineas duplicadas: primero actualizar la primera fila con la
+    # suma de cantidades y subtotal recalculado, y recien despues borrar los duplicados.
     op.execute(
         """
         UPDATE detalle_carrito
@@ -65,6 +55,21 @@ def upgrade() -> None:
                 WHERE total.id_carrito = detalle_carrito.id_carrito
                   AND total.id_producto = detalle_carrito.id_producto
             )
+        WHERE id_detalle_carrito IN (
+            SELECT min(id_detalle_carrito)
+            FROM detalle_carrito
+            GROUP BY id_carrito, id_producto
+        )
+        """
+    )
+    op.execute(
+        """
+        DELETE FROM detalle_carrito
+        WHERE id_detalle_carrito NOT IN (
+            SELECT min(id_detalle_carrito)
+            FROM detalle_carrito
+            GROUP BY id_carrito, id_producto
+        )
         """
     )
 
@@ -81,7 +86,21 @@ def upgrade() -> None:
                 ["id_carrito", "id_producto"],
             )
 
-    # 2. Un carrito activo por usuario.
+    # 2. Un carrito activo por usuario: si existen duplicados previos, se conserva
+    # el mas reciente (max id_carrito) y los anteriores pasan a 'abandonado'.
+    op.execute(
+        """
+        UPDATE carrito_compras
+        SET estado = 'abandonado'
+        WHERE estado = 'activo'
+          AND id_carrito NOT IN (
+              SELECT max(id_carrito)
+              FROM carrito_compras
+              WHERE estado = 'activo'
+              GROUP BY id_usuario
+          )
+        """
+    )
     if dialecto == "postgresql":
         op.create_index(
             "uq_carrito_activo_por_usuario",

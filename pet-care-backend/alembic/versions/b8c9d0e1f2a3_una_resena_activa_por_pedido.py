@@ -31,6 +31,7 @@ def upgrade() -> None:
         ["id_usuario", "id_pedido"],
         unique=True,
         postgresql_where=sa.text("id_pedido IS NOT NULL AND activo"),
+        sqlite_where=sa.text("id_pedido IS NOT NULL AND activo"),
     )
 
 

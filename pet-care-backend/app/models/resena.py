@@ -1,5 +1,6 @@
 from sqlalchemy import (
     Boolean,
+    CheckConstraint,
     Column,
     DateTime,
     ForeignKey,
@@ -29,6 +30,10 @@ class Resena(Base):
             sqlite_where=text("id_pedido IS NOT NULL AND activo"),
             postgresql_where=text("id_pedido IS NOT NULL AND activo"),
         ),
+        CheckConstraint(
+            "calificacion >= 1 AND calificacion <= 5",
+            name="ck_resenas_calificacion_rango",
+        ),
     )
 
     id_resena = Column(Integer, primary_key=True, index=True, autoincrement=True)
@@ -41,5 +46,5 @@ class Resena(Base):
     id_pedido = Column(Integer, ForeignKey("pedidos.id_pedido"), nullable=True, index=True)
     calificacion = Column(Integer, nullable=False)
     comentario = Column(Text, nullable=True)
-    fecha_creacion = Column(DateTime, nullable=False, server_default=func.now())
+    fecha_creacion = Column(DateTime(timezone=True), nullable=False, server_default=func.now())
     activo = Column(Boolean, nullable=False, default=True, server_default=true())

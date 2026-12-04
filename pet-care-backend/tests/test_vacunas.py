@@ -139,6 +139,18 @@ def test_update_and_delete_vacuna():
     response = client.delete(f"/vacunas/{id_vacuna}", headers=auth(token))
     assert response.status_code == 204
     assert client.get(f"/vacunas/{id_vacuna}", headers=auth(token)).status_code == 404
+    assert client.get("/vacunas", headers=auth(token)).json() == []
+
+    # Soft-delete: el registro sigue en la base con activo=False
+    db = TestingSessionLocal()
+    try:
+        from app.models.vacuna import Vacuna
+
+        vacuna_db = db.query(Vacuna).filter(Vacuna.id_vacuna == id_vacuna).first()
+        assert vacuna_db is not None
+        assert vacuna_db.activo is False
+    finally:
+        db.close()
 
 
 def test_rechaza_vacuna_de_otra_mascota_o_usuario():

@@ -1,4 +1,4 @@
-from sqlalchemy import Column, DateTime, ForeignKey, Integer, String, Text, func, select
+from sqlalchemy import Column, DateTime, ForeignKey, Index, Integer, String, Text, func, select
 from sqlalchemy.orm import column_property
 
 from app.database import Base
@@ -7,6 +7,9 @@ from app.models.mascota import Mascota
 
 class CitaVeterinaria(Base):
     __tablename__ = "citas_veterinarias"
+    __table_args__ = (
+        Index("ix_citas_veterinarias_vet_fecha", "id_veterinaria", "fecha_cita"),
+    )
 
     id_cita = Column(Integer, primary_key=True, index=True, autoincrement=True)
     id_mascota = Column(
@@ -38,10 +41,10 @@ class CitaVeterinaria(Base):
         nullable=False,
         index=True,
     )
-    fecha_cita = Column(DateTime, nullable=False)
+    fecha_cita = Column(DateTime(timezone=True), nullable=False)
     motivo = Column(String(200), nullable=False)
     estado = Column(
         String(20), nullable=False, default="programada", server_default="programada"
     )
     notas = Column(Text, nullable=True)
-    fecha_creacion = Column(DateTime, nullable=False, server_default=func.now())
+    fecha_creacion = Column(DateTime(timezone=True), nullable=False, server_default=func.now())
