@@ -3,6 +3,7 @@ import { FormControl, FormGroup, Validators, ReactiveFormsModule } from '@angula
 import { SaludService } from '../salud.service';
 import { Recordatorio } from '../salud.models';
 import { mensajeDeError } from '../../../core/api-error';
+import { formatearFechaLocal, toISOlokal, toUtcIso } from '../../citas/fecha';
 
 @Component({
   selector: 'app-recordatorios-section',
@@ -21,7 +22,9 @@ export class RecordatoriosSection implements OnInit {
   lista = signal<Recordatorio[]>([]);
 
   guardando = signal(false);
+  completandoId = signal<number | null>(null);
   editandoId = signal<number | null>(null);
+  private fechaOriginalLocal = '';
   formVisible = signal(false);
   errorForm = signal<string | null>(null);
 
@@ -52,6 +55,7 @@ export class RecordatoriosSection implements OnInit {
 
   abrirFormAlta(): void {
     this.editandoId.set(null);
+    this.fechaOriginalLocal = '';
     this.form.reset({ titulo: '', tipo: '', fecha_programada: '', frecuencia: '', descripcion: '' });
     this.formVisible.set(true);
     this.errorForm.set(null);
@@ -59,11 +63,12 @@ export class RecordatoriosSection implements OnInit {
 
   abrirFormEdicion(r: Recordatorio): void {
     this.editandoId.set(r.id_recordatorio ?? null);
+    const local = toISOlokal(new Date(r.fecha_programada));
+    this.fechaOriginalLocal = local;
     this.form.reset({
       titulo: r.titulo,
       tipo: r.tipo,
-      // el input datetime-local usa formato local YYYY-MM-DDTHH:mm
-      fecha_programada: r.fecha_programada.slice(0, 16),
+      fecha_programada: local,
       frecuencia: r.frecuencia ?? '',
       descripcion: r.descripcion ?? '',
     });
@@ -81,23 +86,24 @@ export class RecordatoriosSection implements OnInit {
       this.form.markAllAsTouched();
       return;
     }
-    if (this.editandoId() === null && new Date(this.form.controls.fecha_programada.value) < new Date()) {
+    const editando = this.editandoId();
+    const fechaModificada = editando === null || this.form.controls.fecha_programada.value !== this.fechaOriginalLocal;
+    if (fechaModificada && new Date(this.form.controls.fecha_programada.value) < new Date()) {
       this.errorForm.set('La fecha programada no puede estar en el pasado');
       return;
     }
     const v = this.form.controls;
-    const base = {
+    const base: Partial<Recordatorio> = {
       id_mascota: this.idMascota(),
       titulo: v.titulo.value,
       tipo: v.tipo.value,
-      fecha_programada: v.fecha_programada.value + ':00', // segundos para ISO completo
+      ...(fechaModificada ? { fecha_programada: toUtcIso(v.fecha_programada.value) } : {}),
       ...(v.frecuencia.value ? { frecuencia: v.frecuencia.value } : {}),
       ...(v.descripcion.value ? { descripcion: v.descripcion.value } : {}),
     };
     this.guardando.set(true);
     this.errorForm.set(null);
     try {
-      const editando = this.editandoId();
       if (editando !== null) {
         await this.saludService.actualizarRecordatorio(editando, base);
       } else {
@@ -111,6 +117,24 @@ export class RecordatoriosSection implements OnInit {
     } finally {
       this.guardando.set(false);
     }
+  }
+
+  async completar(r: Recordatorio): Promise<void> {
+    if (r.id_recordatorio === undefined || this.completandoId() !== null) return;
+    this.completandoId.set(r.id_recordatorio);
+    try {
+      await this.saludService.completarRecordatorio(r.id_recordatorio);
+      await this.cargar();
+      this.cambio.emit();
+    } catch (err) {
+      alert(mensajeDeError(err, 'No se pudo completar el recordatorio'));
+    } finally {
+      this.completandoId.set(null);
+    }
+  }
+
+  fechaVisible(iso: string): string {
+    return formatearFechaLocal(iso);
   }
 
   async borrar(r: Recordatorio): Promise<void> {

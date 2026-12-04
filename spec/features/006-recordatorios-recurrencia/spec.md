@@ -1,6 +1,6 @@
 # 006 · Recordatorios accionables y recurrencia
 
-**Estado:** propuesta
+**Estado:** implementado ✅
 
 ## Qué hace
 
@@ -22,13 +22,13 @@ Actualmente `frecuencia`, `notificado` y `fecha_notificacion` se almacenan en ba
 
 ## Criterios de aceptación
 
-- [ ] Existe `POST /recordatorios/{id_recordatorio}/completar` que responde `200` con el recordatorio completado y, cuando aplica recurrencia, el `siguiente_recordatorio` creado.
-- [ ] Llamar a `POST /recordatorios/{id}/completar` sobre un recordatorio ya marcado `notificado = True` responde `400`.
-- [ ] El cálculo de recurrencia avanza correctamente: `diaria` (+1 día), `semanal` (+7 días), `mensual` (mismo día del mes siguiente ajustando fin de mes, ej. 31 ene -> 28/29 feb), `anual` (+1 año ajustando 29 feb -> 28 feb).
-- [ ] `POST /recordatorios` y `PATCH /recordatorios/{id}` validan `fecha_programada` y `fecha_notificacion` en UTC (`DateTime(timezone=True)`).
-- [ ] En `recordatorios-section.ts`, `fecha_programada` se envía en ISO UTC y se omite en `PATCH` si el usuario no la modificó, permitiendo editar metadatos de recordatorios vencidos.
-- [ ] En `recordatorios-section.html`, cada recordatorio pendiente tiene botón "Completar" que actualiza la lista y notifica a `TimelineSalud`.
-- [ ] Tests en `pytest` y `vitest` cubren recurrencia (incluyendo fin de mes y año bisiesto), doble completado (`400`), edición de recordatorio vencido y zona horaria UTC-5.
+- [x] Existe `POST /recordatorios/{id_recordatorio}/completar` que responde `200` con el recordatorio completado y, cuando aplica recurrencia, el `siguiente_recordatorio` creado.
+- [x] Llamar a `POST /recordatorios/{id}/completar` sobre un recordatorio ya marcado `notificado = True` responde `400`.
+- [x] El cálculo de recurrencia avanza correctamente: `diaria` (+1 día), `semanal` (+7 días), `mensual` (mismo día del mes siguiente ajustando fin de mes, ej. 31 ene -> 28/29 feb), `anual` (+1 año ajustando 29 feb -> 28 feb).
+- [x] `POST /recordatorios` y `PATCH /recordatorios/{id}` validan `fecha_programada` y `fecha_notificacion` en UTC (`DateTime(timezone=True)`).
+- [x] En `recordatorios-section.ts`, `fecha_programada` se envía en ISO UTC y se omite en `PATCH` si el usuario no la modificó, permitiendo editar metadatos de recordatorios vencidos.
+- [x] En `recordatorios-section.html`, cada recordatorio pendiente tiene botón "Completar" que actualiza la lista y notifica a `TimelineSalud`.
+- [x] Tests en `pytest` y `vitest` cubren recurrencia (incluyendo fin de mes y año bisiesto), doble completado (`400`), edición de recordatorio vencido y zona horaria UTC-5.
 
 ## Fuera de alcance
 

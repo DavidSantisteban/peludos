@@ -146,7 +146,7 @@ export class TimelineSalud implements OnInit {
         titulo: r.titulo,
         detalle: r.descripcion ?? null,
         fecha,
-        vencido: fecha < hoy,
+        vencido: !r.notificado && fecha < hoy,
       };
     });
   }

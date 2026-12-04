@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 from app.core.security import get_current_user
 from app.crud.mascota import get_mascota_by_id
 from app.crud.recordatorio import (
+    completar_recordatorio,
     create_recordatorio,
     desactivar_recordatorio,
     get_recordatorio_by_id,
@@ -16,6 +17,7 @@ from app.database import get_db
 from app.models.recordatorio import Recordatorio
 from app.models.usuario import Usuario
 from app.schemas.recordatorio import (
+    RecordatorioCompletarResponse,
     RecordatorioCreate,
     RecordatorioResponse,
     RecordatorioUpdate,
@@ -113,6 +115,26 @@ def update_recordatorio_detail(
         datos.get("id_mascota", recordatorio.id_mascota),
     )
     return update_recordatorio(db, recordatorio, recordatorio_data)
+
+
+@router.post(
+    "/{id_recordatorio}/completar",
+    response_model=RecordatorioCompletarResponse,
+)
+def complete_recordatorio(
+    id_recordatorio: int,
+    usuario_actual: Usuario = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Marca un recordatorio como completado y genera la próxima ocurrencia si es recurrente."""
+    get_recordatorio_del_usuario(db, id_recordatorio, usuario_actual.id_usuario)
+    try:
+        rec, siguiente = completar_recordatorio(db, id_recordatorio)
+    except ValueError as err:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail=str(err)
+        )
+    return RecordatorioCompletarResponse(recordatorio=rec, siguiente=siguiente)
 
 
 @router.delete("/{id_recordatorio}", response_model=RecordatorioResponse)

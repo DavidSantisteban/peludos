@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 import pytest
 from fastapi.testclient import TestClient
@@ -347,3 +347,114 @@ def test_actualizar_frecuencia_invalida_tambien_se_rechaza():
     )
 
     assert response.status_code == 422
+
+
+def test_completar_recordatorio_unico_y_rechazar_doble_completado():
+    reset_db()
+    id_mascota, token = create_pet_context()
+    creado = client.post(
+        "/recordatorios",
+        json=reminder_payload(id_mascota, frecuencia="unica"),
+        headers={"Authorization": f"Bearer {token}"},
+    )
+    assert creado.status_code == 201
+    id_rec = creado.json()["id_recordatorio"]
+
+    completado = client.post(
+        f"/recordatorios/{id_rec}/completar",
+        headers={"Authorization": f"Bearer {token}"},
+    )
+    assert completado.status_code == 200
+    body = completado.json()
+    assert body["recordatorio"]["notificado"] is True
+    assert body["recordatorio"]["fecha_notificacion"] is not None
+    assert body["siguiente"] is None
+
+    # Doble completado -> 400
+    repetido = client.post(
+        f"/recordatorios/{id_rec}/completar",
+        headers={"Authorization": f"Bearer {token}"},
+    )
+    assert repetido.status_code == 400
+
+
+def test_completar_recordatorio_recurrente_crea_siguiente_y_ajusta_fin_de_mes():
+    reset_db()
+    id_mascota, token = create_pet_context()
+    from app.crud.recordatorio import calcular_proxima_fecha
+
+    # Aritmetica pura: fin de mes y bisiesto
+    assert calcular_proxima_fecha(
+        datetime(2027, 1, 31, 10, 0, tzinfo=timezone.utc), "mensual"
+    ) == datetime(2027, 2, 28, 10, 0, tzinfo=timezone.utc)
+    assert calcular_proxima_fecha(
+        datetime(2028, 2, 29, 10, 0, tzinfo=timezone.utc), "anual"
+    ) == datetime(2029, 2, 28, 10, 0, tzinfo=timezone.utc)
+    assert calcular_proxima_fecha(
+        datetime(2027, 5, 1, 9, 0, tzinfo=timezone.utc), "diaria"
+    ) == datetime(2027, 5, 2, 9, 0, tzinfo=timezone.utc)
+    assert calcular_proxima_fecha(
+        datetime(2027, 5, 1, 9, 0, tzinfo=timezone.utc), "semanal"
+    ) == datetime(2027, 5, 8, 9, 0, tzinfo=timezone.utc)
+
+    # Flujo HTTP completo con frecuencia semanal
+    futura = (datetime.now(timezone.utc) + timedelta(days=2)).replace(microsecond=0)
+    creado = client.post(
+        "/recordatorios",
+        json=reminder_payload(
+            id_mascota,
+            frecuencia="semanal",
+            fecha_programada=futura.isoformat(),
+        ),
+        headers={"Authorization": f"Bearer {token}"},
+    )
+    assert creado.status_code == 201
+    id_rec = creado.json()["id_recordatorio"]
+
+    resp = client.post(
+        f"/recordatorios/{id_rec}/completar",
+        headers={"Authorization": f"Bearer {token}"},
+    )
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["recordatorio"]["notificado"] is True
+    assert data["siguiente"] is not None
+    assert data["siguiente"]["notificado"] is False
+    assert data["siguiente"]["frecuencia"] == "semanal"
+    assert data["siguiente"]["id_recordatorio"] != id_rec
+
+
+def test_editar_metadatos_de_recordatorio_vencido_y_utc_menos_5():
+    reset_db()
+    id_mascota, token = create_pet_context()
+    db = TestingSessionLocal()
+    vencido = Recordatorio(
+        id_mascota=id_mascota,
+        titulo="Vencido original",
+        tipo="control",
+        fecha_programada=datetime.now(timezone.utc) - timedelta(days=2),
+    )
+    db.add(vencido)
+    db.commit()
+    db.refresh(vencido)
+    id_vencido = vencido.id_recordatorio
+    db.close()
+
+    editado = client.patch(
+        f"/recordatorios/{id_vencido}",
+        json={"titulo": "Vencido renombrado"},
+        headers={"Authorization": f"Bearer {token}"},
+    )
+    assert editado.status_code == 200
+    assert editado.json()["titulo"] == "Vencido renombrado"
+
+    tz_col = timezone(timedelta(hours=-5))
+    futura_local = datetime.now(tz_col) + timedelta(hours=1)
+    creado_tz = client.post(
+        "/recordatorios",
+        json=reminder_payload(
+            id_mascota, fecha_programada=futura_local.isoformat()
+        ),
+        headers={"Authorization": f"Bearer {token}"},
+    )
+    assert creado_tz.status_code == 201

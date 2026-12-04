@@ -74,15 +74,25 @@
               <span class="ml-1 rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600">{{ r.tipo }}</span>
             </p>
             <p class="mt-0.5 text-sm text-slate-500">
-              Programa: {{ r.fecha_programada.slice(0, 16).replace('T', ' ') }}
+              Programa: {{ fechaVisible(r.fecha_programada) }}
               @if (r.frecuencia) { · cada {{ r.frecuencia }} }
-              @if (r.notificado) { · notificado }
+              @if (r.notificado) { · completado }
             </p>
             @if (r.descripcion) {
               <p class="mt-0.5 text-sm text-slate-400">{{ r.descripcion }}</p>
             }
           </div>
           <div class="flex shrink-0 gap-2">
+            @if (!r.notificado) {
+              <button
+                type="button"
+                (click)="completar(r)"
+                [disabled]="completandoId() !== null"
+                class="rounded-lg bg-emerald-50 px-2.5 py-1.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 disabled:opacity-50"
+              >
+                {{ completandoId() === r.id_recordatorio ? '...' : '✓ Completar' }}
+              </button>
+            }
             <button (click)="abrirFormEdicion(r)" class="btn-ghost">Editar</button>
             <button (click)="borrar(r)" class="btn-danger">Borrar</button>
           </div>

@@ -12,12 +12,11 @@ _Plataforma base ya implementada en el repositorio._
 - **[003 · Concurrencia, precios y ciclo de pedidos](../features/003-concurrencia-precios-pedidos/spec.md)** - bloqueo `with_for_update()` en carrito al hacer checkout y en pedido/productos al cancelar, sincronización de `precio_venta` vigente, registro de `fecha_entrega` en UTC al entregar, exigir `estado_pedido == "entregado"` en reseñas y borrado de `create_pedido` muerto.
 - **[004 · Permisos, privacidad y ciclo de vida de cuentas](../features/004-permisos-privacidad-cuentas/spec.md)** - `ProductoPublicoResponse` sin `precio_compra` + `GET /productos/mi-veterinaria` para gestor, restringir `GET /gestores-veterinaria*` a `administrador`, exigir `id_cita` en `POST /mensajes`, sincronizar `GestorVeterinaria.activo`, guardia de último admin en `DELETE /usuarios/me`, bloqueo de cambio de rol con ficha activa, validar fichas/clínicas activas, endurecer `UsuarioCreate`, proteger `calificacion_promedio` y capturar `ValueError` en `security.py`.
 - **[005 · Proxy `/api`, buscador y UX de tienda y salud](../features/005-proxy-api-ux-tienda-salud/spec.md)** - prefijo `/api` + rewrite en nginx/`proxy.conf.json`, `busqueda = signal('')` y filtro/nombre de veterinaria en tienda y carrito (con `<img>`), bloqueo temprano de mezcla en carrito, `cantidadCarrito` compartido sin polling no-cliente ni duplicado, `?id_mascota=` + `TimelineSalud` reactiva + `ngOnInit()`, paginación en listados grandes, `ReferenciasService.limpiar()` y limpieza del footer.
+- **[006 · Recordatorios accionables y recurrencia](../features/006-recordatorios-recurrencia/spec.md)** - `POST /recordatorios/{id}/completar` con `with_for_update()`, `notificado`/`fecha_notificacion` en UTC y recurrencia (`diaria`, `semanal`, `mensual`, `anual` con fin de mes y bisiestos), edición de recordatorios vencidos sin reenviar fecha intacta, botón "Completar" y paso automático a historial en `TimelineSalud`.
 
 ## Siguiente 🔜
 
-_Plan de estabilización, corrección de reglas de negocio y optimización derivado de la auditoría técnica. Todos los hallazgos (16 principales y 4 menores) están distribuidos en 6 features secuenciales. Trabajar una feature a la vez._
-
-1. **[006 · Recordatorios accionables y recurrencia](../features/006-recordatorios-recurrencia/spec.md)** - `POST /recordatorios/{id}/completar` con `notificado`/`fecha_notificacion` y cálculo de próxima ocurrencia según `frecuencia`, fechas UTC, edición de recordatorios vencidos y botón de acción en el frontend.
+_Todas las features del plan de estabilización (`001` a `006`) están completadas. Elegir la siguiente desde Backlog o proponer una nueva feature._
 
 ## Backlog / ideas 💡
 
