@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 import pytest
 from fastapi.testclient import TestClient
@@ -206,12 +206,12 @@ def test_update_and_cancel_cita():
 
     response = client.patch(
         f"/citas-veterinarias/{id_cita}",
-        json={"motivo": "Control de seguimiento", "estado": "confirmada"},
+        json={"motivo": "Control de seguimiento"},
         headers={"Authorization": f"Bearer {token}"},
     )
     assert response.status_code == 200
     assert response.json()["motivo"] == "Control de seguimiento"
-    assert response.json()["estado"] == "confirmada"
+    assert response.json()["estado"] == "programada"
 
     response = client.delete(
         f"/citas-veterinarias/{id_cita}",
@@ -219,6 +219,160 @@ def test_update_and_cancel_cita():
     )
     assert response.status_code == 200
     assert response.json()["estado"] == "cancelada"
+
+
+def test_cliente_no_puede_fijar_estado_al_crear_ni_editar():
+    reset_db()
+    id_mascota, token, id_profesional, id_veterinaria = create_appointment_context()
+
+    creacion = client.post(
+        "/citas-veterinarias",
+        json=appointment_payload(
+            id_mascota, id_profesional, id_veterinaria, estado="confirmada"
+        ),
+        headers={"Authorization": f"Bearer {token}"},
+    )
+    assert creacion.status_code == 422
+
+    creada = client.post(
+        "/citas-veterinarias",
+        json=appointment_payload(id_mascota, id_profesional, id_veterinaria),
+        headers={"Authorization": f"Bearer {token}"},
+    )
+    assert creada.status_code == 201
+    id_cita = creada.json()["id_cita"]
+
+    edicion = client.patch(
+        f"/citas-veterinarias/{id_cita}",
+        json={"estado": "confirmada"},
+        headers={"Authorization": f"Bearer {token}"},
+    )
+    assert edicion.status_code == 400
+
+
+def test_no_puede_cancelar_ni_editar_cita_cerrada():
+    reset_db()
+    id_mascota, token, id_profesional, id_veterinaria = create_appointment_context()
+    creada = client.post(
+        "/citas-veterinarias",
+        json=appointment_payload(id_mascota, id_profesional, id_veterinaria),
+        headers={"Authorization": f"Bearer {token}"},
+    )
+    id_cita = creada.json()["id_cita"]
+
+    assert (
+        client.delete(
+            f"/citas-veterinarias/{id_cita}",
+            headers={"Authorization": f"Bearer {token}"},
+        ).status_code
+        == 200
+    )
+    # Ya cancelada: no puede volver a cancelarse ni editarse
+    assert (
+        client.delete(
+            f"/citas-veterinarias/{id_cita}",
+            headers={"Authorization": f"Bearer {token}"},
+        ).status_code
+        == 400
+    )
+    assert (
+        client.patch(
+            f"/citas-veterinarias/{id_cita}",
+            json={"motivo": "Intento reabrir"},
+            headers={"Authorization": f"Bearer {token}"},
+        ).status_code
+        == 400
+    )
+
+
+def test_conflicto_de_horario_para_mismo_profesional_devuelve_409():
+    reset_db()
+    id_mascota, token, id_profesional, id_veterinaria = create_appointment_context()
+    base = (datetime.now(timezone.utc) + timedelta(days=3)).replace(
+        second=0, microsecond=0
+    )
+
+    primera = client.post(
+        "/citas-veterinarias",
+        json=appointment_payload(
+            id_mascota, id_profesional, id_veterinaria, fecha_cita=base.isoformat()
+        ),
+        headers={"Authorization": f"Bearer {token}"},
+    )
+    assert primera.status_code == 201
+    id_primera = primera.json()["id_cita"]
+
+    # Mismo horario exacto -> 409
+    choque_exacto = client.post(
+        "/citas-veterinarias",
+        json=appointment_payload(
+            id_mascota, id_profesional, id_veterinaria, fecha_cita=base.isoformat()
+        ),
+        headers={"Authorization": f"Bearer {token}"},
+    )
+    assert choque_exacto.status_code == 409
+
+    # Dentro de la ventana de 30 min (+15 min) -> 409
+    choque_ventana = client.post(
+        "/citas-veterinarias",
+        json=appointment_payload(
+            id_mascota,
+            id_profesional,
+            id_veterinaria,
+            fecha_cita=(base + timedelta(minutes=15)).isoformat(),
+        ),
+        headers={"Authorization": f"Bearer {token}"},
+    )
+    assert choque_ventana.status_code == 409
+
+    # A +30 min exactos ya esta libre -> 201
+    libre = client.post(
+        "/citas-veterinarias",
+        json=appointment_payload(
+            id_mascota,
+            id_profesional,
+            id_veterinaria,
+            fecha_cita=(base + timedelta(minutes=30)).isoformat(),
+        ),
+        headers={"Authorization": f"Bearer {token}"},
+    )
+    assert libre.status_code == 201
+
+    # Al cancelar la primera, el horario original vuelve a quedar libre -> 201
+    assert (
+        client.delete(
+            f"/citas-veterinarias/{id_primera}",
+            headers={"Authorization": f"Bearer {token}"},
+        ).status_code
+        == 200
+    )
+    reemplazo = client.post(
+        "/citas-veterinarias",
+        json=appointment_payload(
+            id_mascota, id_profesional, id_veterinaria, fecha_cita=base.isoformat()
+        ),
+        headers={"Authorization": f"Bearer {token}"},
+    )
+    assert reemplazo.status_code == 201
+
+
+def test_fecha_cita_con_offset_utc_menos_5_futura_es_aceptada():
+    reset_db()
+    id_mascota, token, id_profesional, id_veterinaria = create_appointment_context()
+    tz_col = timezone(timedelta(hours=-5))
+    futura_local = datetime.now(tz_col) + timedelta(hours=1)
+
+    response = client.post(
+        "/citas-veterinarias",
+        json=appointment_payload(
+            id_mascota,
+            id_profesional,
+            id_veterinaria,
+            fecha_cita=futura_local.isoformat(),
+        ),
+        headers={"Authorization": f"Bearer {token}"},
+    )
+    assert response.status_code == 201
 
 
 def test_no_puede_acceder_a_cita_de_otro_usuario():

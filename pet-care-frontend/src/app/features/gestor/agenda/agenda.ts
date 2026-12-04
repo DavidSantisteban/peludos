@@ -8,7 +8,7 @@ import { PersonalService, FichaProfesional } from '../personal/personal.service'
 import { Cita } from '../../citas/cita.models';
 import { ReferenciasService } from '../../../core/referencias.service';
 import { mensajeDeError } from '../../../core/api-error';
-import { toISOlokal } from '../../citas/fecha';
+import { formatearFechaLocal, formatearHoraLocal, toISOlokal, toUtcIso } from '../../citas/fecha';
 
 /** Acciones de estado visibles por estado (PATCH /{id}/estado). */
 const ACCIONES: Record<string, { label: string; destino: string; clase: string }[]> = {
@@ -155,7 +155,7 @@ export class AgendaClinica implements OnInit {
     try {
       const actualizada =
         modo === 'fecha'
-          ? await this.agendaService.reprogramar(c.id_cita, this.fechaEditor)
+          ? await this.agendaService.reprogramar(c.id_cita, toUtcIso(this.fechaEditor))
           : await this.agendaService.reasignar(c.id_cita, this.profesionalEditor!);
       this.citas.update((lista) =>
         lista.map((x) => (x.id_cita === actualizada.id_cita ? actualizada : x)),
@@ -177,11 +177,11 @@ export class AgendaClinica implements OnInit {
   }
 
   fechaCita(iso: string): string {
-    return iso.slice(0, 16).replace('T', ' ');
+    return formatearFechaLocal(iso);
   }
 
   horaCita(iso: string): string {
-    return iso.slice(11, 16);
+    return formatearHoraLocal(iso);
   }
 
   nombreMascota(c: Cita): string {

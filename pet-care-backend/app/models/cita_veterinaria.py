@@ -1,4 +1,4 @@
-from sqlalchemy import Column, DateTime, ForeignKey, Index, Integer, String, Text, func, select
+from sqlalchemy import Column, DateTime, ForeignKey, Index, Integer, String, Text, func, select, text
 from sqlalchemy.orm import column_property
 
 from app.database import Base
@@ -9,6 +9,14 @@ class CitaVeterinaria(Base):
     __tablename__ = "citas_veterinarias"
     __table_args__ = (
         Index("ix_citas_veterinarias_vet_fecha", "id_veterinaria", "fecha_cita"),
+        Index(
+            "uq_cita_activa_profesional_fecha",
+            "id_profesional",
+            "fecha_cita",
+            unique=True,
+            sqlite_where=text("estado IN ('programada', 'confirmada')"),
+            postgresql_where=text("estado IN ('programada', 'confirmada')"),
+        ),
     )
 
     id_cita = Column(Integer, primary_key=True, index=True, autoincrement=True)

@@ -1,4 +1,7 @@
+from datetime import datetime, timezone
+
 from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.security import get_current_user, require_roles
@@ -27,6 +30,48 @@ from app.schemas.cita_veterinaria import (
 )
 
 router = APIRouter(prefix="/citas-veterinarias", tags=["Citas veterinarias"])
+
+ESTADOS_ACTIVOS_CITA = ("programada", "confirmada")
+ESTADOS_TERMINALES_CITA = {"completada", "cancelada"}
+VENTANA_CITA_MINUTOS = 30
+TRANSICIONES_CITA = {
+    "programada": {"confirmada", "cancelada"},
+    "confirmada": {"completada", "cancelada"},
+    "completada": set(),
+    "cancelada": set(),
+}
+
+
+def _como_utc(fecha: datetime) -> datetime:
+    if fecha.tzinfo is not None and fecha.utcoffset() is not None:
+        return fecha.astimezone(timezone.utc)
+    return fecha.replace(tzinfo=timezone.utc)
+
+
+def validar_disponibilidad_profesional(
+    db: Session,
+    id_profesional: int,
+    fecha_cita: datetime,
+    excluir_id_cita: int | None = None,
+) -> None:
+    """Impide doble reserva del mismo profesional dentro de la ventana de turno."""
+    objetivo = _como_utc(fecha_cita)
+    consulta = db.query(CitaVeterinaria).filter(
+        CitaVeterinaria.id_profesional == id_profesional,
+        CitaVeterinaria.estado.in_(ESTADOS_ACTIVOS_CITA),
+    )
+    if excluir_id_cita is not None:
+        consulta = consulta.filter(CitaVeterinaria.id_cita != excluir_id_cita)
+    for existente in consulta.all():
+        diferencia = abs((_como_utc(existente.fecha_cita) - objetivo).total_seconds())
+        if diferencia < VENTANA_CITA_MINUTOS * 60:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=(
+                    f"El profesional ya tiene una cita programada en ese horario "
+                    f"(ventana mínima de {VENTANA_CITA_MINUTOS} minutos)"
+                ),
+            )
 
 
 def get_cita_del_usuario(db: Session, id_cita: int, id_usuario: int) -> CitaVeterinaria:
@@ -156,7 +201,17 @@ def create_cita_for_current_user(
         cita_data.id_profesional,
         cita_data.id_veterinaria,
     )
-    return create_cita(db, cita_data)
+    validar_disponibilidad_profesional(
+        db, cita_data.id_profesional, cita_data.fecha_cita
+    )
+    try:
+        return create_cita(db, cita_data)
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="El profesional ya tiene una cita programada en ese horario",
+        )
 
 
 @router.get("", response_model=list[CitaVeterinariaResponse])
@@ -237,6 +292,15 @@ def update_cita_estado(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Solo el profesional asignado o el gestor de la veterinaria puede cambiar el estado de la cita",
         )
+    permitidos = TRANSICIONES_CITA.get(cita.estado, set())
+    if estado_data.estado not in permitidos:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=(
+                f"No se puede pasar de '{cita.estado}' a '{estado_data.estado}'. "
+                f"Transiciones permitidas: {', '.join(sorted(permitidos)) or 'ninguna'}"
+            ),
+        )
     cita.estado = estado_data.estado
     db.commit()
     db.refresh(cita)
@@ -312,8 +376,19 @@ def update_cita_detail(
         )
     datos = cita_data.model_dump(exclude_unset=True)
 
+    if datos.get("estado") is not None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="El estado se cambia en PATCH /citas-veterinarias/{id}/estado",
+        )
+
     if usuario_actual.rol == "gestor":
         get_gestor_del_consultorio(db, usuario_actual, cita)
+        if cita.estado in ESTADOS_TERMINALES_CITA:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="No se puede modificar una cita completada o cancelada",
+            )
         if datos.get("id_veterinaria") is not None and datos["id_veterinaria"] != cita.id_veterinaria:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
@@ -324,26 +399,49 @@ def update_cita_detail(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="No puedes cambiar la mascota de la cita",
             )
-        if datos.get("estado") is not None:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="El estado se cambia en PATCH /citas-veterinarias/{id}/estado",
-            )
-        id_nuevo_profesional = datos.get("id_profesional")
-        if id_nuevo_profesional is not None and id_nuevo_profesional != cita.id_profesional:
+        id_nuevo_profesional = datos.get("id_profesional", cita.id_profesional)
+        if id_nuevo_profesional != cita.id_profesional:
             validar_reasignacion_de_profesional(db, cita, id_nuevo_profesional)
-        return update_cita(db, cita, cita_data)
+        fecha_objetivo = datos.get("fecha_cita", cita.fecha_cita)
+        validar_disponibilidad_profesional(
+            db, id_nuevo_profesional, fecha_objetivo, excluir_id_cita=cita.id_cita
+        )
+        try:
+            return update_cita(db, cita, cita_data)
+        except IntegrityError:
+            db.rollback()
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="El profesional ya tiene una cita programada en ese horario",
+            )
 
     # cliente (comportamiento original: mascota del usuario autenticado)
     cita_del_usuario = get_cita_del_usuario(db, id_cita, usuario_actual.id_usuario)
+    if cita_del_usuario.estado in ESTADOS_TERMINALES_CITA:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="No se puede modificar una cita completada o cancelada",
+        )
+    id_profesional_objetivo = datos.get("id_profesional", cita_del_usuario.id_profesional)
+    fecha_objetivo = datos.get("fecha_cita", cita_del_usuario.fecha_cita)
     validar_referencias_activas(
         db,
         usuario_actual.id_usuario,
         datos.get("id_mascota", cita_del_usuario.id_mascota),
-        datos.get("id_profesional", cita_del_usuario.id_profesional),
+        id_profesional_objetivo,
         datos.get("id_veterinaria", cita_del_usuario.id_veterinaria),
     )
-    return update_cita(db, cita_del_usuario, cita_data)
+    validar_disponibilidad_profesional(
+        db, id_profesional_objetivo, fecha_objetivo, excluir_id_cita=cita_del_usuario.id_cita
+    )
+    try:
+        return update_cita(db, cita_del_usuario, cita_data)
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="El profesional ya tiene una cita programada en ese horario",
+        )
 
 
 @router.delete("/{id_cita}", response_model=CitaVeterinariaResponse)
@@ -354,4 +452,9 @@ def cancel_cita(
 ):
     """Cancela una cita sin borrarla físicamente."""
     cita = get_cita_del_usuario(db, id_cita, usuario_actual.id_usuario)
+    if cita.estado in ESTADOS_TERMINALES_CITA:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="No se puede cancelar una cita completada o ya cancelada",
+        )
     return cancelar_cita(db, cita)

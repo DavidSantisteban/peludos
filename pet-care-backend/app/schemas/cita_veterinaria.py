@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Optional
 
 from pydantic import BaseModel, ConfigDict, field_validator
@@ -35,16 +35,17 @@ def _validar_notas(valor: Optional[str]) -> Optional[str]:
     return valor
 
 
-def _ahora_para(valor: datetime) -> datetime:
+def _normalizar_utc(valor: datetime) -> datetime:
     if valor.tzinfo is not None and valor.utcoffset() is not None:
-        return datetime.now(valor.tzinfo)
-    return datetime.now()
+        return valor.astimezone(timezone.utc)
+    return valor.replace(tzinfo=timezone.utc)
 
 
 def _validar_fecha_cita(valor: datetime) -> datetime:
-    if valor < _ahora_para(valor):
+    valor_utc = _normalizar_utc(valor)
+    if valor_utc < datetime.now(timezone.utc):
         raise ValueError("no puede estar en el pasado")
-    return valor
+    return valor_utc
 
 
 class CitaVeterinariaBase(BaseModel):
@@ -55,18 +56,12 @@ class CitaVeterinariaBase(BaseModel):
     id_veterinaria: int
     fecha_cita: datetime
     motivo: str
-    estado: str = "programada"
     notas: Optional[str] = None
 
     @field_validator("motivo")
     @classmethod
     def validar_motivo(cls, valor: str) -> str:
         return _validar_motivo(valor)
-
-    @field_validator("estado")
-    @classmethod
-    def validar_estado(cls, valor: str) -> str:
-        return _validar_estado(valor)
 
     @field_validator("notas")
     @classmethod
@@ -75,7 +70,12 @@ class CitaVeterinariaBase(BaseModel):
 
 
 class CitaVeterinariaCreate(CitaVeterinariaBase):
-    """Lo que recibe el backend al crear una cita."""
+    """Lo que recibe el backend al crear una cita.
+
+    No acepta 'estado': toda cita nueva nace en 'programada'.
+    """
+
+    model_config = ConfigDict(extra="forbid")
 
     @field_validator("fecha_cita")
     @classmethod
@@ -150,6 +150,7 @@ class CitaVeterinariaResponse(CitaVeterinariaBase):
     model_config = ConfigDict(from_attributes=True)
 
     id_cita: int
+    estado: str
     fecha_creacion: datetime
     # nombre de la mascota, resuelto por el backend (column_property):
     # profesional y admin no pueden leer fichas ajenas para resolverlo.

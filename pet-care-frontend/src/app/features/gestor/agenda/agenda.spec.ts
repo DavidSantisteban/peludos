@@ -6,19 +6,19 @@ import { PersonalService } from '../personal/personal.service';
 import { GestorService, FichaGestor } from '../gestor.service';
 import { ReferenciasService } from '../../../core/referencias.service';
 import { Cita } from '../../citas/cita.models';
+import { toISOlokal } from '../../citas/fecha';
 
-/** fecha ISO de hoy a la hora dada (09:00 por defecto). */
+/** fecha ISO local de hoy a la hora dada (09:00 por defecto). */
 function hoyA(hora = '09:00'): string {
-  const hoy = new Date();
-  const iso = hoy.toISOString().slice(0, 10);
+  const iso = toISOlokal(new Date()).slice(0, 10);
   return `${iso}T${hora}:00`;
 }
 
-/** fecha ISO relativa a hoy en dias. */
+/** fecha ISO local relativa a hoy en dias. */
 function enDias(dias: number, hora = '10:00'): string {
   const d = new Date();
   d.setDate(d.getDate() + dias);
-  return `${d.toISOString().slice(0, 10)}T${hora}:00`;
+  return `${toISOlokal(d).slice(0, 10)}T${hora}:00`;
 }
 
 function ficha(over: Partial<FichaGestor> = {}): FichaGestor {
@@ -169,7 +169,7 @@ describe('AgendaClinica - recepcion de la clinica', () => {
     await new Promise((r) => setTimeout(r));
     caja.detectChanges();
 
-    expect(reprogramarLlamadas).toEqual([[5, '2026-12-01T15:30']]);
+    expect(reprogramarLlamadas).toEqual([[5, new Date('2026-12-01T15:30').toISOString()]]);
     expect(reasignarLlamadas).toEqual([]);
   });
 
