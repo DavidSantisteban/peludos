@@ -6,10 +6,12 @@ import { Cita } from './cita.models';
 import { ReferenciasService } from '../../core/referencias.service';
 import { mensajeDeError } from '../../core/api-error';
 import { Chat } from './chat/chat';
+import { AppIcon } from '../../shared/icon/icon';
+import { formatearFechaLocal } from './fecha';
 
 @Component({
   selector: 'app-cita',
-  imports: [RouterLink, Chat],
+  imports: [RouterLink, Chat, AppIcon],
   templateUrl: './cita.html',
   styleUrl: './cita.css',
 })
@@ -64,11 +66,15 @@ export class CitaDetalle implements OnInit {
   /** badge visual por estado (igual que el listado). */
   badge(estado: string): { clase: string; label: string } {
     const map: Record<string, { clase: string; label: string }> = {
-      programada: { clase: 'bg-amber-100 text-amber-700', label: 'Programada' },
-      confirmada: { clase: 'bg-emerald-100 text-emerald-700', label: 'Confirmada' },
-      completada: { clase: 'bg-sky-100 text-sky-700', label: 'Completada' },
-      cancelada: { clase: 'bg-slate-200 text-slate-500', label: 'Cancelada' },
+      programada: { clase: 'bg-tag-100 text-tag-700', label: 'Programada' },
+      confirmada: { clase: 'bg-pine-100 text-pine-900', label: 'Confirmada' },
+      completada: { clase: 'bg-sky-100 text-sky-800', label: 'Completada' },
+      cancelada: { clase: 'bg-surface-soft text-ink-600', label: 'Cancelada' },
     };
-    return map[estado] ?? { clase: 'bg-slate-100 text-slate-600', label: estado };
+    return map[estado] ?? { clase: 'bg-surface-soft text-ink-600', label: estado };
+  }
+
+  fechaVisible(iso: string): string {
+    return formatearFechaLocal(iso);
   }
 }

@@ -39,10 +39,13 @@
     <span class="self-center text-slate-400">{{ visibles().length }} de {{ lista().length }}</span>
   </div>
 
-  <div class="mt-4 rounded-xl bg-slate-50 px-4 py-3 text-sm text-slate-600">
-    ℹ️ Los roles <strong>profesional</strong> y <strong>gestor</strong> no se asignan aquí: nacen al crear la cuenta desde su ficha.
-    Las fichas de gestores se crean en <a routerLink="/admin/gestores" class="font-semibold text-emerald-600 hover:underline">Gestores</a>;
-    los profesionales los contrata el gestor de cada clínica desde su portal.
+  <div class="mt-4 flex items-start gap-2 rounded-2xl border border-border-warm bg-surface-soft/70 px-4 py-3 text-sm text-ink-600">
+    <app-icon name="alert" [size]="16" class="mt-0.5 text-pine-700" />
+    <span>
+      Los roles <strong class="text-ink-900">profesional</strong> y <strong class="text-ink-900">gestor</strong> no se asignan aquí: nacen al crear la cuenta desde su ficha.
+      Las fichas de gestores se crean en <a routerLink="/admin/gestores" class="font-semibold text-pine-700 hover:underline">Gestores</a>;
+      los profesionales los contrata el gestor de cada clínica desde su portal.
+    </span>
   </div>
 
   <div class="mt-4 space-y-2">
@@ -56,9 +59,14 @@
             }
           </p>
           <p class="text-sm text-slate-500">{{ u.correo_electronico }}</p>
-          <p class="text-xs text-slate-400">
-            {{ u.rol }} · {{ u.activo ? 'activo' : 'inactivo' }}
-            @if (u.telefono) { · 📞 {{ u.telefono }} }
+          <p class="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-ink-400">
+            <span>{{ u.rol }} · {{ u.activo ? 'activo' : 'inactivo' }}</span>
+            @if (u.telefono) {
+              <span class="inline-flex items-center gap-1 tabular">
+                <app-icon name="phone" [size]="12" />
+                {{ u.telefono }}
+              </span>
+            }
           </p>
         </div>
 

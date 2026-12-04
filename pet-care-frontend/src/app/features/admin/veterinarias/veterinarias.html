@@ -16,27 +16,35 @@
 } @else if (error()) {
   <div class="mt-8 rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-700">{{ error() }}</div>
 } @else if (lista().length === 0) {
-  <div class="mt-8 rounded-2xl bg-white p-10 text-center shadow-sm">
-    <span class="text-5xl">🏥</span>
-    <p class="mt-3 font-semibold text-slate-800">No hay veterinarias activas</p>
-    <button type="button" (click)="abrirNueva()" class="mt-4 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white">Crear la primera</button>
+  <div class="peludos-card mt-8 flex flex-col items-center p-10 text-center">
+    <span class="flex h-14 w-14 items-center justify-center rounded-2xl bg-pine-100 text-pine-700">
+      <app-icon name="clinic" [size]="28" />
+    </span>
+    <p class="mt-3 font-display text-lg font-bold text-ink-900">No hay veterinarias activas</p>
+    <button type="button" (click)="abrirNueva()" class="peludos-btn-pine mt-4">Crear la primera</button>
   </div>
 } @else {
   <div class="mt-5 space-y-3">
     @for (v of lista(); track v.id_veterinaria) {
-      <div class="rounded-2xl bg-white p-5 shadow-sm">
+      <div class="peludos-card p-5">
         <div class="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <p class="font-semibold text-slate-800">{{ v.nombre_comercial }}</p>
-            <p class="text-sm text-slate-500">📍 {{ v.direccion }} · 📞 {{ v.telefono }}</p>
-            <p class="mt-0.5 text-xs text-slate-400">
+            <p class="font-semibold text-ink-900">{{ v.nombre_comercial }}</p>
+            <p class="mt-1 flex flex-wrap items-center gap-3 text-sm text-ink-600">
+              <span class="inline-flex items-center gap-1"><app-icon name="pin" [size]="14" class="text-pine-700" /> {{ v.direccion }}</span>
+              <span class="inline-flex items-center gap-1 tabular"><app-icon name="phone" [size]="14" class="text-ink-400" /> {{ v.telefono }}</span>
+            </p>
+            <p class="mt-1 flex flex-wrap items-center gap-3 text-xs text-ink-400">
               @if (v.horario_atencion) {
-                🕒 {{ v.horario_atencion }} ·
+                <span class="inline-flex items-center gap-1"><app-icon name="clock" [size]="13" /> {{ v.horario_atencion }}</span>
               }
               @if (v.correo_electronico) {
-                ✉️ {{ v.correo_electronico }} ·
+                <span class="inline-flex items-center gap-1"><app-icon name="mail" [size]="13" /> {{ v.correo_electronico }}</span>
               }
-              ⭐ {{ v.calificacion_promedio ?? '0.00' }}
+              <span class="inline-flex items-center gap-1 font-semibold text-tag-700 tabular">
+                <app-icon name="star" [size]="13" [filled]="true" class="text-tag-500" />
+                {{ v.calificacion_promedio ?? '0.00' }}
+              </span>
             </p>
           </div>
           <div class="flex gap-2">

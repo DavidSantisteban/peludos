@@ -5,10 +5,11 @@ import { AdminUsuariosService } from './usuarios.service';
 import { Usuario } from '../../../core/auth.models';
 import { AuthService } from '../../../core/auth.service';
 import { mensajeDeError } from '../../../core/api-error';
+import { AppIcon } from '../../../shared/icon/icon';
 
 @Component({
   selector: 'app-admin-usuarios',
-  imports: [RouterLink, FormsModule],
+  imports: [RouterLink, FormsModule, AppIcon],
   templateUrl: './usuarios.html',
   styleUrl: './usuarios.css',
 })

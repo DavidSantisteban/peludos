@@ -1,16 +1,24 @@
-<a routerLink="/mascotas" class="text-sm font-semibold text-emerald-600 hover:text-emerald-700">← Volver a mis mascotas</a>
+<a routerLink="/mascotas" class="inline-flex items-center gap-1.5 text-sm font-semibold text-pine-700 hover:text-pine-900">
+  <app-icon name="arrow-left" [size]="16" />
+  Volver a mis mascotas
+</a>
 
 @if (cargando()) {
-  <p class="mt-6 text-sm text-slate-500">Cargando ficha de salud...</p>
+  <p class="mt-6 text-sm text-ink-600">Cargando cartilla de salud...</p>
 } @else if (error()) {
-  <div class="mt-6 rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-700">{{ error() }}</div>
+  <div class="mt-6 flex items-center gap-2 rounded-2xl bg-rose-50 px-4 py-3 text-sm text-rose-700">
+    <app-icon name="alert" [size]="18" />
+    <span>{{ error() }}</span>
+  </div>
 } @else if (mascota(); as m) {
-  <div class="mt-4 rounded-2xl bg-white p-5 shadow-sm">
-    <h1 class="text-2xl font-bold text-slate-800">
-      {{ m.especie === 'Perro' ? '🐕' : m.especie === 'Gato' ? '🐈' : '🐾' }}
-      Salud de {{ m.nombre }}
-    </h1>
-    <p class="text-sm text-slate-500">{{ m.especie }} · {{ m.raza }} · {{ m.peso_kg }} kg</p>
+  <div class="peludos-card mt-4 flex flex-wrap items-center gap-4 p-5">
+    <app-pet-illustration [kind]="ilustracionDe(m.especie)" [size]="60" />
+    <div>
+      <h1 class="font-display text-2xl font-bold text-ink-900">
+        Salud de {{ m.nombre }}
+      </h1>
+      <p class="text-sm text-ink-600 tabular">{{ m.especie }} · {{ m.raza }} · {{ m.peso_kg }} kg</p>
+    </div>
   </div>
 
   <div class="mt-6 space-y-6">

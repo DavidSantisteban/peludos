@@ -5,30 +5,31 @@ import { TiendaService } from './tienda.service';
 import { Producto } from './tienda.models';
 import { ReferenciasService } from '../../core/referencias.service';
 import { mensajeDeError } from '../../core/api-error';
+import { AppIcon, IconName } from '../../shared/icon/icon';
+import { PetIllustration } from '../../shared/pet-illustration/pet-illustration';
 
-const ICONO_CATEGORIA: Record<string, string> = {
-  alimento: '🦴',
-  juguete: '🧸',
-  medicacion: '💊',
-  accesorio: '🐕‍🦺',
-  accesorios: '🐕‍🦺',
-  higiene: '🧼',
+const ICONO_CATEGORIA: Record<string, IconName> = {
+  alimento: 'bone',
+  juguete: 'toy',
+  medicacion: 'pill',
+  accesorio: 'collar',
+  accesorios: 'collar',
+  higiene: 'sparkle',
 };
 
-/** gradiente del fondo de la imagen, por categoria (clases completas:
- * Tailwind las necesita literal en el codigo para generarlas). */
-const GRADIENTE_CATEGORIA: Record<string, string> = {
-  alimento: 'from-amber-100 to-orange-50',
-  juguete: 'from-sky-100 to-blue-50',
-  medicacion: 'from-rose-100 to-pink-50',
-  accesorio: 'from-emerald-100 to-teal-50',
-  accesorios: 'from-emerald-100 to-teal-50',
-  higiene: 'from-violet-100 to-fuchsia-50',
+/** Fondo tintado de la zona de imagen por categoria. */
+const FONDO_CATEGORIA: Record<string, string> = {
+  alimento: 'bg-tag-100 text-tag-700',
+  juguete: 'bg-sky-100 text-sky-800',
+  medicacion: 'bg-rose-100 text-rose-700',
+  accesorio: 'bg-pine-100 text-pine-700',
+  accesorios: 'bg-pine-100 text-pine-700',
+  higiene: 'bg-collar-100 text-collar-600',
 };
 
 @Component({
   selector: 'app-tienda',
-  imports: [RouterLink, FormsModule],
+  imports: [RouterLink, FormsModule, AppIcon, PetIllustration],
   templateUrl: './tienda.html',
   styleUrl: './tienda.css',
 })
@@ -42,7 +43,7 @@ export class Tienda implements OnInit {
 
   /** cantidades elegidas por producto (default 1). */
   cantidades = signal<Record<number, number>>({});
-  /** avisos temporales por producto-id: '✔ agregado' o el error del backend. */
+  /** avisos temporales por producto-id: confirmacion de agregado o el error del backend. */
   avisos = signal<Record<number, string>>({});
   agregando = signal<number | null>(null);
   cantidadEnCarrito = computed(() => this.tiendaService.cantidadCarrito?.() ?? 0);
@@ -121,7 +122,7 @@ export class Tienda implements OnInit {
     try {
       const activo = await this.tiendaService.carritoActivo();
       await this.tiendaService.agregar(activo.id_carrito, p.id_producto, cantidad);
-      this.mostrarAvisoTemporal(p.id_producto, `✔ ${cantidad} agregado${cantidad > 1 ? 's' : ''} al carrito`);
+      this.mostrarAvisoTemporal(p.id_producto, `${cantidad} agregado${cantidad > 1 ? 's' : ''} al carrito`);
       await this.refrescarCarrito();
     } catch (err) {
       this.mostrarAvisoTemporal(p.id_producto, mensajeDeError(err, 'No se pudo agregar'));
@@ -141,21 +142,20 @@ export class Tienda implements OnInit {
     }, 2500);
   }
 
-  icono(p: Producto): string {
-    if (p.imagen_url) return '';
-    return ICONO_CATEGORIA[(p.categoria ?? '').toLowerCase()] ?? '📦';
+  icono(p: Producto): IconName {
+    return ICONO_CATEGORIA[(p.categoria ?? '').toLowerCase()] ?? 'package';
   }
 
-  /** gradiente de la zona de imagen por categoria. */
+  /** fondo tintado de la zona de imagen por categoria. */
   gradiente(p: Producto): string {
-    return GRADIENTE_CATEGORIA[(p.categoria ?? '').toLowerCase()] ?? 'from-slate-100 to-slate-50';
+    return FONDO_CATEGORIA[(p.categoria ?? '').toLowerCase()] ?? 'bg-surface-soft text-ink-600';
   }
 
   /** chip de stock con semantica: sin stock rojo, pocas unidades ambar. */
   badgeStock(p: Producto): { texto: string; clase: string } {
-    if (p.stock <= 0) return { texto: 'Sin stock', clase: 'bg-rose-100 text-rose-700' };
-    if (p.stock <= 5) return { texto: `¡Últimas ${p.stock}!`, clase: 'bg-amber-100 text-amber-700' };
-    return { texto: 'Disponible', clase: 'bg-emerald-100 text-emerald-700' };
+    if (p.stock <= 0) return { texto: 'Sin stock', clase: 'bg-rose-100 text-rose-800' };
+    if (p.stock <= 5) return { texto: `¡Últimas ${p.stock}!`, clase: 'bg-tag-100 text-tag-700' };
+    return { texto: 'Disponible', clase: 'bg-pine-100 text-pine-900' };
   }
 
   precio(p: Producto): string {

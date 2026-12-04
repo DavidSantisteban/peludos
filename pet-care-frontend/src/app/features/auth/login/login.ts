@@ -4,10 +4,12 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/auth.service';
 import { mensajeDeError } from '../../../core/api-error';
+import { PetIllustration } from '../../../shared/pet-illustration/pet-illustration';
+import { AppIcon } from '../../../shared/icon/icon';
 
 @Component({
   selector: 'app-login',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, PetIllustration, AppIcon],
   templateUrl: './login.html',
   styleUrl: './login.css',
 })

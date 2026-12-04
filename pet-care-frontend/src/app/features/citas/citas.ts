@@ -5,17 +5,20 @@ import { CitasService } from './citas.service';
 import { Cita } from './cita.models';
 import { ReferenciasService } from '../../core/referencias.service';
 import { mensajeDeError } from '../../core/api-error';
+import { AppIcon } from '../../shared/icon/icon';
+import { PetIllustration } from '../../shared/pet-illustration/pet-illustration';
+import { formatearFechaLocal } from './fecha';
 
 const BADGE: Record<string, { clase: string; label: string }> = {
-  programada: { clase: 'bg-amber-100 text-amber-700', label: 'Programada' },
-  confirmada: { clase: 'bg-emerald-100 text-emerald-700', label: 'Confirmada' },
-  completada: { clase: 'bg-sky-100 text-sky-700', label: 'Completada' },
-  cancelada: { clase: 'bg-slate-200 text-slate-500', label: 'Cancelada' },
+  programada: { clase: 'bg-tag-100 text-tag-700', label: 'Programada' },
+  confirmada: { clase: 'bg-pine-100 text-pine-900', label: 'Confirmada' },
+  completada: { clase: 'bg-sky-100 text-sky-800', label: 'Completada' },
+  cancelada: { clase: 'bg-surface-soft text-ink-600', label: 'Cancelada' },
 };
 
 @Component({
   selector: 'app-citas',
-  imports: [RouterLink, NgTemplateOutlet],
+  imports: [RouterLink, NgTemplateOutlet, AppIcon, PetIllustration],
   templateUrl: './citas.html',
   styleUrl: './citas.css',
 })
@@ -59,6 +62,10 @@ export class Citas implements OnInit {
   }
 
   badge(estado: string): { clase: string; label: string } {
-    return BADGE[estado] ?? { clase: 'bg-slate-100 text-slate-600', label: estado };
+    return BADGE[estado] ?? { clase: 'bg-surface-soft text-ink-600', label: estado };
+  }
+
+  fechaVisible(iso: string): string {
+    return formatearFechaLocal(iso);
   }
 }

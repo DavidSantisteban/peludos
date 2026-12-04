@@ -30,10 +30,10 @@
 
   <h2 class="mt-6 text-sm font-semibold uppercase tracking-wide text-slate-400">Próximas</h2>
   @if (proximas().length === 0) {
-    <div class="mt-2 rounded-2xl bg-white p-10 text-center shadow-sm">
-      <span class="text-5xl">📅</span>
-      <p class="mt-3 font-semibold text-slate-800">No hay citas pendientes</p>
-      <p class="text-sm text-slate-500">Las citas nuevas de tu clínica aparecen aquí.</p>
+    <div class="peludos-card mt-2 flex flex-col items-center p-10 text-center">
+      <app-pet-illustration kind="empty-citas" [size]="88" />
+      <p class="mt-3 font-display text-lg font-bold text-ink-900">No hay citas pendientes</p>
+      <p class="text-sm text-ink-600">Las citas nuevas de tu clínica aparecen aquí.</p>
     </div>
   } @else {
     <div class="mt-2 space-y-3">
@@ -63,10 +63,16 @@
           <span class="text-xs text-slate-400">{{ fechaCita(c.fecha_cita).slice(0, 10) }}</span>
         </div>
         <div>
-          <p class="font-semibold text-slate-800">{{ nombreMascota(c) }}</p>
-          <p class="text-sm text-slate-500">🩺 {{ nombreProfesionalDe(c) }} · {{ c.motivo }}</p>
+          <p class="font-semibold text-ink-900">{{ nombreMascota(c) }}</p>
+          <p class="mt-0.5 flex items-center gap-1.5 text-sm text-ink-600">
+            <app-icon name="stethoscope" [size]="14" class="text-pine-700" />
+            <span>{{ nombreProfesionalDe(c) }} · {{ c.motivo }}</span>
+          </p>
           @if (c.notas) {
-            <p class="mt-1 rounded-lg bg-amber-50 px-2 py-1 text-xs text-amber-800">📝 {{ c.notas }}</p>
+            <p class="mt-1.5 flex items-center gap-1.5 rounded-xl bg-tag-100 px-2.5 py-1 text-xs text-tag-700">
+              <app-icon name="note" [size]="13" />
+              <span>{{ c.notas }}</span>
+            </p>
           }
         </div>
       </div>

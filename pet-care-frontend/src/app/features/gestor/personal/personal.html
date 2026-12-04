@@ -22,23 +22,35 @@
 } @else if (error()) {
   <div class="mt-8 rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-700">{{ error() }}</div>
 } @else if (lista().length === 0) {
-  <div class="mt-8 rounded-2xl bg-white p-10 text-center shadow-sm">
-    <span class="text-5xl">🩺</span>
-    <p class="mt-3 font-semibold text-slate-800">No hay fichas de profesionales</p>
-    <button type="button" (click)="abrirNueva()" class="mt-4 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white">Crear la primera</button>
+  <div class="peludos-card mt-8 flex flex-col items-center p-10 text-center">
+    <span class="flex h-14 w-14 items-center justify-center rounded-2xl bg-pine-100 text-pine-700">
+      <app-icon name="stethoscope" [size]="28" />
+    </span>
+    <p class="mt-3 font-display text-lg font-bold text-ink-900">No hay fichas de profesionales</p>
+    <button type="button" (click)="abrirNueva()" class="peludos-btn-pine mt-4">Crear la primera</button>
   </div>
 } @else {
   <div class="mt-5 space-y-3">
     @for (f of lista(); track f.id_profesional) {
-      <div class="rounded-2xl bg-white p-5 shadow-sm" [class.opacity-60]="!f.activo">
+      <div class="peludos-card p-5" [class.opacity-60]="!f.activo">
         <div class="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <p class="font-semibold text-slate-800">{{ f.nombre_completo }}</p>
-            <p class="text-sm text-slate-500">{{ f.especialidad }} · Registro {{ f.numero_registro_profesional }}</p>
-            <p class="text-xs text-slate-400">
-              @if (f.correo_electronico) { ✉️ {{ f.correo_electronico }} }
-              @if (f.telefono) { · 📞 {{ f.telefono }} }
-              · {{ f.activo ? 'activa' : 'inactiva' }}
+            <p class="font-semibold text-ink-900">{{ f.nombre_completo }}</p>
+            <p class="text-sm text-ink-600">{{ f.especialidad }} · Registro {{ f.numero_registro_profesional }}</p>
+            <p class="mt-1 flex flex-wrap items-center gap-3 text-xs text-ink-400">
+              @if (f.correo_electronico) {
+                <span class="inline-flex items-center gap-1">
+                  <app-icon name="mail" [size]="13" />
+                  {{ f.correo_electronico }}
+                </span>
+              }
+              @if (f.telefono) {
+                <span class="inline-flex items-center gap-1 tabular">
+                  <app-icon name="phone" [size]="13" />
+                  {{ f.telefono }}
+                </span>
+              }
+              <span>{{ f.activo ? 'activa' : 'inactiva' }}</span>
             </p>
           </div>
           <div class="flex items-center gap-2">

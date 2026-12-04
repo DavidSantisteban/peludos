@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "world": "Cartilla Veterinaria Tactil",
+  "seed": "seed:5ac415b606d9f850",
+  "mode": "operate",
+  "colors": {
+    "canvas": "#F6F3EB",
+    "surface": "#FFFFFF",
+    "surfaceSoft": "#EFEADF",
+    "borderWarm": "#E3DAC6",
+    "pine900": "#154033",
+    "pine800": "#1A5040",
+    "pine700": "#1F5E4B",
+    "pine100": "#E2F0EB",
+    "pine50": "#F1F8F5",
+    "collar600": "#D25823",
+    "collar500": "#E86A33",
+    "collar100": "#FDECE4",
+    "tag700": "#7A5600",
+    "tag500": "#F2B705",
+    "tag100": "#FEF6D8",
+    "ink900": "#1D2B27",
+    "ink600": "#4C5E58",
+    "ink400": "#6E807A"
+  },
+  "typography": {
+    "display": "Fredoka",
+    "body": "Figtree"
+  },
+  "components": {
+    "icon": "pet-care-frontend/src/app/shared/icon/icon.ts",
+    "illustration": "pet-care-frontend/src/app/shared/pet-illustration/pet-illustration.ts",
+    "styles": "pet-care-frontend/src/styles.css"
+  }
+}

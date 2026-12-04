@@ -1,61 +1,107 @@
-<div class="flex min-h-dvh items-center justify-center bg-slate-100 px-4">
-  <div class="w-full max-w-md rounded-2xl bg-white p-8 shadow-lg">
-    <div class="mb-8 text-center">
-      <span class="text-4xl">🐾</span>
-      <h1 class="mt-2 text-2xl font-bold text-slate-800">PeludOS</h1>
-      <p class="mt-1 text-sm text-slate-500">Ingresa con tu cuenta</p>
+<div class="grid min-h-dvh bg-canvas lg:grid-cols-12">
+  <section class="relative hidden flex-col justify-between overflow-hidden bg-pine-700 p-10 text-white lg:col-span-5 lg:flex">
+    <div class="flex items-center gap-3">
+      <app-pet-illustration kind="logo" [size]="42" />
+      <span class="font-display text-2xl font-bold">PeludOS</span>
     </div>
 
-    <form [formGroup]="form" (ngSubmit)="submit()" class="space-y-4">
-      <div>
-        <label for="correo" class="mb-1 block text-sm font-medium text-slate-700">Correo electrónico</label>
-        <input
-          id="correo"
-          type="email"
-          formControlName="correo"
-          autocomplete="email"
-          placeholder="vous@ejemplo.com"
-          class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200"
-        />
-        @if (form.controls.correo.touched && form.controls.correo.invalid) {
-          <p class="mt-1 text-xs text-rose-600">Ingresa un correo válido.</p>
-        }
+    <div class="max-w-sm">
+      <div class="mb-6 flex items-center gap-3">
+        <app-pet-illustration kind="dog" [size]="68" />
+        <app-pet-illustration kind="cat" [size]="68" />
+        <app-pet-illustration kind="pet" [size]="68" />
+      </div>
+      <h1 class="font-display text-4xl font-bold leading-tight text-white">
+        La cartilla viva de tus mascotas y su veterinaria.
+      </h1>
+      <p class="mt-4 text-base text-pine-100">
+        Agenda turnos con el profesional de tu clínica, lleva vacunas y recordatorios al día, y pide en la tienda de cada veterinaria.
+      </p>
+    </div>
+
+    <ul class="space-y-2.5 text-sm text-pine-100">
+      <li class="flex items-center gap-2.5">
+        <span class="flex h-6 w-6 items-center justify-center rounded-full bg-white/15 text-tag-500">
+          <app-icon name="calendar" [size]="14" />
+        </span>
+        Citas con horario confirmado y chat directo
+      </li>
+      <li class="flex items-center gap-2.5">
+        <span class="flex h-6 w-6 items-center justify-center rounded-full bg-white/15 text-tag-500">
+          <app-icon name="syringe" [size]="14" />
+        </span>
+        Historial de vacunas, medicación y recordatorios periódicos
+      </li>
+      <li class="flex items-center gap-2.5">
+        <span class="flex h-6 w-6 items-center justify-center rounded-full bg-white/15 text-tag-500">
+          <app-icon name="store" [size]="14" />
+        </span>
+        Tienda propia de cada clínica con seguimiento de entrega
+      </li>
+    </ul>
+  </section>
+
+  <section class="flex items-center justify-center px-4 py-10 lg:col-span-7">
+    <div class="peludos-card w-full max-w-md p-8">
+      <div class="mb-7 flex items-center gap-3 lg:hidden">
+        <app-pet-illustration kind="logo" [size]="38" />
+        <span class="font-display text-2xl font-bold text-pine-900">PeludOS</span>
       </div>
 
-      <div>
-        <label for="contrasena" class="mb-1 block text-sm font-medium text-slate-700">Contraseña</label>
-        <input
-          id="contrasena"
-          type="password"
-          formControlName="contrasena"
-          autocomplete="current-password"
-          class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200"
-        />
-        @if (form.controls.contrasena.touched && form.controls.contrasena.invalid) {
-          <p class="mt-1 text-xs text-rose-600">La contraseña es obligatoria.</p>
+      <h2 class="font-display text-2xl font-bold text-ink-900">Ingresa a tu cuenta</h2>
+      <p class="mt-1 text-sm text-ink-600">Dueños de mascotas, profesionales y clínicas.</p>
+
+      <form [formGroup]="form" (ngSubmit)="submit()" class="mt-6 space-y-4">
+        <div>
+          <label for="correo" class="mb-1.5 block text-sm font-medium text-ink-900">Correo electrónico</label>
+          <input
+            id="correo"
+            type="email"
+            formControlName="correo"
+            autocomplete="email"
+            placeholder="tu@correo.com"
+            class="peludos-input"
+          />
+          @if (form.controls.correo.touched && form.controls.correo.invalid) {
+            <p class="mt-1 text-xs text-rose-700">Ingresa un correo válido.</p>
+          }
+        </div>
+
+        <div>
+          <label for="contrasena" class="mb-1.5 block text-sm font-medium text-ink-900">Contraseña</label>
+          <input
+            id="contrasena"
+            type="password"
+            formControlName="contrasena"
+            autocomplete="current-password"
+            class="peludos-input"
+          />
+          @if (form.controls.contrasena.touched && form.controls.contrasena.invalid) {
+            <p class="mt-1 text-xs text-rose-700">La contraseña es obligatoria.</p>
+          }
+        </div>
+
+        @if (error()) {
+          <p class="flex items-center gap-2 rounded-xl bg-rose-50 px-3.5 py-2.5 text-sm text-rose-700">
+            <app-icon name="alert" [size]="16" />
+            <span>{{ error() }}</span>
+          </p>
         }
-      </div>
 
-      @if (error()) {
-        <p class="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{{ error() }}</p>
-      }
+        <button type="submit" [disabled]="enviando()" class="peludos-btn-primary w-full py-2.5">
+          @if (enviando()) {
+            Ingresando...
+          } @else {
+            Ingresar
+            <app-icon name="arrow-right" [size]="16" />
+          }
+        </button>
+      </form>
 
-      <button
-        type="submit"
-        [disabled]="enviando()"
-        class="w-full rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
-      >
-        @if (enviando()) {
-          Ingresando...
-        } @else {
-          Ingresar
-        }
-      </button>
-    </form>
-
-    <p class="mt-6 text-center text-sm text-slate-600">
-      ¿No tienes cuenta?
-      <a routerLink="/registro" class="font-semibold text-emerald-600 hover:text-emerald-700">Regístrate</a>
-    </p>
-  </div>
+      <p class="mt-6 text-center text-sm text-ink-600">
+        ¿No tienes cuenta?
+        <a routerLink="/registro" class="font-semibold text-pine-700 underline hover:text-pine-900">Regístrate</a>
+      </p>
+    </div>
+  </section>
 </div>

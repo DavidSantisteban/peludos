@@ -5,12 +5,13 @@ import { GestorService, FichaGestor } from '../gestor.service';
 import { CatalogoService, Producto, ProductoDatos } from './catalogo.service';
 import { ReferenciasService } from '../../../core/referencias.service';
 import { mensajeDeError } from '../../../core/api-error';
+import { AppIcon } from '../../../shared/icon/icon';
+import { PetIllustration } from '../../../shared/pet-illustration/pet-illustration';
 
-/** Catalogo de la clinica del gestor. Cada producto nace y vive en su
- * veterinaria: no se puede mover a otra (el backend lo rechaza). */
+/** Catalogo de la clinica del gestor. */
 @Component({
   selector: 'app-catalogo-clinica',
-  imports: [RouterLink, FormsModule],
+  imports: [RouterLink, FormsModule, AppIcon, PetIllustration],
   templateUrl: './catalogo.html',
   styleUrl: './catalogo.css',
 })

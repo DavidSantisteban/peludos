@@ -7,11 +7,13 @@ import { VacunasSection } from './vacunas-section/vacunas-section';
 import { MedicamentosSection } from './medicamentos-section/medicamentos-section';
 import { RecordatoriosSection } from './recordatorios-section/recordatorios-section';
 import { TimelineSalud } from './timeline-salud/timeline-salud';
+import { AppIcon } from '../../shared/icon/icon';
+import { IllustrationKind, PetIllustration } from '../../shared/pet-illustration/pet-illustration';
 
 /** Ficha de salud de una mascota (3 secciones: vacunas, medicamentos, recordatorios). */
 @Component({
   selector: 'app-salud',
-  imports: [RouterLink, VacunasSection, MedicamentosSection, RecordatoriosSection, TimelineSalud],
+  imports: [RouterLink, VacunasSection, MedicamentosSection, RecordatoriosSection, TimelineSalud, AppIcon, PetIllustration],
   templateUrl: './salud.html',
   styleUrl: './salud.css',
 })
@@ -27,6 +29,13 @@ export class Salud implements OnInit {
 
   refrescarTimeline(): void {
     void this.timeline()?.cargar();
+  }
+
+  ilustracionDe(especie: string): IllustrationKind {
+    const e = especie.trim().toLowerCase();
+    if (e.includes('perro')) return 'dog';
+    if (e.includes('gato')) return 'cat';
+    return 'pet';
   }
 
   ngOnInit(): void {

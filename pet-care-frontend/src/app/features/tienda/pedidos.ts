@@ -6,10 +6,12 @@ import { ESTADOS_PEDIDO, TRANSICIONES_CLIENTE_PEDIDO, Pedido } from './tienda.mo
 import { ResenasService } from '../resenas/resenas.service';
 import { ReferenciasService } from '../../core/referencias.service';
 import { mensajeDeError } from '../../core/api-error';
+import { AppIcon } from '../../shared/icon/icon';
+import { PetIllustration } from '../../shared/pet-illustration/pet-illustration';
 
 @Component({
   selector: 'app-pedidos',
-  imports: [RouterLink, FormsModule],
+  imports: [RouterLink, FormsModule, AppIcon, PetIllustration],
   templateUrl: './pedidos.html',
   styleUrl: './pedidos.css',
 })
@@ -75,7 +77,7 @@ export class Pedidos implements OnInit {
       this.lista.set(
         this.lista().map((q) => (q.id_pedido === actualizado.id_pedido ? actualizado : q)),
       );
-      this.mostrarAviso(p.id_pedido, '✔ Pedido cancelado');
+      this.mostrarAviso(p.id_pedido, 'Pedido cancelado');
     } catch (err) {
       this.mostrarAviso(p.id_pedido, mensajeDeError(err, 'No se pudo cancelar el pedido'));
     } finally {
@@ -91,7 +93,7 @@ export class Pedidos implements OnInit {
       this.lista.set(
         this.lista().map((q) => (q.id_pedido === actualizado.id_pedido ? actualizado : q)),
       );
-      this.mostrarAviso(p.id_pedido, '✔ Recepción confirmada, ¡gracias!');
+      this.mostrarAviso(p.id_pedido, 'Recepción confirmada, ¡gracias!');
     } catch (err) {
       this.mostrarAviso(p.id_pedido, mensajeDeError(err, 'No se pudo confirmar la recepción'));
     } finally {
@@ -131,7 +133,7 @@ export class Pedidos implements OnInit {
     try {
       await this.resenasService.crear(p.id_veterinaria, this.calificacionDe(p.id_pedido), this.comentarioDe(p.id_pedido), p.id_pedido);
       this.resenaAbierta.set(null);
-      this.mostrarAviso(p.id_pedido, '✔ Reseña enviada, gracias');
+      this.mostrarAviso(p.id_pedido, 'Reseña enviada, gracias');
     } catch (err) {
       this.mostrarAviso(p.id_pedido, mensajeDeError(err, 'No se pudo enviar la reseña'));
     } finally {

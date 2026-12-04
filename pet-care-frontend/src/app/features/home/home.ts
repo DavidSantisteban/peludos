@@ -7,6 +7,7 @@ import { MascotasService } from '../mascotas/mascota.service';
 import { ReferenciasService } from '../../core/referencias.service';
 import { Recordatorio } from '../salud/salud.models';
 import { Cita } from '../citas/cita.models';
+import { AppIcon } from '../../shared/icon/icon';
 
 /** Recordatorio listo para la vista: nombre de mascota resuelto,
  * fecha como Date y urgencia calculada. */
@@ -29,7 +30,7 @@ interface CitaProximaVista {
 
 @Component({
   selector: 'app-home',
-  imports: [RouterLink],
+  imports: [RouterLink, AppIcon],
   templateUrl: './home.html',
   styleUrl: './home.css',
 })
@@ -131,6 +132,7 @@ export class Home implements OnInit {
     finDeSemana.setDate(finDeSemana.getDate() + 7);
 
     return recordatorios
+      .filter((r) => !r.notificado)
       .map((recordatorio) => ({ recordatorio, fecha: new Date(recordatorio.fecha_programada) }))
       .filter(({ fecha }) => !Number.isNaN(fecha.getTime()))
       .map(({ recordatorio, fecha }) => {
@@ -147,11 +149,11 @@ export class Home implements OnInit {
       .slice(0, 5);
   }
 
-  /** badge de color por urgencia (Tailwind). */
+  /** badge de color por urgencia. */
   claseUrgencia(urgencia: RecordatorioVista['urgencia']): string {
-    if (urgencia === 'vencido') return 'bg-rose-100 text-rose-700';
-    if (urgencia === 'esta-semana') return 'bg-amber-100 text-amber-700';
-    return 'bg-slate-100 text-slate-500';
+    if (urgencia === 'vencido') return 'bg-rose-100 text-rose-800';
+    if (urgencia === 'esta-semana') return 'bg-tag-100 text-tag-700';
+    return 'bg-surface-soft text-ink-600';
   }
 
   etiquetaUrgencia(urgencia: RecordatorioVista['urgencia']): string {

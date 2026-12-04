@@ -53,9 +53,11 @@ _Cómo está construido PeludOS y qué reglas debe respetar cada cambio. Ningún
 
 ## Estilo visual
 
-- **CSS:** Tailwind CSS 4 (`pet-care-frontend/src/styles.css`).
-- **Paleta base:** fondo `slate-100`, tarjetas `bg-white rounded-2xl shadow-sm`, texto `slate-800`/`slate-500`, acento primario `emerald-600`/`emerald-700`, alertas/errores `rose-*`, avisos/pendientes `amber-*`, confirmados `blue-*`/`sky-*`.
-- **Layout:** contenedor centrado `max-w-6xl`, responsive mobile-first (`sm:`, `lg:`).
+- **Sistema:** Cartilla Veterinaria Táctil (`DESIGN.md`, `.impeccable/design.json`) sobre Tailwind CSS 4 (`pet-care-frontend/src/styles.css`).
+- **Paleta:** fondo lino cálido `#F6F3EB` (`--color-canvas`), tarjetas `#FFFFFF` con borde cálido `#E3DAC6`, navegación verde pino `#1F5E4B` (`--color-pine-700`), acción primaria naranja collar `#E86A33` (`--color-collar-500`), acento secundario amarillo chapa `#F2B705` (`--color-tag-500`), tintas `#1D2B27`/`#4C5E58`.
+- **Tipografía:** `Fredoka` (display) + `Figtree` (UI con `tabular-nums`).
+- **Iconografía:** `<app-icon>` (`src/app/shared/icon/icon.ts`) y `<app-pet-illustration>` (`src/app/shared/pet-illustration/pet-illustration.ts`); 0 emojis como iconos de interfaz.
+- **Layout:** contenedor centrado `max-w-6xl`, navegación móvil responsiva, tono juguetón en auth/cliente y densidad serena en `/profesional`, `/gestor` y `/admin`.
 
 ## Límites duros
 

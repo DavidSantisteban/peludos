@@ -1,13 +1,15 @@
 import { Component, DestroyRef, inject, signal } from '@angular/core';
-import { Router, RouterLink, RouterOutlet } from '@angular/router';
+import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from '../../core/auth.service';
 import { CitasService } from '../citas/citas.service';
 import { TiendaService } from '../tienda/tienda.service';
+import { AppIcon } from '../../shared/icon/icon';
+import { PetIllustration } from '../../shared/pet-illustration/pet-illustration';
 
-/** Layout privado: nav superior + contenido. Lo comparten cliente y admin. */
+/** Layout privado: cabecera verde pino comprometida + navegacion responsiva + contenido. */
 @Component({
   selector: 'app-shell',
-  imports: [RouterLink, RouterOutlet],
+  imports: [RouterLink, RouterLinkActive, RouterOutlet, AppIcon, PetIllustration],
   templateUrl: './shell.html',
   styleUrl: './shell.css',
 })
@@ -19,6 +21,7 @@ export class Shell {
 
   /** badge de mensajes no leidos del chat por cita (poll cada 15 s). */
   noLeidos = signal(0);
+  menuAbierto = signal(false);
   /** cantidad de items en el carrito activo (signal compartido en TiendaService). */
   private tiendaService: TiendaService;
   cantidadCarrito;

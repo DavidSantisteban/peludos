@@ -83,11 +83,12 @@ describe('Tienda - tarjetas de producto', () => {
     expect(texto).toContain('Disponible');
   });
 
-  it('la categoria accesorios muestra su icono, no el placeholder generico', async () => {
+  it('la categoria accesorios usa su icono vectorial collar', async () => {
     montar([producto({ categoria: 'accesorios', descripcion: null })]);
     await cargado();
 
-    expect((caja.nativeElement as HTMLElement).textContent).toContain('🐕‍🦺');
+    const slot = (caja.nativeElement as HTMLElement).querySelector('[data-icon="collar"]');
+    expect(slot).toBeTruthy();
   });
 
   it('con imagen_url usa la foto del producto en la tarjeta', async () => {

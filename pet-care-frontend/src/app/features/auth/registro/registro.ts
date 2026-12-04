@@ -3,10 +3,12 @@ import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/auth.service';
 import { mensajeDeError } from '../../../core/api-error';
+import { PetIllustration } from '../../../shared/pet-illustration/pet-illustration';
+import { AppIcon } from '../../../shared/icon/icon';
 
 @Component({
   selector: 'app-registro',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, PetIllustration, AppIcon],
   templateUrl: './registro.html',
 })
 export class Registro {
