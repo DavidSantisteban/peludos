@@ -9,34 +9,34 @@ import { Cita } from '../../citas/cita.models';
 import { ReferenciasService } from '../../../core/referencias.service';
 import { mensajeDeError } from '../../../core/api-error';
 import { formatearFechaLocal, formatearHoraLocal, toISOlokal, toUtcIso } from '../../citas/fecha';
+import { AppIcon } from '../../../shared/icon/icon';
+import { PetIllustration } from '../../../shared/pet-illustration/pet-illustration';
 
 /** Acciones de estado visibles por estado (PATCH /{id}/estado). */
 const ACCIONES: Record<string, { label: string; destino: string; clase: string }[]> = {
   programada: [
-    { label: 'Confirmar', destino: 'confirmada', clase: 'bg-emerald-600 text-white hover:bg-emerald-700' },
-    { label: 'Cancelar', destino: 'cancelada', clase: 'border border-rose-200 text-rose-600 hover:bg-rose-50' },
+    { label: 'Confirmar', destino: 'confirmada', clase: 'bg-pine-700 text-white hover:bg-pine-800' },
+    { label: 'Cancelar', destino: 'cancelada', clase: 'border border-rose-200 text-rose-700 hover:bg-rose-50' },
   ],
   confirmada: [
-    { label: 'Completar', destino: 'completada', clase: 'bg-emerald-600 text-white hover:bg-emerald-700' },
-    { label: 'Cancelar', destino: 'cancelada', clase: 'border border-rose-200 text-rose-600 hover:bg-rose-50' },
+    { label: 'Completar', destino: 'completada', clase: 'bg-pine-700 text-white hover:bg-pine-800' },
+    { label: 'Cancelar', destino: 'cancelada', clase: 'border border-rose-200 text-rose-700 hover:bg-rose-50' },
   ],
   completada: [],
   cancelada: [],
 };
 
 const BADGE_ESTADO: Record<string, string> = {
-  programada: 'bg-amber-100 text-amber-700',
-  confirmada: 'bg-blue-100 text-blue-700',
-  completada: 'bg-emerald-100 text-emerald-700',
-  cancelada: 'bg-slate-200 text-slate-500',
+  programada: 'bg-tag-100 text-tag-700',
+  confirmada: 'bg-sky-100 text-sky-800',
+  completada: 'bg-pine-100 text-pine-900',
+  cancelada: 'bg-surface-soft text-ink-600',
 };
 
-/** Agenda de la clinica: la vista de recepcion del gestor. Ve TODAS las
- * citas de su veterinaria (no solo las propias como el profesional) y
- * ademas puede reprogramar y reasignar. */
+/** Agenda de la clinica: la vista de recepcion del gestor. */
 @Component({
   selector: 'app-agenda-clinica',
-  imports: [RouterLink, FormsModule, NgTemplateOutlet],
+  imports: [RouterLink, FormsModule, NgTemplateOutlet, AppIcon, PetIllustration],
   templateUrl: './agenda.html',
   styleUrl: './agenda.css',
 })

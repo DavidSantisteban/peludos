@@ -1,11 +1,13 @@
-<div class="rounded-2xl bg-white p-5 shadow-sm">
+<div class="peludos-card p-5">
   <div class="flex items-center justify-between">
-    <h2 class="text-lg font-bold text-slate-800">💉 Vacunas</h2>
-    <button
-      type="button"
-      (click)="abrirFormAlta()"
-      class="rounded-lg bg-emerald-600 px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-emerald-700"
-    >
+    <h2 class="flex items-center gap-2 font-display text-lg font-bold text-ink-900">
+      <span class="flex h-8 w-8 items-center justify-center rounded-xl bg-pine-100 text-pine-700">
+        <app-icon name="syringe" [size]="17" />
+      </span>
+      Vacunas
+    </h2>
+    <button type="button" (click)="abrirFormAlta()" class="peludos-btn-pine py-1.5 text-xs">
+      <app-icon name="plus" [size]="15" />
       Agregar
     </button>
   </div>

@@ -1,25 +1,33 @@
-<div class="rounded-2xl bg-white p-5 shadow-sm">
-  <h2 class="text-lg font-bold text-slate-800">🗓️ Línea de tiempo</h2>
-  <p class="mt-0.5 text-sm text-slate-500">Vacunas, medicamentos y recordatorios de esta mascota, ordenados por fecha.</p>
+<div class="peludos-card p-5">
+  <h2 class="flex items-center gap-2 font-display text-lg font-bold text-ink-900">
+    <span class="flex h-8 w-8 items-center justify-center rounded-xl bg-pine-100 text-pine-700">
+      <app-icon name="calendar" [size]="17" />
+    </span>
+    Línea de tiempo
+  </h2>
+  <p class="mt-1 text-sm text-ink-600">Vacunas, medicamentos y recordatorios de esta mascota, ordenados por fecha.</p>
 
   @if (cargando()) {
-    <p class="mt-4 text-sm text-slate-500">Cargando línea de tiempo...</p>
+    <p class="mt-4 text-sm text-ink-600">Cargando línea de tiempo...</p>
   } @else if (error()) {
-    <p class="mt-4 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{{ error() }}</p>
+    <p class="mt-4 rounded-xl bg-rose-50 px-3 py-2 text-sm text-rose-700">{{ error() }}</p>
   } @else if (proximos().length === 0 && historial().length === 0) {
-    <p class="mt-4 text-sm text-slate-500">Sin eventos de salud todavía.</p>
+    <p class="mt-4 text-sm text-ink-600">Sin eventos de salud todavía.</p>
   } @else {
     @if (proximos().length > 0) {
-      <p class="mt-4 text-xs font-semibold uppercase tracking-wide text-slate-400">Próximos</p>
-      <ul class="mt-2 space-y-3 border-l-2 border-slate-100 pl-5">
+      <p class="mt-4 text-xs font-semibold uppercase tracking-wide text-ink-400">Próximos</p>
+      <ul class="mt-2 space-y-3 border-l-2 border-border-warm pl-5">
         @for (e of proximos(); track $index) {
           <li class="relative">
             <span class="absolute -left-[27px] top-1.5 h-3 w-3 rounded-full ring-4 ring-white" [class]="colorPunto(e)"></span>
-            <p class="text-sm font-semibold text-slate-800">{{ e.icono }} {{ e.titulo }}</p>
+            <p class="flex items-center gap-1.5 text-sm font-semibold text-ink-900">
+              <app-icon [name]="e.icono" [size]="15" class="text-pine-700" />
+              <span>{{ e.titulo }}</span>
+            </p>
             @if (e.detalle) {
-              <p class="text-xs text-slate-500">{{ e.detalle }}</p>
+              <p class="text-xs text-ink-600">{{ e.detalle }}</p>
             }
-            <p class="text-xs" [class]="claseFecha(e)">
+            <p class="text-xs tabular" [class]="claseFecha(e)">
               {{ fechaLegible(e.fecha) }}@if (e.vencido) { · Vencido }
             </p>
           </li>
@@ -28,16 +36,19 @@
     }
 
     @if (historial().length > 0) {
-      <p class="mt-5 text-xs font-semibold uppercase tracking-wide text-slate-400">Historial</p>
-      <ul class="mt-2 space-y-3 border-l-2 border-slate-100 pl-5">
+      <p class="mt-5 text-xs font-semibold uppercase tracking-wide text-ink-400">Historial</p>
+      <ul class="mt-2 space-y-3 border-l-2 border-border-warm pl-5">
         @for (e of historial(); track $index) {
           <li class="relative">
             <span class="absolute -left-[27px] top-1.5 h-3 w-3 rounded-full ring-4 ring-white" [class]="colorPunto(e)"></span>
-            <p class="text-sm font-semibold text-slate-800">{{ e.icono }} {{ e.titulo }}</p>
+            <p class="flex items-center gap-1.5 text-sm font-semibold text-ink-900">
+              <app-icon [name]="e.icono" [size]="15" class="text-ink-400" />
+              <span>{{ e.titulo }}</span>
+            </p>
             @if (e.detalle) {
-              <p class="text-xs text-slate-500">{{ e.detalle }}</p>
+              <p class="text-xs text-ink-600">{{ e.detalle }}</p>
             }
-            <p class="text-xs" [class]="claseFecha(e)">{{ fechaLegible(e.fecha) }}</p>
+            <p class="text-xs tabular" [class]="claseFecha(e)">{{ fechaLegible(e.fecha) }}</p>
           </li>
         }
       </ul>

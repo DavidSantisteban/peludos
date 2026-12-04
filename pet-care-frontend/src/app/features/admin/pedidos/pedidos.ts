@@ -4,10 +4,12 @@ import { RouterLink } from '@angular/router';
 import { AdminPedidosService } from './pedidos.service';
 import { ESTADOS_PEDIDO, Pedido } from '../../tienda/tienda.models';
 import { mensajeDeError } from '../../../core/api-error';
+import { AppIcon } from '../../../shared/icon/icon';
+import { PetIllustration } from '../../../shared/pet-illustration/pet-illustration';
 
 @Component({
   selector: 'app-admin-pedidos',
-  imports: [RouterLink, FormsModule],
+  imports: [RouterLink, FormsModule, AppIcon, PetIllustration],
   templateUrl: './pedidos.html',
   styleUrl: './pedidos.css',
 })

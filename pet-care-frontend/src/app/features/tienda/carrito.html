@@ -1,76 +1,93 @@
-<a routerLink="/tienda" class="text-sm font-semibold text-emerald-600 hover:text-emerald-700">← Seguir comprando</a>
+<a routerLink="/tienda" class="inline-flex items-center gap-1.5 text-sm font-semibold text-pine-700 hover:text-pine-900">
+  <app-icon name="arrow-left" [size]="16" />
+  Seguir comprando
+</a>
 
-<h1 class="mt-4 flex items-center gap-2 text-2xl font-bold text-slate-800">
-  🛒 Tu carrito
-  <span class="text-sm font-normal text-slate-400">#{{ carrito()?.id_carrito }}</span>
+<h1 class="mt-4 flex items-center gap-2.5 font-display text-3xl font-bold text-ink-900">
+  <span class="flex h-10 w-10 items-center justify-center rounded-2xl bg-collar-100 text-collar-600">
+    <app-icon name="cart" [size]="22" />
+  </span>
+  <span>Tu carrito</span>
+  <span class="text-base font-normal text-ink-400 tabular">#{{ carrito()?.id_carrito }}</span>
 </h1>
 
 @if (cargando()) {
-  <p class="mt-8 text-sm text-slate-500">Cargando carrito...</p>
+  <p class="mt-8 text-sm text-ink-600">Cargando carrito...</p>
 } @else if (error()) {
-  <div class="mt-8 rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-700">{{ error() }}</div>
+  <div class="mt-8 rounded-2xl bg-rose-50 px-4 py-3 text-sm text-rose-700">{{ error() }}</div>
 } @else if (lineas().length === 0) {
-  <div class="mt-8 rounded-2xl bg-white p-10 text-center shadow-sm">
-    <span class="text-5xl">🧺</span>
-    <p class="mt-3 font-semibold text-slate-800">Tu carrito está vacío</p>
-    <a routerLink="/tienda" class="mt-5 inline-block rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-700">
+  <div class="peludos-card mt-8 flex flex-col items-center p-10 text-center">
+    <app-pet-illustration kind="empty-cart" [size]="96" />
+    <p class="mt-4 font-display text-xl font-bold text-ink-900">Tu carrito está vacío</p>
+    <p class="mt-1 text-sm text-ink-600">Explora los productos de tus veterinarias para armar tu pedido.</p>
+    <a routerLink="/tienda" class="peludos-btn-primary mt-5">
+      <app-icon name="store" [size]="16" />
       Ver la tienda
     </a>
   </div>
 } @else {
   <div class="mt-6 grid gap-6 lg:grid-cols-3">
-    <div class="lg:col-span-2 space-y-3">
+    <div class="space-y-3 lg:col-span-2">
       @for (l of lineas(); track l.detalle.id_detalle_carrito) {
-        <div class="flex items-center gap-4 rounded-2xl bg-white p-4 shadow-sm">
-          <div class="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-slate-50 text-3xl">
+        <div class="peludos-card flex items-center gap-4 p-4">
+          <div class="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-surface-soft text-pine-700">
             @if (l.producto?.imagen_url) {
               <img [src]="l.producto!.imagen_url!" [alt]="l.producto!.nombre_producto" class="h-full w-full object-cover" />
             } @else {
-              📦
+              <app-icon name="package" [size]="26" />
             }
           </div>
           <div class="min-w-0 flex-1">
-            <p class="font-semibold text-slate-800">{{ l.producto?.nombre_producto ?? 'Producto ?' }}</p>
-            <p class="text-sm text-slate-500">
+            <p class="font-semibold text-ink-900">{{ l.producto?.nombre_producto ?? 'Producto ?' }}</p>
+            <p class="text-sm text-ink-600 tabular">
               $ {{ dinero(l.detalle.precio_unitario) }} / unidad
               @if (l.producto) { · {{ refs.nombreVeterinaria(l.producto.id_veterinaria) }} }
             </p>
           </div>
           <div class="flex items-center gap-1">
-            <button type="button" (click)="cambiarCantidad(l, l.detalle.cantidad - 1)" class="qty-btn">−</button>
-            <span class="w-8 text-center text-sm font-semibold">{{ l.detalle.cantidad }}</span>
-            <button type="button" (click)="cambiarCantidad(l, l.detalle.cantidad + 1)" class="qty-btn">+</button>
+            <button type="button" (click)="cambiarCantidad(l, l.detalle.cantidad - 1)" class="qty-btn" aria-label="Disminuir cantidad">−</button>
+            <span class="w-8 text-center text-sm font-semibold tabular">{{ l.detalle.cantidad }}</span>
+            <button type="button" (click)="cambiarCantidad(l, l.detalle.cantidad + 1)" class="qty-btn" aria-label="Aumentar cantidad">+</button>
           </div>
-          <p class="w-24 text-right font-bold text-slate-800">$ {{ dinero(l.detalle.subtotal) }}</p>
-          <button type="button" (click)="quitar(l)" class="text-sm text-rose-500 hover:text-rose-700" aria-label="Quitar">✕</button>
+          <p class="w-24 text-right font-bold text-ink-900 tabular">$ {{ dinero(l.detalle.subtotal) }}</p>
+          <button
+            type="button"
+            (click)="quitar(l)"
+            class="rounded-lg p-1.5 text-rose-600 transition hover:bg-rose-50"
+            aria-label="Quitar producto"
+          >
+            <app-icon name="close" [size]="16" />
+          </button>
         </div>
       }
-      <button type="button" (click)="abandonar()" class="mt-2 text-sm font-medium text-slate-500 hover:text-rose-600">
+      <button type="button" (click)="abandonar()" class="mt-2 text-sm font-semibold text-ink-600 hover:text-rose-700">
         Vaciar carrito
       </button>
     </div>
 
-    <aside class="rounded-2xl bg-white p-5 shadow-sm">
-      <h2 class="font-bold text-slate-800">Checkout</h2>
+    <aside class="peludos-card h-fit p-6">
+      <h2 class="font-display text-xl font-bold text-ink-900">Checkout</h2>
 
       @if (mezclaVets()) {
-        <p class="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">
-          Tu carrito tiene productos de varias veterinarias (#{{ vetsEnCarrito().join(', #') }}).
-          El sistema compra por veterinaria: deja solo los productos de una o divide la compra en un pedido por veterinaria.
+        <p class="mt-3 rounded-xl bg-tag-100 px-3.5 py-2.5 text-xs text-tag-700">
+          Tu carrito tiene productos de varias veterinarias. Deja solo los productos de una clínica para confirmar el pedido.
         </p>
       } @else {
-        <p class="mt-3 text-sm text-slate-500">
-          Entrega a cargo de <strong>{{ refs.nombreVeterinaria(vetUnica()!) }}</strong>
+        <p class="mt-2 flex items-center gap-1.5 text-sm text-ink-600">
+          <app-icon name="clinic" [size]="15" class="text-pine-700" />
+          <span>Entrega a cargo de <strong class="text-ink-900">{{ refs.nombreVeterinaria(vetUnica()!) }}</strong></span>
         </p>
 
         <div class="mt-4 space-y-3">
           <div>
-            <label for="direccion" class="lbl">Dirección de entrega *</label>
-            <input id="direccion" type="text" name="direccion" [(ngModel)]="direccion" placeholder="Calle y número" class="input" />
+            <label for="direccion" class="mb-1 block text-xs font-semibold text-ink-900">Dirección de entrega *</label>
+            <input id="direccion" type="text" name="direccion" [(ngModel)]="direccion" placeholder="Calle y número" class="peludos-input" />
           </div>
           <div>
-            <label for="metodo" class="lbl">Método de pago <span class="text-slate-400">(opcional)</span></label>
-            <select id="metodo" name="metodo" [(ngModel)]="metodoPago" class="input">
+            <label for="metodo" class="mb-1 block text-xs font-semibold text-ink-900">
+              Método de pago <span class="font-normal text-ink-400">(opcional)</span>
+            </label>
+            <select id="metodo" name="metodo" [(ngModel)]="metodoPago" class="peludos-input">
               <option value="">Elegir...</option>
               <option value="efectivo">Efectivo</option>
               <option value="transferencia">Transferencia</option>
@@ -78,23 +95,25 @@
             </select>
           </div>
           <div>
-            <label for="notas" class="lbl">Notas <span class="text-slate-400">(opcional)</span></label>
-            <textarea id="notas" name="notasCheckout" [(ngModel)]="notas" rows="2" class="input"></textarea>
+            <label for="notas" class="mb-1 block text-xs font-semibold text-ink-900">
+              Notas <span class="font-normal text-ink-400">(opcional)</span>
+            </label>
+            <textarea id="notas" name="notasCheckout" [(ngModel)]="notas" rows="2" class="peludos-input"></textarea>
           </div>
         </div>
 
         @if (errorForm()) {
-          <p class="mt-3 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{{ errorForm() }}</p>
+          <p class="mt-3 rounded-xl bg-rose-50 px-3 py-2 text-sm text-rose-700">{{ errorForm() }}</p>
         }
 
-        <p class="mt-4 flex justify-between text-lg font-bold text-slate-800">
+        <p class="mt-5 flex justify-between border-t border-border-warm pt-4 font-display text-xl font-bold text-ink-900 tabular">
           <span>Total</span><span>$ {{ total().toFixed(2) }}</span>
         </p>
         <button
           type="button"
           (click)="checkout()"
           [disabled]="enviando()"
-          class="mt-3 w-full rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-60"
+          class="peludos-btn-primary mt-4 w-full py-2.5"
         >
           {{ enviando() ? 'Procesando...' : 'Confirmar pedido' }}
         </button>

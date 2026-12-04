@@ -3,10 +3,11 @@ import { FormControl, FormGroup, Validators, FormsModule, ReactiveFormsModule } 
 import { SaludService } from '../salud.service';
 import { Vacuna } from '../salud.models';
 import { mensajeDeError } from '../../../core/api-error';
+import { AppIcon } from '../../../shared/icon/icon';
 
 @Component({
   selector: 'app-vacunas-section',
-  imports: [FormsModule, ReactiveFormsModule],
+  imports: [FormsModule, ReactiveFormsModule, AppIcon],
   templateUrl: './vacunas-section.html',
   styleUrl: './vacunas-section.css',
 })

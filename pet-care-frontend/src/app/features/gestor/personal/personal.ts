@@ -5,12 +5,12 @@ import { GestorService, FichaGestor } from '../gestor.service';
 import { PersonalService, FichaProfesional, FichaProfesionalDatos } from './personal.service';
 import { ReferenciasService } from '../../../core/referencias.service';
 import { mensajeDeError } from '../../../core/api-error';
+import { AppIcon } from '../../../shared/icon/icon';
 
-/** Personal de la clinica: fichas + cuentas de login. El gestor contrata
- * a su equipo (desde F3 ya no lo hace el admin del sistema). */
+/** Personal de la clinica: fichas + cuentas de login. */
 @Component({
   selector: 'app-personal-clinica',
-  imports: [RouterLink, FormsModule],
+  imports: [RouterLink, FormsModule, AppIcon],
   templateUrl: './personal.html',
   styleUrl: './personal.css',
 })

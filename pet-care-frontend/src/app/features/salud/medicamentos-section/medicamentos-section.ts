@@ -3,10 +3,11 @@ import { FormControl, FormGroup, Validators, ReactiveFormsModule } from '@angula
 import { SaludService } from '../salud.service';
 import { Medicamento } from '../salud.models';
 import { mensajeDeError } from '../../../core/api-error';
+import { AppIcon } from '../../../shared/icon/icon';
 
 @Component({
   selector: 'app-medicamentos-section',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, AppIcon],
   templateUrl: './medicamentos-section.html',
   styleUrl: './medicamentos-section.css',
 })

@@ -2,11 +2,12 @@ import { Component, OnInit, inject, input, signal } from '@angular/core';
 import { SaludService } from '../salud.service';
 import { Vacuna, Medicamento, Recordatorio } from '../salud.models';
 import { mensajeDeError } from '../../../core/api-error';
+import { AppIcon, IconName } from '../../../shared/icon/icon';
 
 /** Un evento de la linea de tiempo de salud de la mascota. */
 export interface EventoSalud {
   tipo: 'vacuna' | 'dosis' | 'medicamento' | 'fin-medicamento' | 'recordatorio';
-  icono: string;
+  icono: IconName;
   titulo: string;
   detalle: string | null;
   fecha: Date;
@@ -15,12 +16,10 @@ export interface EventoSalud {
 }
 
 /** Linea de tiempo unificada: vacunas, medicamentos y recordatorios de una
- * mascota, ordenados por fecha (los proximos primero, el historial despues).
- * Las secciones de abajo siguen siendo el lugar para crear/editar; esto es
- * la vista de "cuando le toca que a Firulais". */
+ * mascota, ordenados por fecha (los proximos primero, el historial despues). */
 @Component({
   selector: 'app-timeline-salud',
-  imports: [],
+  imports: [AppIcon],
   templateUrl: './timeline-salud.html',
 })
 export class TimelineSalud implements OnInit {
@@ -83,7 +82,7 @@ export class TimelineSalud implements OnInit {
     for (const v of vacunas) {
       eventos.push({
         tipo: 'vacuna',
-        icono: '💉',
+        icono: 'syringe',
         titulo: `${v.nombre_vacuna} aplicada`,
         detalle:
           [
@@ -98,7 +97,7 @@ export class TimelineSalud implements OnInit {
       if (v.fecha_proxima_dosis) {
         eventos.push({
           tipo: 'dosis',
-          icono: '💉',
+          icono: 'syringe',
           titulo: `${v.nombre_vacuna} · próxima dosis`,
           detalle: `Dosis ${v.numero_dosis + 1}`,
           fecha: new Date(`${v.fecha_proxima_dosis}T00:00:00`),
@@ -113,7 +112,7 @@ export class TimelineSalud implements OnInit {
       const eventos: EventoSalud[] = [
         {
           tipo: 'medicamento',
-          icono: '💊',
+          icono: 'pill',
           titulo: m.nombre_medicamento,
           detalle:
             [m.dosis ? `Dosis: ${m.dosis}` : null, m.frecuencia_administracion ?? null]
@@ -125,7 +124,7 @@ export class TimelineSalud implements OnInit {
       if (m.fecha_fin) {
         eventos.push({
           tipo: 'fin-medicamento',
-          icono: '🏁',
+          icono: 'flag',
           titulo: `${m.nombre_medicamento} · fin del tratamiento`,
           detalle: null,
           fecha: new Date(`${m.fecha_fin}T00:00:00`),
@@ -142,7 +141,7 @@ export class TimelineSalud implements OnInit {
       const fecha = new Date(r.fecha_programada);
       return {
         tipo: 'recordatorio' as const,
-        icono: '⏰',
+        icono: 'bell' as IconName,
         titulo: r.titulo,
         detalle: r.descripcion ?? null,
         fecha,

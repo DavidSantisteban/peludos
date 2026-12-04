@@ -3,10 +3,12 @@ import { RouterLink } from '@angular/router';
 import { PedidosVeterinariaService } from './pedidos-veterinaria.service';
 import { ESTADOS_PEDIDO, TRANSICIONES_PROFESIONAL_PEDIDO, Pedido } from '../../tienda/tienda.models';
 import { mensajeDeError } from '../../../core/api-error';
+import { AppIcon } from '../../../shared/icon/icon';
+import { PetIllustration } from '../../../shared/pet-illustration/pet-illustration';
 
 @Component({
   selector: 'app-pedidos-veterinaria',
-  imports: [RouterLink],
+  imports: [RouterLink, AppIcon, PetIllustration],
   templateUrl: './pedidos.html',
   styleUrl: './pedidos.css',
 })
@@ -82,7 +84,7 @@ export class PedidosVeterinaria implements OnInit {
       this.lista.set(
         this.lista().map((q) => (q.id_pedido === actualizado.id_pedido ? actualizado : q)),
       );
-      this.avisos.set({ ...this.avisos(), [p.id_pedido]: '✔ ' + ESTADOS_PEDIDO[destino].label });
+      this.avisos.set({ ...this.avisos(), [p.id_pedido]: ESTADOS_PEDIDO[destino].label });
     } catch (err) {
       this.avisos.set({
         ...this.avisos(),

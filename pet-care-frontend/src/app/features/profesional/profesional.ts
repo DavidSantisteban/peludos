@@ -7,31 +7,32 @@ import { Chat } from '../citas/chat/chat';
 import { ReferenciasService } from '../../core/referencias.service';
 import { mensajeDeError } from '../../core/api-error';
 import { formatearFechaLocal, formatearHoraLocal } from '../citas/fecha';
+import { AppIcon } from '../../shared/icon/icon';
 
-/** Acciones visibles por estado de cita (PATCH /{id}/estado permite cualquiera). */
+/** Acciones visibles por estado de cita. */
 const ACCIONES: Record<string, { label: string; destino: string; clase: string }[]> = {
   programada: [
-    { label: 'Confirmar', destino: 'confirmada', clase: 'bg-emerald-600 text-white hover:bg-emerald-700' },
-    { label: 'Cancelar', destino: 'cancelada', clase: 'border border-rose-200 text-rose-600 hover:bg-rose-50' },
+    { label: 'Confirmar', destino: 'confirmada', clase: 'bg-pine-700 text-white hover:bg-pine-800' },
+    { label: 'Cancelar', destino: 'cancelada', clase: 'border border-rose-200 text-rose-700 hover:bg-rose-50' },
   ],
   confirmada: [
-    { label: 'Completar', destino: 'completada', clase: 'bg-emerald-600 text-white hover:bg-emerald-700' },
-    { label: 'Cancelar', destino: 'cancelada', clase: 'border border-rose-200 text-rose-600 hover:bg-rose-50' },
+    { label: 'Completar', destino: 'completada', clase: 'bg-pine-700 text-white hover:bg-pine-800' },
+    { label: 'Cancelar', destino: 'cancelada', clase: 'border border-rose-200 text-rose-700 hover:bg-rose-50' },
   ],
   completada: [],
   cancelada: [],
 };
 
 const BADGE_ESTADO: Record<string, string> = {
-  programada: 'bg-amber-100 text-amber-700',
-  confirmada: 'bg-blue-100 text-blue-700',
-  completada: 'bg-emerald-100 text-emerald-700',
-  cancelada: 'bg-slate-200 text-slate-500',
+  programada: 'bg-tag-100 text-tag-700',
+  confirmada: 'bg-sky-100 text-sky-800',
+  completada: 'bg-pine-100 text-pine-900',
+  cancelada: 'bg-surface-soft text-ink-600',
 };
 
 @Component({
   selector: 'app-profesional-portal',
-  imports: [RouterLink, Chat],
+  imports: [RouterLink, Chat, AppIcon],
   templateUrl: './profesional.html',
   styleUrl: './profesional.css',
 })

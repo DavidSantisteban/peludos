@@ -4,13 +4,14 @@ import { CitasService } from '../citas.service';
 import { Mensaje } from '../cita.models';
 import { AuthService } from '../../../core/auth.service';
 import { mensajeDeError } from '../../../core/api-error';
+import { AppIcon } from '../../../shared/icon/icon';
 
 /** Chat de una cita: carga la conversacion, la refresca cada 4 s mientras
  * esta montado, y marca como leidos los mensajes recibidos. Reusable por
  * el cliente (F2) y el profesional (paso 6). */
 @Component({
   selector: 'app-chat',
-  imports: [FormsModule],
+  imports: [FormsModule, AppIcon],
   templateUrl: './chat.html',
   styleUrl: './chat.css',
 })

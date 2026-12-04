@@ -3,10 +3,12 @@ import { Router, RouterLink } from '@angular/router';
 import { MascotasService } from './mascota.service';
 import { Mascota } from './mascota.models';
 import { mensajeDeError } from '../../core/api-error';
+import { AppIcon } from '../../shared/icon/icon';
+import { IllustrationKind, PetIllustration } from '../../shared/pet-illustration/pet-illustration';
 
 @Component({
   selector: 'app-mascotas',
-  imports: [RouterLink],
+  imports: [RouterLink, AppIcon, PetIllustration],
   templateUrl: './mascotas.html',
   styleUrl: './mascotas.css',
 })
@@ -67,5 +69,12 @@ export class Mascotas {
 
   async abrir(mascota: Mascota): Promise<void> {
     void this.router.navigate(['/mascotas', mascota.id_mascota]);
+  }
+
+  ilustracionDe(especie: string): IllustrationKind {
+    const e = especie.trim().toLowerCase();
+    if (e.includes('perro')) return 'dog';
+    if (e.includes('gato')) return 'cat';
+    return 'pet';
   }
 }

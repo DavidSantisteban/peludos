@@ -1,43 +1,46 @@
-<div class="rounded-2xl bg-white shadow-sm">
-  <div class="border-b border-slate-100 px-5 py-3">
-    <h3 class="font-bold text-slate-800">💬 Chat de la cita</h3>
-    <p class="text-xs text-slate-400">Se actualiza automáticamente cada 4 segundos.</p>
+<div class="peludos-card overflow-hidden">
+  <div class="flex items-center justify-between border-b border-border-warm bg-canvas/60 px-5 py-3.5">
+    <h3 class="flex items-center gap-2 font-display text-base font-bold text-ink-900">
+      <app-icon name="chat" [size]="18" class="text-pine-700" />
+      Chat de la cita
+    </h3>
+    <p class="text-xs text-ink-400">Actualización automática</p>
   </div>
 
   @if (cargando()) {
-    <p class="p-5 text-sm text-slate-500">Abriendo conversación...</p>
+    <p class="p-5 text-sm text-ink-600">Abriendo conversación...</p>
   } @else if (sinContraparte()) {
-    <p class="p-5 text-sm text-amber-800 bg-amber-50">
-      El profesional de esta cita todavía no tiene cuenta de acceso; hasta que el administrador se la cree, el chat no está disponible.
+    <p class="bg-tag-100 p-5 text-sm text-tag-700">
+      El profesional de esta cita todavía no tiene cuenta de acceso; hasta que se habilite, el chat no está disponible.
     </p>
   } @else if (error()) {
     <p class="p-5 text-sm text-rose-700">{{ error() }}</p>
   } @else {
-    <div id="chat-scroll" class="flex flex-col gap-1 max-h-96 overflow-y-auto px-5 py-4">
+    <div id="chat-scroll" class="flex max-h-96 flex-col gap-1 overflow-y-auto px-5 py-4">
       @for (m of ordenado(); track m.id_mensaje) {
         <div class="{{ m.id_usuario_remitente === miId ? 'align-derecha' : 'align-izquierda' }}">
-          <p class="quien">{{ m.id_usuario_remitente === miId ? 'Yo' : 'Profesional' }} · {{ m.fecha_envio.slice(11, 16) }}</p>
+          <p class="quien tabular">{{ m.id_usuario_remitente === miId ? 'Yo' : 'Profesional' }} · {{ m.fecha_envio.slice(11, 16) }}</p>
           <p class="cuadro {{ m.id_usuario_remitente === miId ? 'mio' : 'suio' }}">{{ m.contenido }}</p>
         </div>
       }
       @if (hilo().length === 0) {
-        <p class="py-6 text-center text-sm text-slate-400">Aún no hay mensajes. Escribe el primero.</p>
+        <p class="py-6 text-center text-sm text-ink-400">Aún no hay mensajes. Escribe el primero.</p>
       }
     </div>
 
-    <form class="flex gap-2 border-t border-slate-100 p-3" (submit)="enviar($event)">
+    <form class="flex gap-2 border-t border-border-warm bg-canvas/40 p-3" (submit)="enviar($event)">
       <input
         type="text"
         name="mensajito"
         [(ngModel)]="borrador"
         placeholder="Escribe un mensaje..."
         autocomplete="off"
-        class="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200"
+        class="peludos-input flex-1"
       />
       <button
         type="submit"
         [disabled]="enviando() || !borrador.trim()"
-        class="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-50"
+        class="peludos-btn-pine shrink-0"
       >
         Enviar
       </button>

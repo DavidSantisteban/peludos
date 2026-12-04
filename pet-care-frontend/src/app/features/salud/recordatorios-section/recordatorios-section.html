@@ -1,11 +1,13 @@
-<div class="rounded-2xl bg-white p-5 shadow-sm">
+<div class="peludos-card p-5">
   <div class="flex items-center justify-between">
-    <h2 class="text-lg font-bold text-slate-800">⏰ Recordatorios</h2>
-    <button
-      type="button"
-      (click)="abrirFormAlta()"
-      class="rounded-lg bg-emerald-600 px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-emerald-700"
-    >
+    <h2 class="flex items-center gap-2 font-display text-lg font-bold text-ink-900">
+      <span class="flex h-8 w-8 items-center justify-center rounded-xl bg-tag-100 text-tag-700">
+        <app-icon name="bell" [size]="17" />
+      </span>
+      Recordatorios
+    </h2>
+    <button type="button" (click)="abrirFormAlta()" class="peludos-btn-pine py-1.5 text-xs">
+      <app-icon name="plus" [size]="15" />
       Agregar
     </button>
   </div>
@@ -88,9 +90,10 @@
                 type="button"
                 (click)="completar(r)"
                 [disabled]="completandoId() !== null"
-                class="rounded-lg bg-emerald-50 px-2.5 py-1.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 disabled:opacity-50"
+                class="inline-flex items-center gap-1 rounded-xl bg-pine-100 px-2.5 py-1.5 text-xs font-semibold text-pine-900 hover:bg-pine-700 hover:text-white disabled:opacity-50"
               >
-                {{ completandoId() === r.id_recordatorio ? '...' : '✓ Completar' }}
+                <app-icon name="check" [size]="14" />
+                {{ completandoId() === r.id_recordatorio ? '...' : 'Completar' }}
               </button>
             }
             <button (click)="abrirFormEdicion(r)" class="btn-ghost">Editar</button>

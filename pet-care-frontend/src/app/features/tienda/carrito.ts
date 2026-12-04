@@ -5,10 +5,12 @@ import { TiendaService } from './tienda.service';
 import { Carrito as ICarrito, DetalleCarrito, Producto } from './tienda.models';
 import { ReferenciasService } from '../../core/referencias.service';
 import { mensajeDeError } from '../../core/api-error';
+import { AppIcon } from '../../shared/icon/icon';
+import { PetIllustration } from '../../shared/pet-illustration/pet-illustration';
 
 @Component({
   selector: 'app-carrito',
-  imports: [RouterLink, FormsModule],
+  imports: [RouterLink, FormsModule, AppIcon, PetIllustration],
   templateUrl: './carrito.html',
   styleUrl: './carrito.css',
 })

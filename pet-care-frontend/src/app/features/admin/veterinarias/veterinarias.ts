@@ -4,10 +4,11 @@ import { RouterLink } from '@angular/router';
 import { AdminVeterinariasService, VeterinariaAdmin, VeterinariaDatos } from './veterinarias.service';
 import { ReferenciasService } from '../../../core/referencias.service';
 import { mensajeDeError } from '../../../core/api-error';
+import { AppIcon } from '../../../shared/icon/icon';
 
 @Component({
   selector: 'app-admin-veterinarias',
-  imports: [RouterLink, FormsModule],
+  imports: [RouterLink, FormsModule, AppIcon],
   templateUrl: './veterinarias.html',
   styleUrl: './veterinarias.css',
 })

@@ -4,10 +4,11 @@ import { SaludService } from '../salud.service';
 import { Recordatorio } from '../salud.models';
 import { mensajeDeError } from '../../../core/api-error';
 import { formatearFechaLocal, toISOlokal, toUtcIso } from '../../citas/fecha';
+import { AppIcon } from '../../../shared/icon/icon';
 
 @Component({
   selector: 'app-recordatorios-section',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, AppIcon],
   templateUrl: './recordatorios-section.html',
   styleUrl: './recordatorios-section.css',
 })

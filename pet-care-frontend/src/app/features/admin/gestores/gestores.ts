@@ -3,12 +3,12 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { AdminGestoresService, FichaGestor, FichaGestorDatos } from './gestores.service';
 import { mensajeDeError } from '../../../core/api-error';
+import { AppIcon } from '../../../shared/icon/icon';
 
-/** Fichas de gestores de veterinaria: cada clinica tiene su encargado,
- * con cuenta de login creada por el admin. */
+/** Fichas de gestores de veterinaria. */
 @Component({
   selector: 'app-admin-gestores',
-  imports: [RouterLink, FormsModule],
+  imports: [RouterLink, FormsModule, AppIcon],
   templateUrl: './gestores.html',
   styleUrl: './gestores.css',
 })

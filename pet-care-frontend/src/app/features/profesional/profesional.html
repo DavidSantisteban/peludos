@@ -1,43 +1,59 @@
-<h1 class="text-2xl font-bold text-slate-800">Mi consultorio</h1>
+<h1 class="font-display text-3xl font-bold text-ink-900">Mi consultorio</h1>
 
 @if (cargando()) {
-  <p class="mt-8 text-sm text-slate-500">Cargando tu ficha y tus citas...</p>
+  <p class="mt-8 text-sm text-ink-600">Cargando tu ficha y tus citas...</p>
 } @else if (error()) {
-  <div class="mt-8 rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-700">{{ error() }}</div>
+  <div class="mt-8 rounded-2xl bg-rose-50 px-4 py-3 text-sm text-rose-700">{{ error() }}</div>
 } @else {
-  <!-- ficha -->
   @if (ficha(); as f) {
-    <div class="mt-4 rounded-2xl bg-white p-5 shadow-sm">
+    <div class="peludos-card mt-4 p-5">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p class="text-lg font-semibold text-slate-800">{{ f.nombre_completo }}</p>
-          <p class="text-sm text-slate-500">{{ f.especialidad }} · Registro {{ f.numero_registro_profesional }}</p>
-          <p class="text-sm text-slate-400">🏥 {{ refs.nombreVeterinaria(f.id_veterinaria) }}@if (f.telefono) { · 📞 {{ f.telefono }} }</p>
+          <p class="font-display text-lg font-bold text-ink-900">{{ f.nombre_completo }}</p>
+          <p class="text-sm text-ink-600">{{ f.especialidad }} · Registro {{ f.numero_registro_profesional }}</p>
+          <p class="mt-1 flex flex-wrap items-center gap-3 text-xs text-ink-600">
+            <span class="inline-flex items-center gap-1">
+              <app-icon name="clinic" [size]="14" class="text-pine-700" />
+              {{ refs.nombreVeterinaria(f.id_veterinaria) }}
+            </span>
+            @if (f.telefono) {
+              <span class="inline-flex items-center gap-1 tabular">
+                <app-icon name="phone" [size]="14" class="text-ink-400" />
+                {{ f.telefono }}
+              </span>
+            }
+          </p>
         </div>
-        <a routerLink="/profesional/pedidos" class="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-700">
-          🧾 Pedidos de mi veterinaria
+        <a routerLink="/profesional/pedidos" class="peludos-btn-pine">
+          <app-icon name="receipt" [size]="16" />
+          Pedidos de mi veterinaria
         </a>
       </div>
     </div>
   }
 
-  <!-- agenda del dia -->
-  <h2 class="mt-8 text-lg font-bold text-slate-800">Agenda de hoy</h2>
+  <h2 class="mt-8 font-display text-lg font-bold text-ink-900">Agenda de hoy</h2>
   @if (agendaHoy().length === 0) {
-    <p class="mt-2 rounded-2xl bg-white p-6 text-sm text-slate-500 shadow-sm">No tienes citas para hoy.</p>
+    <p class="peludos-card mt-2 p-5 text-sm text-ink-600">No tienes citas para hoy.</p>
   } @else {
     <div class="mt-3 space-y-3">
       @for (c of agendaHoy(); track c.id_cita) {
-        <div class="flex flex-wrap items-start justify-between gap-4 rounded-2xl bg-white p-5 shadow-sm">
+        <div class="peludos-card flex flex-wrap items-start justify-between gap-4 p-5">
           <div class="flex min-w-0 flex-1 items-start gap-4">
-            <div class="flex flex-col items-center rounded-xl bg-emerald-50 px-4 py-2">
-              <span class="text-2xl font-bold text-emerald-700">{{ horaCita(c.fecha_cita) }}</span>
-              <span class="text-[10px] font-semibold uppercase tracking-wide text-emerald-600">Hoy</span>
+            <div class="flex flex-col items-center rounded-2xl bg-pine-100 px-4 py-2 tabular">
+              <span class="font-display text-2xl font-bold text-pine-900">{{ horaCita(c.fecha_cita) }}</span>
+              <span class="text-[10px] font-semibold uppercase tracking-wide text-pine-700">Hoy</span>
             </div>
             <div class="min-w-0">
-              <p class="font-semibold text-slate-800">🐾 {{ nombreMascota(c) }} · {{ c.motivo }}</p>
+              <p class="flex items-center gap-1.5 font-semibold text-ink-900">
+                <app-icon name="paw" [size]="15" class="text-collar-500" />
+                <span>{{ nombreMascota(c) }} · {{ c.motivo }}</span>
+              </p>
               @if (c.notas) {
-                <p class="mt-0.5 line-clamp-1 text-sm text-slate-500">📝 {{ c.notas }}</p>
+                <p class="mt-1 flex items-center gap-1.5 line-clamp-1 text-sm text-ink-600">
+                  <app-icon name="note" [size]="14" class="text-ink-400" />
+                  <span>{{ c.notas }}</span>
+                </p>
               }
 
               <div class="mt-3 flex flex-wrap gap-2">
@@ -46,7 +62,7 @@
                     type="button"
                     (click)="cambiarEstado(c, a.destino)"
                     [disabled]="cambiando() !== null"
-                    class="rounded-lg px-3 py-1.5 text-sm font-medium transition disabled:opacity-60 {{ a.clase }}"
+                    class="rounded-xl px-3 py-1.5 text-sm font-semibold transition disabled:opacity-60 {{ a.clase }}"
                   >
                     {{ cambiando() === c.id_cita ? '...' : a.label }}
                   </button>
@@ -54,9 +70,10 @@
                 <button
                   type="button"
                   (click)="abrirChat(c.id_cita)"
-                  class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+                  class="peludos-btn-secondary py-1.5 text-sm"
                 >
-                  {{ chatAbierto() === c.id_cita ? 'Cerrar chat' : '💬 Chat con el cliente' }}
+                  <app-icon name="chat" [size]="15" />
+                  {{ chatAbierto() === c.id_cita ? 'Cerrar chat' : 'Chat con el cliente' }}
                 </button>
               </div>
 
@@ -65,30 +82,35 @@
               }
 
               @if (avisos()[c.id_cita]) {
-                <p class="mt-3 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{{ avisos()[c.id_cita] }}</p>
+                <p class="mt-3 rounded-xl bg-rose-50 px-3 py-2 text-sm text-rose-700">{{ avisos()[c.id_cita] }}</p>
               }
             </div>
           </div>
-          <span class="rounded-full px-2.5 py-0.5 text-xs font-medium {{ badgeEstado(c.estado) }}">{{ c.estado }}</span>
+          <span class="rounded-full px-3 py-0.5 text-xs font-semibold {{ badgeEstado(c.estado) }}">{{ c.estado }}</span>
         </div>
       }
     </div>
   }
 
-  <!-- proximas -->
-  <h2 class="mt-8 text-lg font-bold text-slate-800">Próximas citas</h2>
+  <h2 class="mt-8 font-display text-lg font-bold text-ink-900">Próximas citas</h2>
   @if (proximas().length === 0) {
-    <p class="mt-2 rounded-2xl bg-white p-6 text-sm text-slate-500 shadow-sm">No tienes citas pendientes.</p>
+    <p class="peludos-card mt-2 p-5 text-sm text-ink-600">No tienes citas pendientes.</p>
   } @else {
     <div class="mt-3 space-y-3">
       @for (c of proximas(); track c.id_cita) {
-        <div class="rounded-2xl bg-white p-5 shadow-sm">
+        <div class="peludos-card p-5">
           <div class="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <p class="font-semibold text-slate-800">🕒 {{ fechaCita(c.fecha_cita) }}</p>
-              <p class="mt-0.5 text-sm text-slate-600">🐾 {{ nombreMascota(c) }} · {{ c.motivo }}</p>
+              <p class="flex items-center gap-1.5 font-semibold text-ink-900 tabular">
+                <app-icon name="clock" [size]="15" class="text-pine-700" />
+                {{ fechaCita(c.fecha_cita) }}
+              </p>
+              <p class="mt-1 flex items-center gap-1.5 text-sm text-ink-600">
+                <app-icon name="paw" [size]="14" class="text-collar-500" />
+                {{ nombreMascota(c) }} · {{ c.motivo }}
+              </p>
             </div>
-            <span class="rounded-full px-2.5 py-0.5 text-xs font-medium {{ badgeEstado(c.estado) }}">{{ c.estado }}</span>
+            <span class="rounded-full px-3 py-0.5 text-xs font-semibold {{ badgeEstado(c.estado) }}">{{ c.estado }}</span>
           </div>
 
           <div class="mt-3 flex flex-wrap gap-2">
@@ -97,7 +119,7 @@
                 type="button"
                 (click)="cambiarEstado(c, a.destino)"
                 [disabled]="cambiando() !== null"
-                class="rounded-lg px-3 py-1.5 text-sm font-medium transition disabled:opacity-60 {{ a.clase }}"
+                class="rounded-xl px-3 py-1.5 text-sm font-semibold transition disabled:opacity-60 {{ a.clase }}"
               >
                 {{ cambiando() === c.id_cita ? '...' : a.label }}
               </button>
@@ -105,9 +127,10 @@
             <button
               type="button"
               (click)="abrirChat(c.id_cita)"
-              class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+              class="peludos-btn-secondary py-1.5 text-sm"
             >
-              {{ chatAbierto() === c.id_cita ? 'Cerrar chat' : '💬 Chat con el cliente' }}
+              <app-icon name="chat" [size]="15" />
+              {{ chatAbierto() === c.id_cita ? 'Cerrar chat' : 'Chat con el cliente' }}
             </button>
           </div>
 
@@ -116,27 +139,32 @@
           }
 
           @if (avisos()[c.id_cita]) {
-            <p class="mt-3 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{{ avisos()[c.id_cita] }}</p>
+            <p class="mt-3 rounded-xl bg-rose-50 px-3 py-2 text-sm text-rose-700">{{ avisos()[c.id_cita] }}</p>
           }
         </div>
       }
     </div>
   }
 
-  <!-- historial -->
-  <h2 class="mt-8 text-lg font-bold text-slate-800">Historial</h2>
+  <h2 class="mt-8 font-display text-lg font-bold text-ink-900">Historial</h2>
   @if (historial().length === 0) {
-    <p class="mt-2 rounded-2xl bg-white p-6 text-sm text-slate-500 shadow-sm">No hay citas en el historial todavía.</p>
+    <p class="peludos-card mt-2 p-5 text-sm text-ink-600">No hay citas en el historial todavía.</p>
   } @else {
     <div class="mt-3 space-y-3">
       @for (c of historial(); track c.id_cita) {
-        <div class="rounded-2xl bg-white p-5 shadow-sm">
+        <div class="peludos-card p-5">
           <div class="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <p class="font-semibold text-slate-700">🕒 {{ fechaCita(c.fecha_cita) }}</p>
-              <p class="mt-0.5 text-sm text-slate-500">🐾 {{ nombreMascota(c) }} · {{ c.motivo }}</p>
+              <p class="flex items-center gap-1.5 font-semibold text-ink-600 tabular">
+                <app-icon name="clock" [size]="15" class="text-ink-400" />
+                {{ fechaCita(c.fecha_cita) }}
+              </p>
+              <p class="mt-1 flex items-center gap-1.5 text-sm text-ink-600">
+                <app-icon name="paw" [size]="14" class="text-ink-400" />
+                {{ nombreMascota(c) }} · {{ c.motivo }}
+              </p>
             </div>
-            <span class="rounded-full px-2.5 py-0.5 text-xs font-medium {{ badgeEstado(c.estado) }}">{{ c.estado }}</span>
+            <span class="rounded-full px-3 py-0.5 text-xs font-semibold {{ badgeEstado(c.estado) }}">{{ c.estado }}</span>
           </div>
         </div>
       }

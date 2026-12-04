@@ -1,67 +1,99 @@
-<div class="flex min-h-dvh items-center justify-center bg-slate-100 px-4 py-8">
-  <div class="w-full max-w-md rounded-2xl bg-white p-8 shadow-lg">
-    <div class="mb-8 text-center">
-      <span class="text-4xl">🐾</span>
-      <h1 class="mt-2 text-2xl font-bold text-slate-800">PeludOS</h1>
-      <p class="mt-1 text-sm text-slate-500">Creá tu cuenta de cliente</p>
+<div class="grid min-h-dvh bg-canvas lg:grid-cols-12">
+  <section class="relative hidden flex-col justify-between overflow-hidden bg-pine-700 p-10 text-white lg:col-span-5 lg:flex">
+    <div class="flex items-center gap-3">
+      <app-pet-illustration kind="logo" [size]="42" />
+      <span class="font-display text-2xl font-bold">PeludOS</span>
     </div>
 
-    <form [formGroup]="form" (ngSubmit)="submit()" class="space-y-4">
-      <div>
-        <label for="nombre" class="mb-1 block text-sm font-medium text-slate-700">Nombre completo</label>
-        <input id="nombre" type="text" formControlName="nombre" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200" />
-        @if (form.controls.nombre.touched && form.controls.nombre.invalid) {
-          <p class="mt-1 text-xs text-rose-600">El nombre es obligatorio.</p>
-        }
+    <div class="max-w-sm">
+      <div class="mb-6 flex items-center gap-3">
+        <app-pet-illustration kind="cat" [size]="68" />
+        <app-pet-illustration kind="dog" [size]="68" />
       </div>
+      <h1 class="font-display text-4xl font-bold leading-tight text-white">
+        Abre la cartilla digital de tus peludos en un minuto.
+      </h1>
+      <p class="mt-4 text-base text-pine-100">
+        Registra a tus mascotas, guarda sus vacunas y coordina con tu clínica veterinaria desde un solo lugar.
+      </p>
+    </div>
 
-      <div>
-        <label for="correo" class="mb-1 block text-sm font-medium text-slate-700">Correo electrónico</label>
-        <input id="correo" type="email" formControlName="correo" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200" />
-        @if (form.controls.correo.touched && form.controls.correo.invalid) {
-          <p class="mt-1 text-xs text-rose-600">Ingresa un correo válido.</p>
-        }
-      </div>
-
-      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <div>
-          <label for="telefono" class="mb-1 block text-sm font-medium text-slate-700">Teléfono <span class="text-slate-400">(opcional)</span></label>
-          <input id="telefono" type="tel" formControlName="telefono" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200" />
-        </div>
-        <div>
-          <label for="direccion" class="mb-1 block text-sm font-medium text-slate-700">Dirección <span class="text-slate-400">(opcional)</span></label>
-          <input id="direccion" type="text" formControlName="direccion" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200" />
-        </div>
-      </div>
-
-      <div>
-        <label for="contrasena" class="mb-1 block text-sm font-medium text-slate-700">Contraseña</label>
-        <input id="contrasena" type="password" formControlName="contrasena" autocomplete="new-password" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200" />
-        @if (form.controls.contrasena.touched && form.controls.contrasena.invalid) {
-          <p class="mt-1 text-xs text-rose-600">Mínimo 8 caracteres.</p>
-        }
-      </div>
-
-      @if (error()) {
-        <p class="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{{ error() }}</p>
-      }
-
-      <button
-        type="submit"
-        [disabled]="enviando()"
-        class="w-full rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
-      >
-        @if (enviando()) {
-          Creando cuenta...
-        } @else {
-          Crear cuenta
-        }
-      </button>
-    </form>
-
-    <p class="mt-6 text-center text-sm text-slate-600">
-      ¿Ya tienes cuenta?
-      <a routerLink="/login" class="font-semibold text-emerald-600 hover:text-emerald-700">Inicia sesión</a>
+    <p class="text-xs text-pine-100/80">
+      Cuentas clínicas y profesionales son habilitadas por el encargado de cada veterinaria.
     </p>
-  </div>
+  </section>
+
+  <section class="flex items-center justify-center px-4 py-10 lg:col-span-7">
+    <div class="peludos-card w-full max-w-md p-8">
+      <div class="mb-6 flex items-center gap-3 lg:hidden">
+        <app-pet-illustration kind="logo" [size]="38" />
+        <span class="font-display text-2xl font-bold text-pine-900">PeludOS</span>
+      </div>
+
+      <h2 class="font-display text-2xl font-bold text-ink-900">Crea tu cuenta de cliente</h2>
+      <p class="mt-1 text-sm text-ink-600">Solo necesitas tus datos básicos para empezar.</p>
+
+      <form [formGroup]="form" (ngSubmit)="submit()" class="mt-6 space-y-4">
+        <div>
+          <label for="nombre" class="mb-1.5 block text-sm font-medium text-ink-900">Nombre completo</label>
+          <input id="nombre" type="text" formControlName="nombre" class="peludos-input" />
+          @if (form.controls.nombre.touched && form.controls.nombre.invalid) {
+            <p class="mt-1 text-xs text-rose-700">El nombre es obligatorio.</p>
+          }
+        </div>
+
+        <div>
+          <label for="correo" class="mb-1.5 block text-sm font-medium text-ink-900">Correo electrónico</label>
+          <input id="correo" type="email" formControlName="correo" class="peludos-input" />
+          @if (form.controls.correo.touched && form.controls.correo.invalid) {
+            <p class="mt-1 text-xs text-rose-700">Ingresa un correo válido.</p>
+          }
+        </div>
+
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div>
+            <label for="telefono" class="mb-1.5 block text-sm font-medium text-ink-900">
+              Teléfono <span class="text-ink-400">(opcional)</span>
+            </label>
+            <input id="telefono" type="tel" formControlName="telefono" class="peludos-input" />
+          </div>
+          <div>
+            <label for="direccion" class="mb-1.5 block text-sm font-medium text-ink-900">
+              Dirección <span class="text-ink-400">(opcional)</span>
+            </label>
+            <input id="direccion" type="text" formControlName="direccion" class="peludos-input" />
+          </div>
+        </div>
+
+        <div>
+          <label for="contrasena" class="mb-1.5 block text-sm font-medium text-ink-900">Contraseña</label>
+          <input id="contrasena" type="password" formControlName="contrasena" autocomplete="new-password" class="peludos-input" />
+          @if (form.controls.contrasena.touched && form.controls.contrasena.invalid) {
+            <p class="mt-1 text-xs text-rose-700">Mínimo 8 caracteres.</p>
+          }
+        </div>
+
+        @if (error()) {
+          <p class="flex items-center gap-2 rounded-xl bg-rose-50 px-3.5 py-2.5 text-sm text-rose-700">
+            <app-icon name="alert" [size]="16" />
+            <span>{{ error() }}</span>
+          </p>
+        }
+
+        <button type="submit" [disabled]="enviando()" class="peludos-btn-primary w-full py-2.5">
+          @if (enviando()) {
+            Creando cuenta...
+          } @else {
+            Crear cuenta
+            <app-icon name="arrow-right" [size]="16" />
+          }
+        </button>
+      </form>
+
+      <p class="mt-6 text-center text-sm text-ink-600">
+        ¿Ya tienes cuenta?
+        <a routerLink="/login" class="font-semibold text-pine-700 underline hover:text-pine-900">Inicia sesión</a>
+      </p>
+    </div>
+  </section>
 </div>

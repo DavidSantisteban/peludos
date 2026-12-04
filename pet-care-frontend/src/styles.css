@@ -1,1 +1,215 @@
 @import "tailwindcss";
+
+@theme {
+  --font-display: "Fredoka", ui-rounded, system-ui, sans-serif;
+  --font-sans: "Figtree", ui-sans-serif, system-ui, sans-serif;
+
+  /* Cartilla Veterinaria Tactil - paleta comprometida */
+  --color-canvas: #F6F3EB;
+  --color-surface: #FFFFFF;
+  --color-surface-soft: #EFEADF;
+  --color-border-warm: #E3DAC6;
+
+  --color-pine-900: #154033;
+  --color-pine-800: #1A5040;
+  --color-pine-700: #1F5E4B;
+  --color-pine-100: #E2F0EB;
+  --color-pine-50: #F1F8F5;
+
+  --color-collar-600: #D25823;
+  --color-collar-500: #E86A33;
+  --color-collar-100: #FDECE4;
+
+  --color-tag-700: #7A5600;
+  --color-tag-500: #F2B705;
+  --color-tag-100: #FEF6D8;
+
+  --color-ink-900: #1D2B27;
+  --color-ink-600: #4C5E58;
+  --color-ink-400: #6E807A;
+}
+
+@layer base {
+  html {
+    background-color: var(--color-canvas);
+    color: var(--color-ink-900);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: var(--color-canvas);
+    color: var(--color-ink-900);
+    caret-color: var(--color-collar-500);
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+    text-wrap: balance;
+    letter-spacing: -0.015em;
+  }
+
+  ::selection {
+    background-color: var(--color-tag-100);
+    color: var(--color-pine-900);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-collar-500);
+    outline-offset: 2px;
+  }
+
+  a {
+    text-underline-offset: 3px;
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: var(--color-canvas);
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: #CFC5AF;
+    border-radius: 9999px;
+    border: 2px solid var(--color-canvas);
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: #B4A78E;
+  }
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.peludos-card {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border-warm);
+  border-radius: 1.25rem;
+  box-shadow: 0 2px 10px -4px rgba(29, 43, 39, 0.08);
+}
+
+.peludos-card-interactive {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border-warm);
+  border-radius: 1.25rem;
+  box-shadow: 0 2px 10px -4px rgba(29, 43, 39, 0.08);
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 180ms ease;
+}
+
+.peludos-card-interactive:hover {
+  transform: translateY(-2px);
+  border-color: #C9BD9F;
+  box-shadow: 0 10px 24px -10px rgba(29, 43, 39, 0.16);
+}
+
+.peludos-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 0.875rem;
+  background-color: var(--color-collar-500);
+  color: #FFFFFF;
+  font-weight: 600;
+  padding: 0.625rem 1.125rem;
+  font-size: 0.875rem;
+  transition: background-color 150ms ease, transform 120ms ease;
+}
+
+.peludos-btn-primary:hover:not(:disabled) {
+  background-color: var(--color-collar-600);
+}
+
+.peludos-btn-primary:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.peludos-btn-primary:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.peludos-btn-pine {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 0.875rem;
+  background-color: var(--color-pine-700);
+  color: #FFFFFF;
+  font-weight: 600;
+  padding: 0.625rem 1.125rem;
+  font-size: 0.875rem;
+  transition: background-color 150ms ease, transform 120ms ease;
+}
+
+.peludos-btn-pine:hover:not(:disabled) {
+  background-color: var(--color-pine-800);
+}
+
+.peludos-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 0.875rem;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border-warm);
+  color: var(--color-ink-900);
+  font-weight: 600;
+  padding: 0.55rem 1rem;
+  font-size: 0.875rem;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.peludos-btn-secondary:hover:not(:disabled) {
+  background-color: var(--color-surface-soft);
+  border-color: #CFC3A8;
+}
+
+.peludos-input {
+  width: 100%;
+  border-radius: 0.875rem;
+  border: 1px solid var(--color-border-warm);
+  background-color: #FFFFFF;
+  color: var(--color-ink-900);
+  padding: 0.6rem 0.875rem;
+  font-size: 0.875rem;
+  outline: none;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.peludos-input:focus {
+  border-color: var(--color-pine-700);
+  box-shadow: 0 0 0 3px rgba(31, 94, 75, 0.14);
+}
+
+.peludos-stamp {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border-radius: 9999px;
+  padding: 0.2rem 0.65rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  border: 1px solid currentColor;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
