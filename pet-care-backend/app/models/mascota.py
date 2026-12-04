@@ -2,13 +2,16 @@ from datetime import date
 from decimal import Decimal
 from typing import Optional
 
-from sqlalchemy import Boolean, Column, Date, DECIMAL, ForeignKey, Integer, String, Text
+from sqlalchemy import Boolean, CheckConstraint, Column, Date, DECIMAL, ForeignKey, Integer, String, Text
 
 from app.database import Base
 
 
 class Mascota(Base):
     __tablename__ = "mascotas"
+    __table_args__ = (
+        CheckConstraint("peso_kg > 0", name="ck_mascotas_peso_positivo"),
+    )
 
     id_mascota = Column(Integer, primary_key=True, index=True, autoincrement=True)
     id_usuario = Column(

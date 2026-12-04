@@ -1,4 +1,4 @@
-from sqlalchemy import Column, DECIMAL, ForeignKey, Integer, UniqueConstraint
+from sqlalchemy import CheckConstraint, Column, DECIMAL, ForeignKey, Integer, UniqueConstraint
 
 from app.database import Base
 
@@ -13,6 +13,7 @@ class DetalleCarrito(Base):
             "id_producto",
             name="uq_detalle_carrito_carrito_producto",
         ),
+        CheckConstraint("cantidad >= 1", name="ck_detalle_carrito_cantidad_positiva"),
     )
 
     id_detalle_carrito = Column(

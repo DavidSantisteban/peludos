@@ -24,7 +24,7 @@ class CarritoCompra(Base):
         nullable=False,
         index=True,
     )
-    fecha_creacion = Column(DateTime, nullable=False, server_default=func.now())
+    fecha_creacion = Column(DateTime(timezone=True), nullable=False, server_default=func.now())
     estado = Column(
         String(20), nullable=False, default="activo", server_default="activo"
     )

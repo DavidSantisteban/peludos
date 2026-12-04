@@ -13,11 +13,15 @@ def get_vacuna_by_id(db: Session, id_vacuna: int) -> Optional[Vacuna]:
 
 
 def get_vacunas_by_usuario(db: Session, id_usuario: int) -> list[Vacuna]:
-    """Devuelve las vacunas de las mascotas activas del usuario autenticado."""
+    """Devuelve las vacunas activas de las mascotas activas del usuario autenticado."""
     return (
         db.query(Vacuna)
         .join(Mascota, Mascota.id_mascota == Vacuna.id_mascota)
-        .filter(Mascota.id_usuario == id_usuario, Mascota.activo.is_(True))
+        .filter(
+            Mascota.id_usuario == id_usuario,
+            Mascota.activo.is_(True),
+            Vacuna.activo.is_(True),
+        )
         .order_by(Vacuna.fecha_aplicacion)
         .all()
     )
@@ -45,6 +49,6 @@ def update_vacuna(
 
 
 def delete_vacuna(db: Session, vacuna: Vacuna) -> None:
-    """Elimina una vacuna que no dispone de borrado lógico en el ERD."""
-    db.delete(vacuna)
+    """Soft delete: marca la vacuna como inactiva sin borrarla físicamente."""
+    vacuna.activo = False
     db.commit()

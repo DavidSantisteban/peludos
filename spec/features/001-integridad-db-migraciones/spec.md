@@ -1,6 +1,6 @@
 # 001 · Integridad DB y migraciones
 
-**Estado:** propuesta
+**Estado:** implementado ✅
 
 ## Qué hace
 
@@ -22,12 +22,12 @@ La migración `c1f2a3b4d5e6` hoy borra filas duplicadas de `detalle_carrito` ant
 
 ## Criterios de aceptación
 
-- [ ] `c1f2a3b4d5e6_integridad_carritos_pedidos.py` ejecuta el `UPDATE` que suma cantidades antes del `DELETE`, y marca como `abandonado` los carritos activos excedentes por usuario antes de crear `uq_carrito_activo_por_usuario`.
-- [ ] Una migración nueva sobre `f7a8b9c0d1e2` añade `UNIQUE` en `pedidos.id_carrito`, constraints `CHECK` de dominio, índice compuesto `(id_veterinaria, fecha_cita)` en `citas_veterinarias`, columna `vacunas.activo` (`default=True`), elimina el índice redundante `ix_profesionales_id_usuario` y migra columnas `DateTime` a `DateTime(timezone=True)`.
-- [ ] `b8c9d0e1f2a3_una_resena_activa_por_pedido.py` soporta dialecto SQLite y PostgreSQL de forma consistente.
-- [ ] `alembic downgrade base` seguido de `alembic upgrade head` ejecuta sin errores en PostgreSQL limpio.
-- [ ] `DELETE /vacunas/{id}` marca `vacuna.activo = False` en vez de borrar la fila, y `GET /vacunas` solo devuelve vacunas activas.
-- [ ] Tests de migración e integridad (`pytest`) prueban que la DB rechaza `id_carrito` duplicado en `pedidos`, `stock < 0`, `cantidad < 1` y `calificacion` fuera de `1..5`.
+- [x] `c1f2a3b4d5e6_integridad_carritos_pedidos.py` ejecuta el `UPDATE` que suma cantidades antes del `DELETE`, y marca como `abandonado` los carritos activos excedentes por usuario antes de crear `uq_carrito_activo_por_usuario`.
+- [x] Una migración nueva sobre `f7a8b9c0d1e2` añade `UNIQUE` en `pedidos.id_carrito`, constraints `CHECK` de dominio, índice compuesto `(id_veterinaria, fecha_cita)` en `citas_veterinarias`, columna `vacunas.activo` (`default=True`), elimina el índice redundante `ix_profesionales_id_usuario` y migra columnas `DateTime` a `DateTime(timezone=True)`.
+- [x] `b8c9d0e1f2a3_una_resena_activa_por_pedido.py` soporta dialecto SQLite y PostgreSQL de forma consistente.
+- [x] `alembic downgrade base` seguido de `alembic upgrade head` ejecuta sin errores en PostgreSQL limpio.
+- [x] `DELETE /vacunas/{id}` marca `vacuna.activo = False` en vez de borrar la fila, y `GET /vacunas` solo devuelve vacunas activas.
+- [x] Tests de migración e integridad (`pytest`) prueban que la DB rechaza `id_carrito` duplicado en `pedidos`, `stock < 0`, `cantidad < 1` y `calificacion` fuera de `1..5`.
 
 ## Fuera de alcance
 
