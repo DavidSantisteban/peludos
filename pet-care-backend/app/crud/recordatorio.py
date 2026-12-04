@@ -19,10 +19,10 @@ def get_recordatorio_by_id(
 
 
 def get_recordatorios_activos_by_usuario(
-    db: Session, id_usuario: int
+    db: Session, id_usuario: int, id_mascota: Optional[int] = None
 ) -> list[Recordatorio]:
     """Devuelve los recordatorios activos de las mascotas del usuario autenticado."""
-    return (
+    query = (
         db.query(Recordatorio)
         .join(Mascota, Mascota.id_mascota == Recordatorio.id_mascota)
         .filter(
@@ -30,9 +30,10 @@ def get_recordatorios_activos_by_usuario(
             Mascota.activo.is_(True),
             Recordatorio.activo.is_(True),
         )
-        .order_by(Recordatorio.fecha_programada)
-        .all()
     )
+    if id_mascota is not None:
+        query = query.filter(Recordatorio.id_mascota == id_mascota)
+    return query.order_by(Recordatorio.fecha_programada).all()
 
 
 def create_recordatorio(

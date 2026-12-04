@@ -1,4 +1,4 @@
-import { Injectable, inject } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 import { Carrito, DetalleCarrito, Pedido, Producto } from './tienda.models';
@@ -9,6 +9,19 @@ import { Carrito, DetalleCarrito, Pedido, Producto } from './tienda.models';
 @Injectable({ providedIn: 'root' })
 export class TiendaService {
   private http = inject(HttpClient);
+
+  /** Contador reactivo de items en el carrito activo (compartido entre Shell y Tienda). */
+  readonly cantidadCarrito = signal(0);
+
+  async refrescarCantidad(): Promise<void> {
+    const carrito = await this.carritoActivo();
+    const detalles = await this.detallesDe(carrito.id_carrito);
+    this.cantidadCarrito.set(detalles.reduce((acc, d) => acc + d.cantidad, 0));
+  }
+
+  limpiarCantidad(): void {
+    this.cantidadCarrito.set(0);
+  }
 
   // ---- catalogo ----
   productos(): Promise<Producto[]> {

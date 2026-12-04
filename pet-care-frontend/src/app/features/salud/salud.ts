@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, inject, signal, viewChild } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { MascotasService } from '../mascotas/mascota.service';
 import { Mascota } from '../mascotas/mascota.models';
@@ -23,6 +23,11 @@ export class Salud implements OnInit {
   mascota = signal<Mascota | null>(null);
   cargando = signal(true);
   error = signal<string | null>(null);
+  private timeline = viewChild(TimelineSalud);
+
+  refrescarTimeline(): void {
+    void this.timeline()?.cargar();
+  }
 
   ngOnInit(): void {
     const id = Number(this.route.snapshot.paramMap.get('id'));

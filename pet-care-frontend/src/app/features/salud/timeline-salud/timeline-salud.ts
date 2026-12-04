@@ -1,4 +1,4 @@
-import { Component, inject, input, signal } from '@angular/core';
+import { Component, OnInit, inject, input, signal } from '@angular/core';
 import { SaludService } from '../salud.service';
 import { Vacuna, Medicamento, Recordatorio } from '../salud.models';
 import { mensajeDeError } from '../../../core/api-error';
@@ -23,7 +23,7 @@ export interface EventoSalud {
   imports: [],
   templateUrl: './timeline-salud.html',
 })
-export class TimelineSalud {
+export class TimelineSalud implements OnInit {
   private saludService = inject(SaludService);
 
   /** Mascota sobre la que se muestra la linea de tiempo. */
@@ -34,7 +34,7 @@ export class TimelineSalud {
   proximos = signal<EventoSalud[]>([]);
   historial = signal<EventoSalud[]>([]);
 
-  constructor() {
+  ngOnInit(): void {
     void this.cargar();
   }
 
@@ -42,13 +42,12 @@ export class TimelineSalud {
     this.cargando.set(true);
     this.error.set(null);
     try {
-      const [vacunas, medicamentos, recordatorios] = await Promise.all([
-        this.saludService.vacunas(),
-        this.saludService.medicamentos(),
-        this.saludService.recordatorios(),
-      ]);
-      // el input llega con el binding; a esta altura ya esta seteado
       const id = this.idMascota();
+      const [vacunas, medicamentos, recordatorios] = await Promise.all([
+        this.saludService.vacunas(id),
+        this.saludService.medicamentos(id),
+        this.saludService.recordatorios(id),
+      ]);
       const eventos = [
         ...this.eventosDeVacunas(vacunas.filter((v) => v.id_mascota === id)),
         ...this.eventosDeMedicamentos(medicamentos.filter((m) => m.id_mascota === id)),

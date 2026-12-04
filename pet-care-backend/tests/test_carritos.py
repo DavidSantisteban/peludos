@@ -195,3 +195,28 @@ def test_actualizar_o_sumar_en_carrito_sincroniza_precio_vigente():
     assert sumado.json()["cantidad"] == 4
     assert Decimal(sumado.json()["precio_unitario"]) == Decimal("30.00")
     assert Decimal(sumado.json()["subtotal"]) == Decimal("120.00")
+
+
+def test_rechaza_mezclar_productos_de_distintas_veterinarias_en_carrito():
+    reset_db()
+    _, token = create_user("mezcla-vet@test.com")
+    id_prod_a = create_product()
+    id_prod_b = create_product()
+    id_carrito = client.post("/carritos", json={}, headers=auth(token)).json()[
+        "id_carrito"
+    ]
+
+    primero = client.post(
+        f"/carritos/{id_carrito}/detalles",
+        json={"id_producto": id_prod_a, "cantidad": 1},
+        headers=auth(token),
+    )
+    assert primero.status_code == 201
+
+    segundo = client.post(
+        f"/carritos/{id_carrito}/detalles",
+        json={"id_producto": id_prod_b, "cantidad": 1},
+        headers=auth(token),
+    )
+    assert segundo.status_code == 400
+    assert "veterinaria" in segundo.json()["detail"].lower()

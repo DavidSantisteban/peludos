@@ -1,4 +1,4 @@
-import { Component, inject, input, signal } from '@angular/core';
+import { Component, OnInit, inject, input, output, signal } from '@angular/core';
 import { FormControl, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
 import { SaludService } from '../salud.service';
 import { Recordatorio } from '../salud.models';
@@ -10,10 +10,11 @@ import { mensajeDeError } from '../../../core/api-error';
   templateUrl: './recordatorios-section.html',
   styleUrl: './recordatorios-section.css',
 })
-export class RecordatoriosSection {
+export class RecordatoriosSection implements OnInit {
   private saludService = inject(SaludService);
 
   idMascota = input.required<number>();
+  cambio = output<void>();
 
   cargando = signal(true);
   error = signal<string | null>(null);
@@ -32,7 +33,7 @@ export class RecordatoriosSection {
     descripcion: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(200)] }),
   });
 
-  constructor() {
+  ngOnInit(): void {
     void this.cargar();
   }
 
@@ -40,7 +41,7 @@ export class RecordatoriosSection {
     this.cargando.set(true);
     this.error.set(null);
     try {
-      const todos = await this.saludService.recordatorios();
+      const todos = await this.saludService.recordatorios(this.idMascota());
       this.lista.set(todos.filter((r) => r.id_mascota === this.idMascota()));
     } catch (err) {
       this.error.set(mensajeDeError(err, 'No se pudieron cargar los recordatorios'));
@@ -104,6 +105,7 @@ export class RecordatoriosSection {
       }
       this.cerrarForm();
       await this.cargar();
+      this.cambio.emit();
     } catch (err) {
       this.errorForm.set(mensajeDeError(err, 'No se pudo guardar el recordatorio'));
     } finally {
@@ -117,6 +119,7 @@ export class RecordatoriosSection {
     try {
       await this.saludService.borrarRecordatorio(r.id_recordatorio);
       await this.cargar();
+      this.cambio.emit();
     } catch (err) {
       alert(mensajeDeError(err, 'No se pudo borrar el recordatorio'));
     }

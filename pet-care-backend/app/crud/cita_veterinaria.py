@@ -39,12 +39,16 @@ def get_citas_by_profesional(
     )
 
 
-def get_citas_by_veterinaria(db: Session, id_veterinaria: int) -> list[CitaVeterinaria]:
+def get_citas_by_veterinaria(
+    db: Session, id_veterinaria: int, skip: int = 0, limit: int = 100
+) -> list[CitaVeterinaria]:
     """Agenda completa de una veterinaria (todos los profesionales y estados)."""
     return (
         db.query(CitaVeterinaria)
         .filter(CitaVeterinaria.id_veterinaria == id_veterinaria)
         .order_by(CitaVeterinaria.fecha_cita)
+        .offset(skip)
+        .limit(limit)
         .all()
     )
 

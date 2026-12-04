@@ -3,11 +3,23 @@
     <h1 class="text-2xl font-bold text-slate-800">Tienda</h1>
     <p class="mt-1 text-sm text-slate-500">Productos de tus veterinarias, directo al carrito.</p>
   </div>
-  <div class="flex items-center gap-3">
+  <div class="flex flex-wrap items-center gap-3">
+    <select
+      [ngModel]="filtroVeterinaria() ?? ''"
+      (ngModelChange)="filtroVeterinaria.set($event === '' ? null : num($event))"
+      aria-label="Filtrar por veterinaria"
+      class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200"
+    >
+      <option value="">Todas las veterinarias</option>
+      @for (idVet of veterinariasDisponibles(); track idVet) {
+        <option [value]="idVet">{{ refs.nombreVeterinaria(idVet) }}</option>
+      }
+    </select>
     <input
       type="text"
       name="buscar"
-      [(ngModel)]="busqueda"
+      [ngModel]="busqueda()"
+      (ngModelChange)="busqueda.set($event)"
       placeholder="Buscar producto..."
       class="w-52 rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200"
     />
@@ -72,7 +84,8 @@
         }
 
         <div class="flex flex-1 flex-col p-4">
-          <h2 class="font-semibold text-slate-800">{{ p.nombre_producto }}</h2>
+          <p class="text-xs font-medium text-emerald-700">🏥 {{ refs.nombreVeterinaria(p.id_veterinaria) }}</p>
+          <h2 class="mt-0.5 font-semibold text-slate-800">{{ p.nombre_producto }}</h2>
           @if (p.descripcion) {
             <p class="mt-0.5 line-clamp-2 text-sm text-slate-500">{{ p.descripcion }}</p>
           }

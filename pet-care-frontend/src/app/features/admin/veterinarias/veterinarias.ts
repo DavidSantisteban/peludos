@@ -2,6 +2,7 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { AdminVeterinariasService, VeterinariaAdmin, VeterinariaDatos } from './veterinarias.service';
+import { ReferenciasService } from '../../../core/referencias.service';
 import { mensajeDeError } from '../../../core/api-error';
 
 @Component({
@@ -12,6 +13,7 @@ import { mensajeDeError } from '../../../core/api-error';
 })
 export class AdminVeterinarias implements OnInit {
   private service = inject(AdminVeterinariasService);
+  private refs = inject(ReferenciasService);
 
   cargando = signal(true);
   error = signal<string | null>(null);
@@ -97,6 +99,7 @@ export class AdminVeterinarias implements OnInit {
       } else if (typeof modo === 'number') {
         await this.service.editar(modo, datos);
       }
+      this.refs.limpiar();
       this.cerrarModal();
       await this.cargar();
     } catch (err) {
@@ -110,6 +113,7 @@ export class AdminVeterinarias implements OnInit {
     if (!confirm(`¿Desactivar ${v.nombre_comercial}? Ya no aparecerá y no es reactivable desde el panel.`)) return;
     try {
       await this.service.desactivar(v.id_veterinaria);
+      this.refs.limpiar();
       await this.cargar();
     } catch (err) {
       this.error.set(mensajeDeError(err, 'No se pudo desactivar'));

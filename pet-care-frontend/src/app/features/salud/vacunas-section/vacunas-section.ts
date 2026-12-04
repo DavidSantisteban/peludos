@@ -1,4 +1,4 @@
-import { Component, inject, input, signal } from '@angular/core';
+import { Component, OnInit, inject, input, output, signal } from '@angular/core';
 import { FormControl, FormGroup, Validators, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { SaludService } from '../salud.service';
 import { Vacuna } from '../salud.models';
@@ -10,11 +10,12 @@ import { mensajeDeError } from '../../../core/api-error';
   templateUrl: './vacunas-section.html',
   styleUrl: './vacunas-section.css',
 })
-export class VacunasSection {
+export class VacunasSection implements OnInit {
   private saludService = inject(SaludService);
 
   /** Mascota sobre la que se muestran/crean vacunas. */
   idMascota = input.required<number>();
+  cambio = output<void>();
 
   cargando = signal(true);
   error = signal<string | null>(null);
@@ -35,7 +36,7 @@ export class VacunasSection {
     veterinario_nombre: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(60)] }),
   });
 
-  constructor() {
+  ngOnInit(): void {
     void this.cargar();
   }
 
@@ -43,7 +44,7 @@ export class VacunasSection {
     this.cargando.set(true);
     this.error.set(null);
     try {
-      const todas = await this.saludService.vacunas();
+      const todas = await this.saludService.vacunas(this.idMascota());
       this.todas.set(todas);
       this.lista.set(todas.filter((v) => v.id_mascota === this.idMascota()));
     } catch (err) {
@@ -105,6 +106,7 @@ export class VacunasSection {
       }
       this.cerrarForm();
       await this.cargar();
+      this.cambio.emit();
     } catch (err) {
       this.errorForm.set(mensajeDeError(err, 'No se pudo guardar la vacuna'));
     } finally {
@@ -118,6 +120,7 @@ export class VacunasSection {
     try {
       await this.saludService.borrarVacuna(v.id_vacuna);
       await this.cargar();
+      this.cambio.emit();
     } catch (err) {
       alert(mensajeDeError(err, 'No se pudo borrar la vacuna'));
     }

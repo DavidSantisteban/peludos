@@ -65,4 +65,21 @@ describe('ReferenciasService - nombres para las fichas de citas', () => {
 
     expect(service.nombreVeterinaria(5)).toBe('Vet');
   });
+
+  it('limpiar() invalida la cache y fuerza recarga en el siguiente asegurar()', async () => {
+    const primera = service.asegurar();
+    http.expectOne('/veterinarias').flush([{ nombre_comercial: 'Vet A', id_veterinaria: 1, activo: true }]);
+    http.expectOne('/profesionales').flush([]);
+    await primera;
+    expect(service.nombreVeterinaria(1)).toBe('Vet A');
+
+    service.limpiar();
+    expect(service.nombreVeterinaria(1)).toBe('Veterinaria #1');
+
+    const segunda = service.asegurar();
+    http.expectOne('/veterinarias').flush([{ nombre_comercial: 'Vet B', id_veterinaria: 1, activo: true }]);
+    http.expectOne('/profesionales').flush([]);
+    await segunda;
+    expect(service.nombreVeterinaria(1)).toBe('Vet B');
+  });
 });

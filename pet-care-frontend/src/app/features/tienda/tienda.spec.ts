@@ -3,6 +3,7 @@ import { provideRouter } from '@angular/router';
 import { Tienda } from './tienda';
 import { TiendaService } from './tienda.service';
 import { Producto } from './tienda.models';
+import { ReferenciasService } from '../../core/referencias.service';
 
 function producto(over: Partial<Producto> = {}): Producto {
   return {
@@ -35,10 +36,19 @@ describe('Tienda - tarjetas de producto', () => {
             productos: () => Promise.resolve(productos),
             carritoActivo: () => Promise.resolve({ id_carrito: 1 }),
             detallesDe: () => Promise.resolve([]),
+            refrescarCantidad: () => Promise.resolve(),
+            cantidadCarrito: () => 0,
             agregar: (idCarrito: number, idProducto: number, cantidad: number) => {
               llamadas.push(`carrito ${idCarrito} · producto ${idProducto} x${cantidad}`);
               return Promise.resolve({});
             },
+          },
+        },
+        {
+          provide: ReferenciasService,
+          useValue: {
+            asegurar: () => Promise.resolve(),
+            nombreVeterinaria: (id: number) => `Vet ${id}`,
           },
         },
       ],
@@ -98,5 +108,20 @@ describe('Tienda - tarjetas de producto', () => {
 
     expect(llamadas).toEqual(['carrito 1 · producto 1 x2']);
     expect((caja.nativeElement as HTMLElement).textContent).toContain('agregados al carrito');
+  });
+
+  it('buscar por texto y filtrar por veterinaria actualiza visibles reactivamente', async () => {
+    montar([
+      producto({ id_producto: 1, id_veterinaria: 1, nombre_producto: 'Alimento Perro' }),
+      producto({ id_producto: 2, id_veterinaria: 2, nombre_producto: 'Collar Gato' }),
+    ]);
+    await cargado();
+
+    caja.componentInstance.busqueda.set('collar');
+    expect(caja.componentInstance.visibles().map((p) => p.id_producto)).toEqual([2]);
+
+    caja.componentInstance.busqueda.set('');
+    caja.componentInstance.filtroVeterinaria.set(1);
+    expect(caja.componentInstance.visibles().map((p) => p.id_producto)).toEqual([1]);
   });
 });

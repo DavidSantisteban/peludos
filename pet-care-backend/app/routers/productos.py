@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
 from app.core.security import get_current_user, require_roles
@@ -87,11 +87,13 @@ def create_producto_for_current_user(
 
 @router.get("", response_model=list[ProductoPublicoResponse])
 def list_active_productos(
+    skip: int = Query(0, ge=0),
+    limit: int = Query(100, ge=1, le=200),
     usuario_actual: Usuario = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
     del usuario_actual
-    return get_productos_activos(db)
+    return get_productos_activos(db, skip=skip, limit=limit)
 
 
 @router.get("/mi-veterinaria", response_model=list[ProductoResponse])

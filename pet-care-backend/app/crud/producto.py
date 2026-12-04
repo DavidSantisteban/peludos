@@ -11,12 +11,17 @@ def get_producto_by_id(db: Session, id_producto: int) -> Optional[Producto]:
     return db.query(Producto).filter(Producto.id_producto == id_producto).first()
 
 
-def get_productos_activos(db: Session) -> list[Producto]:
+def get_productos_activos(
+    db: Session, skip: int = 0, limit: int = 100
+) -> list[Producto]:
     """Solo productos activos de veterinarias activas."""
     return (
         db.query(Producto)
         .join(Veterinaria, Veterinaria.id_veterinaria == Producto.id_veterinaria)
         .filter(Producto.activo.is_(True), Veterinaria.activo.is_(True))
+        .order_by(Producto.id_producto)
+        .offset(skip)
+        .limit(limit)
         .all()
     )
 

@@ -9,8 +9,9 @@ export class SaludService {
   private http = inject(HttpClient);
 
   // ---- Vacunas (delete responde 204 sin cuerpo) ----
-  vacunas(): Promise<Vacuna[]> {
-    return firstValueFrom(this.http.get<Vacuna[]>('/vacunas'));
+  vacunas(idMascota?: number): Promise<Vacuna[]> {
+    const url = idMascota !== undefined ? `/vacunas?id_mascota=${idMascota}` : '/vacunas';
+    return firstValueFrom(this.http.get<Vacuna[]>(url));
   }
   crearVacuna(datos: Vacuna): Promise<Vacuna> {
     return firstValueFrom(this.http.post<Vacuna>('/vacunas', datos));
@@ -23,8 +24,9 @@ export class SaludService {
   }
 
   // ---- Medicamentos ----
-  medicamentos(): Promise<Medicamento[]> {
-    return firstValueFrom(this.http.get<Medicamento[]>('/medicamentos'));
+  medicamentos(idMascota?: number): Promise<Medicamento[]> {
+    const url = idMascota !== undefined ? `/medicamentos?id_mascota=${idMascota}` : '/medicamentos';
+    return firstValueFrom(this.http.get<Medicamento[]>(url));
   }
   crearMedicamento(datos: Medicamento): Promise<Medicamento> {
     return firstValueFrom(this.http.post<Medicamento>('/medicamentos', datos));
@@ -37,8 +39,9 @@ export class SaludService {
   }
 
   // ---- Recordatorios ----
-  recordatorios(): Promise<Recordatorio[]> {
-    return firstValueFrom(this.http.get<Recordatorio[]>('/recordatorios'));
+  recordatorios(idMascota?: number): Promise<Recordatorio[]> {
+    const url = idMascota !== undefined ? `/recordatorios?id_mascota=${idMascota}` : '/recordatorios';
+    return firstValueFrom(this.http.get<Recordatorio[]>(url));
   }
   crearRecordatorio(datos: Recordatorio): Promise<Recordatorio> {
     return firstValueFrom(this.http.post<Recordatorio>('/recordatorios', datos));

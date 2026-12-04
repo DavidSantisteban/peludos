@@ -116,4 +116,26 @@
       </div>
     }
   </div>
+
+  @if (pagina() > 0 || hayMas()) {
+    <div class="mt-5 flex items-center justify-between text-sm">
+      <button
+        type="button"
+        (click)="irAPagina(pagina() - 1)"
+        [disabled]="pagina() === 0"
+        class="rounded-lg border border-slate-300 px-3 py-1.5 font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+      >
+        ← Anterior
+      </button>
+      <span class="text-slate-500">Página {{ pagina() + 1 }}</span>
+      <button
+        type="button"
+        (click)="irAPagina(pagina() + 1)"
+        [disabled]="!hayMas()"
+        class="rounded-lg border border-slate-300 px-3 py-1.5 font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+      >
+        Siguiente →
+      </button>
+    </div>
+  }
 }

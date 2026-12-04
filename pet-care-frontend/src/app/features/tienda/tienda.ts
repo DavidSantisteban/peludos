@@ -1,8 +1,9 @@
-import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { TiendaService } from './tienda.service';
 import { Producto } from './tienda.models';
+import { ReferenciasService } from '../../core/referencias.service';
 import { mensajeDeError } from '../../core/api-error';
 
 const ICONO_CATEGORIA: Record<string, string> = {
@@ -33,7 +34,7 @@ const GRADIENTE_CATEGORIA: Record<string, string> = {
 })
 export class Tienda implements OnInit {
   private tiendaService = inject(TiendaService);
-  private destroyRef = inject(DestroyRef);
+  refs = inject(ReferenciasService);
 
   cargando = signal(true);
   error = signal<string | null>(null);
@@ -44,19 +45,26 @@ export class Tienda implements OnInit {
   /** avisos temporales por producto-id: '✔ agregado' o el error del backend. */
   avisos = signal<Record<number, string>>({});
   agregando = signal<number | null>(null);
-  cantidadEnCarrito = signal(0);
+  cantidadEnCarrito = computed(() => this.tiendaService.cantidadCarrito?.() ?? 0);
 
-  busqueda = '';
+  busqueda = signal('');
   filtroCategoria = signal('');
+  filtroVeterinaria = signal<number | null>(null);
+
   categorias = computed(() =>
     [...new Set(this.productos().map((p) => p.categoria ?? 'otros'))].sort(),
   );
+  veterinariasDisponibles = computed(() =>
+    [...new Set(this.productos().map((p) => p.id_veterinaria))].sort((a, b) => a - b),
+  );
 
   visibles = computed(() => {
-    const q = this.busqueda.trim().toLowerCase();
+    const q = this.busqueda().trim().toLowerCase();
     const cat = this.filtroCategoria();
+    const vet = this.filtroVeterinaria();
     return this.productos().filter((p) => {
       if (cat && (p.categoria ?? 'otros') !== cat) return false;
+      if (vet !== null && p.id_veterinaria !== vet) return false;
       if (!q) return true;
       return (
         p.nombre_producto.toLowerCase().includes(q) ||
@@ -65,22 +73,16 @@ export class Tienda implements OnInit {
     });
   });
 
-  private timer?: ReturnType<typeof setInterval>;
-
   ngOnInit(): void {
     void this.cargar();
     void this.refrescarCarrito();
-    // refresco del badge de cantidad junto con el del shell, cada 15 s
-    this.timer = setInterval(() => void this.refrescarCarrito(), 15_000);
-    this.destroyRef.onDestroy(() => {
-      if (this.timer) clearInterval(this.timer);
-    });
   }
 
   async cargar(): Promise<void> {
     this.cargando.set(true);
     this.error.set(null);
     try {
+      void this.refs.asegurar();
       this.productos.set(await this.tiendaService.productos());
     } catch (err) {
       this.error.set(mensajeDeError(err, 'No se pudo cargar el catálogo'));
@@ -91,9 +93,9 @@ export class Tienda implements OnInit {
 
   async refrescarCarrito(): Promise<void> {
     try {
-      const activo = await this.tiendaService.carritoActivo();
-      const detalles = await this.tiendaService.detallesDe(activo.id_carrito);
-      this.cantidadEnCarrito.set(detalles.reduce((acc, d) => acc + d.cantidad, 0));
+      if (typeof this.tiendaService.refrescarCantidad === 'function') {
+        await this.tiendaService.refrescarCantidad();
+      }
     } catch {
       // badge silencioso del carrito
     }

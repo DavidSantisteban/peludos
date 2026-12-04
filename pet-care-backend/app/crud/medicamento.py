@@ -19,10 +19,10 @@ def get_medicamento_by_id(
 
 
 def get_medicamentos_activos_by_usuario(
-    db: Session, id_usuario: int
+    db: Session, id_usuario: int, id_mascota: Optional[int] = None
 ) -> list[Medicamento]:
     """Devuelve los medicamentos activos de las mascotas del usuario."""
-    return (
+    query = (
         db.query(Medicamento)
         .join(Mascota, Mascota.id_mascota == Medicamento.id_mascota)
         .filter(
@@ -30,9 +30,10 @@ def get_medicamentos_activos_by_usuario(
             Mascota.activo.is_(True),
             Medicamento.activo.is_(True),
         )
-        .order_by(Medicamento.fecha_inicio)
-        .all()
     )
+    if id_mascota is not None:
+        query = query.filter(Medicamento.id_mascota == id_mascota)
+    return query.order_by(Medicamento.fecha_inicio).all()
 
 
 def create_medicamento(

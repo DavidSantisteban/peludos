@@ -51,6 +51,13 @@ export class ReferenciasService {
     }
   }
 
+  /** Limpia la cache (al cerrar sesion o tras crear/editar clinicas o personal). */
+  limpiar(): void {
+    this.carga = undefined;
+    this.vets.set(new Map());
+    this.pros.set(new Map());
+  }
+
   /** Nombre de la veterinaria por id, o "Veterinaria #N" si no esta. */
   nombreVeterinaria(id: number): string {
     return this.vets().get(id) ?? `Veterinaria #${id}`;

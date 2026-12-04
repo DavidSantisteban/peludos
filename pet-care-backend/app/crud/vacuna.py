@@ -12,9 +12,11 @@ def get_vacuna_by_id(db: Session, id_vacuna: int) -> Optional[Vacuna]:
     return db.query(Vacuna).filter(Vacuna.id_vacuna == id_vacuna).first()
 
 
-def get_vacunas_by_usuario(db: Session, id_usuario: int) -> list[Vacuna]:
+def get_vacunas_by_usuario(
+    db: Session, id_usuario: int, id_mascota: Optional[int] = None
+) -> list[Vacuna]:
     """Devuelve las vacunas activas de las mascotas activas del usuario autenticado."""
-    return (
+    query = (
         db.query(Vacuna)
         .join(Mascota, Mascota.id_mascota == Vacuna.id_mascota)
         .filter(
@@ -22,9 +24,10 @@ def get_vacunas_by_usuario(db: Session, id_usuario: int) -> list[Vacuna]:
             Mascota.activo.is_(True),
             Vacuna.activo.is_(True),
         )
-        .order_by(Vacuna.fecha_aplicacion)
-        .all()
     )
+    if id_mascota is not None:
+        query = query.filter(Vacuna.id_mascota == id_mascota)
+    return query.order_by(Vacuna.fecha_aplicacion).all()
 
 
 def create_vacuna(db: Session, vacuna_data: VacunaCreate) -> Vacuna:
