@@ -50,6 +50,11 @@ def validar_pedido_de_usuario(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="El pedido no pertenece al usuario o a la veterinaria indicada",
         )
+    if pedido.estado_pedido != "entregado":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Solo puedes reseñar pedidos entregados",
+        )
 
 
 def validar_primera_resena_de_pedido(

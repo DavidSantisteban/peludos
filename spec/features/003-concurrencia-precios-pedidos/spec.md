@@ -1,6 +1,6 @@
 # 003 · Concurrencia, precios y ciclo de pedidos
 
-**Estado:** propuesta
+**Estado:** implementado ✅
 
 ## Qué hace
 
@@ -22,13 +22,13 @@ Sin bloqueo del carrito en `POST /pedidos`, un doble clic puede crear dos pedido
 
 ## Criterios de aceptación
 
-- [ ] `POST /pedidos` bloquea `CarritoCompra` con `with_for_update()` y rechaza con `400` un segundo checkout concurrente del mismo carrito (respaldado por `UNIQUE(id_carrito)` de la feature `001`).
-- [ ] `PATCH /pedidos/{id}/estado` bloquea `Pedido` y los `Producto` involucrados con `with_for_update()`, impidiendo doble reposición de stock en cancelaciones simultáneas.
-- [ ] Al cambiar `estado_pedido` a `"entregado"`, el backend asigna `pedido.fecha_entrega` en UTC y lo devuelve en `PedidoResponse`.
-- [ ] Si `producto.precio_venta` cambió después de agregar el ítem al carrito, actualizar cantidad (`POST`/`PATCH` en `/carritos/{id}/detalles`) y confirmar `POST /pedidos` actualizan `precio_unitario` y `subtotal` al precio vigente y calculan `pedido.total` sobre el valor actualizado.
-- [ ] `POST /resenas` con `id_pedido` rechaza con `400` cualquier pedido cuyo `estado_pedido != "entregado"`.
-- [ ] Se elimina la función muerta `create_pedido` de `pet-care-backend/app/crud/pedido.py`.
-- [ ] Tests de regresión en `pytest` prueban actualización de precios, `fecha_entrega`, bloqueo de reseña en pedidos no entregados y consistencia de stock.
+- [x] `POST /pedidos` bloquea `CarritoCompra` con `with_for_update()` y rechaza con `400` un segundo checkout concurrente del mismo carrito (respaldado por `UNIQUE(id_carrito)` de la feature `001`).
+- [x] `PATCH /pedidos/{id}/estado` bloquea `Pedido` y los `Producto` involucrados con `with_for_update()`, impidiendo doble reposición de stock en cancelaciones simultáneas.
+- [x] Al cambiar `estado_pedido` a `"entregado"`, el backend asigna `pedido.fecha_entrega` en UTC y lo devuelve en `PedidoResponse`.
+- [x] Si `producto.precio_venta` cambió después de agregar el ítem al carrito, actualizar cantidad (`POST`/`PATCH` en `/carritos/{id}/detalles`) y confirmar `POST /pedidos` actualizan `precio_unitario` y `subtotal` al precio vigente y calculan `pedido.total` sobre el valor actualizado.
+- [x] `POST /resenas` con `id_pedido` rechaza con `400` cualquier pedido cuyo `estado_pedido != "entregado"`.
+- [x] Se elimina la función muerta `create_pedido` de `pet-care-backend/app/crud/pedido.py`.
+- [x] Tests de regresión en `pytest` prueban actualización de precios, `fecha_entrega`, bloqueo de reseña en pedidos no entregados y consistencia de stock.
 
 ## Fuera de alcance
 

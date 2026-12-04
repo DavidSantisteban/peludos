@@ -177,7 +177,8 @@ def add_detail_to_my_carrito(
                 detail="La cantidad solicitada supera el stock disponible",
             )
         existente.cantidad = total
-        existente.subtotal = existente.precio_unitario * total
+        existente.precio_unitario = producto.precio_venta
+        existente.subtotal = producto.precio_venta * total
         db.commit()
         db.refresh(existente)
         response.status_code = status.HTTP_200_OK
@@ -214,8 +215,10 @@ def update_my_carrito_detail(
 ):
     carrito = get_carrito_editable(db, id_carrito, usuario_actual.id_usuario)
     detalle = get_detalle_del_carrito(db, carrito.id_carrito, id_detalle_carrito)
-    validar_producto_disponible(db, detalle.id_producto, detalle_data.cantidad)
-    return update_detalle(db, detalle, detalle_data)
+    producto = validar_producto_disponible(
+        db, detalle.id_producto, detalle_data.cantidad
+    )
+    return update_detalle(db, detalle, detalle_data, producto.precio_venta)
 
 
 @router.delete(

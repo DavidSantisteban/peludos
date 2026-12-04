@@ -220,3 +220,58 @@ def test_una_sola_resena_activa_por_pedido():
     assert client.delete(f"/resenas/{id_resena}", headers=auth(token)).status_code == 200
     re_resena = client.post("/resenas", json=cuerpo, headers=auth(token))
     assert re_resena.status_code == 201
+
+
+def test_resena_rechaza_pedido_pendiente_o_cancelado():
+    reset_db()
+    db = TestingSessionLocal()
+    usuario = create_usuario(
+        db,
+        UsuarioCreate(
+            nombre_completo="Cliente Reseña",
+            correo_electronico="resena-estado@test.com",
+            contrasena="secret123",
+        ),
+    )
+    veterinaria = create_veterinaria(
+        db,
+        VeterinariaCreate(
+            nombre_comercial="Veterinaria Reseñas",
+            direccion="Av. Principal 123",
+            telefono="555123456",
+        ),
+    )
+    token = create_access_token({"sub": str(usuario.id_usuario)})
+    id_usuario, id_vet = usuario.id_usuario, veterinaria.id_veterinaria
+
+    from app.models.carrito_compra import CarritoCompra
+    from app.models.pedido import Pedido
+
+    for estado in ("pendiente", "cancelado"):
+        car = CarritoCompra(id_usuario=id_usuario, estado="comprado")
+        db.add(car)
+        db.flush()
+        ped = Pedido(
+            id_usuario=id_usuario,
+            id_veterinaria=id_vet,
+            id_carrito=car.id_carrito,
+            total=Decimal("10.00"),
+            estado_pedido=estado,
+            direccion_entrega="Calle 1",
+        )
+        db.add(ped)
+        db.commit()
+        id_ped = ped.id_pedido
+
+        resp = client.post(
+            "/resenas",
+            json={
+                "id_veterinaria": id_vet,
+                "id_pedido": id_ped,
+                "calificacion": 1,
+                "comentario": "No deberia pasar",
+            },
+            headers=auth(token),
+        )
+        assert resp.status_code == 400
+    db.close()
