@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -259,6 +259,8 @@ def get_my_cita_profesional(
 
 @router.get("/clinica", response_model=list[CitaVeterinariaResponse])
 def list_citas_clinica(
+    skip: int = Query(0, ge=0),
+    limit: int = Query(100, ge=1, le=200),
     usuario_actual: Usuario = Depends(require_roles("gestor")),
     db: Session = Depends(get_db),
 ):
@@ -278,7 +280,7 @@ def list_citas_clinica(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="El usuario autenticado no tiene una ficha de gestor",
         )
-    return get_citas_by_veterinaria(db, ficha.id_veterinaria)
+    return get_citas_by_veterinaria(db, ficha.id_veterinaria, skip=skip, limit=limit)
 
 
 @router.patch("/{id_cita}/estado", response_model=CitaVeterinariaResponse)

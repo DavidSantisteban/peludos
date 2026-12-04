@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { TiendaService } from './tienda.service';
 import { Carrito as ICarrito, DetalleCarrito, Producto } from './tienda.models';
+import { ReferenciasService } from '../../core/referencias.service';
 import { mensajeDeError } from '../../core/api-error';
 
 @Component({
@@ -14,6 +15,7 @@ import { mensajeDeError } from '../../core/api-error';
 export class CarritoPage implements OnInit {
   private tiendaService = inject(TiendaService);
   private router = inject(Router);
+  refs = inject(ReferenciasService);
 
   cargando = signal(true);
   error = signal<string | null>(null);
@@ -66,12 +68,14 @@ export class CarritoPage implements OnInit {
   private async cargarDetalles(): Promise<void> {
     const car = this.carrito();
     if (!car) return;
+    void this.refs.asegurar();
     const [detalles, productos] = await Promise.all([
       this.tiendaService.detallesDe(car.id_carrito),
       this.tiendaService.productos(),
     ]);
     const porId = new Map(productos.map((p) => [p.id_producto, p]));
     this.lineas.set(detalles.map((d) => ({ detalle: d, producto: porId.get(d.id_producto) })));
+    this.tiendaService.cantidadCarrito.set(detalles.reduce((acc, d) => acc + d.cantidad, 0));
   }
 
   async cambiarCantidad(linea: { detalle: DetalleCarrito }, nueva: number): Promise<void> {
@@ -125,6 +129,7 @@ export class CarritoPage implements OnInit {
       );
       // el carrito quedó 'comprado'; pedimos el activo nuevo (queda vacío)
       await this.tiendaService.carritoActivo();
+      this.tiendaService.cantidadCarrito.set(0);
       void this.router.navigate(['/pedidos']);
     } catch (err) {
       this.errorForm.set(mensajeDeError(err, 'No se pudo completar la compra'));

@@ -19,9 +19,15 @@ def get_pedidos_by_usuario(db: Session, id_usuario: int) -> list[Pedido]:
     )
 
 
-def get_pedidos_todos(db: Session) -> list[Pedido]:
-    """Listado global para el panel de administracion."""
-    return db.query(Pedido).order_by(Pedido.fecha_pedido.desc()).all()
+def get_pedidos_todos(db: Session, skip: int = 0, limit: int = 100) -> list[Pedido]:
+    """Listado global para el panel de administracion, paginado."""
+    return (
+        db.query(Pedido)
+        .order_by(Pedido.fecha_pedido.desc())
+        .offset(skip)
+        .limit(limit)
+        .all()
+    )
 
 
 def get_pedidos_by_veterinaria(db: Session, id_veterinaria: int) -> list[Pedido]:

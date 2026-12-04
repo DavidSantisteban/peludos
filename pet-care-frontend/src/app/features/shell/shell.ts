@@ -19,39 +19,40 @@ export class Shell {
 
   /** badge de mensajes no leidos del chat por cita (poll cada 15 s). */
   noLeidos = signal(0);
-  /** cantidad de items en el carrito activo (mismo ciclo de poll). */
-  cantidadCarrito = signal(0);
+  /** cantidad de items en el carrito activo (signal compartido en TiendaService). */
   private tiendaService: TiendaService;
+  cantidadCarrito;
   private timer?: ReturnType<typeof setInterval>;
 
   constructor() {
     this.citasService = inject(CitasService);
     this.tiendaService = inject(TiendaService);
-    void this.refrescarBadges();
-    this.timer = setInterval(() => void this.refrescarBadges(), 15_000);
+    this.cantidadCarrito = this.tiendaService.cantidadCarrito;
+    void this.refrescarMensajes();
+    if (this.auth.esCliente()) {
+      void this.tiendaService.refrescarCantidad().catch(() => {});
+    }
+    this.timer = setInterval(() => {
+      if (typeof document !== 'undefined' && document.hidden) return;
+      void this.refrescarMensajes();
+    }, 15_000);
     this.destroyRef.onDestroy(() => {
       if (this.timer) clearInterval(this.timer);
     });
   }
 
-  private async refrescarBadges(): Promise<void> {
+  private async refrescarMensajes(): Promise<void> {
     try {
       this.noLeidos.set(await this.citasService.noLeidos());
     } catch {
       // badge silencioso: reintenta con el proximo tick
-    }
-    try {
-      const carrito = await this.tiendaService.carritoActivo();
-      const detalles = await this.tiendaService.detallesDe(carrito.id_carrito);
-      this.cantidadCarrito.set(detalles.reduce((acc, d) => acc + d.cantidad, 0));
-    } catch {
-      // badge silencioso del carrito
     }
   }
 
   /** Cierra sesion Y navega: los guards solo evaluan al navegar, si no
    * el usuario queda viendo la ruta actual con la sesion muerta. */
   salir(): void {
+    this.tiendaService.limpiarCantidad();
     this.auth.logout();
     void this.router.navigate(['/login']);
   }

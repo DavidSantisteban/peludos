@@ -2,8 +2,6 @@
 # Es una PLANTILLA: la imagen oficial de nginx ejecuta envsubst sobre los
 # archivos de /etc/nginx/templates/ al arrancar, reemplazando ${API_URL}
 # por la variable de entorno del container (default: api:8000).
-# Las variables propias de nginx ($host, $uri...) no se tocan porque
-# envsubst solo reemplaza nombres de variables de entorno definidas.
 
 server {
     listen 80;
@@ -16,9 +14,10 @@ server {
     gzip_min_length 1024;
     gzip_types text/css application/javascript application/json image/svg+xml;
 
-    # API: los mismos prefijos que proxy.conf.json (el proxy de desarrollo),
-    # reenviados al backend. proxy_pass sin URI: nginx mantiene el path tal cual.
-    location ~ ^/(auth|usuarios|mascotas|recordatorios|citas-veterinarias|mensajes|medicamentos|vacunas|veterinarias|gestores-veterinaria|productos|carritos|pedidos|resenas|profesionales|health)(/|$) {
+    # API bajo prefijo /api/: evita colisiones con rutas SPA (/mascotas, /pedidos)
+    # cuando el usuario recarga la pagina (F5) o abre un enlace directo.
+    location /api/ {
+        rewrite ^/api/(.*)$ /$1 break;
         proxy_pass ${API_URL};
         proxy_http_version 1.1;
         proxy_set_header Host $host;
@@ -33,7 +32,6 @@ server {
     }
 
     # SPA: toda ruta sin archivo cae en index.html y la resuelve el Router
-    # (refrescar /citas/nueva no da 404)
     location / {
         add_header Cache-Control "no-cache";
         try_files $uri $uri/ /index.html;

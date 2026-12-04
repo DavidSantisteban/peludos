@@ -165,6 +165,14 @@ def add_detail_to_my_carrito(
     producto = validar_producto_disponible(
         db, detalle_data.id_producto, detalle_data.cantidad
     )
+    detalles_actuales = get_detalles_by_carrito(db, carrito.id_carrito)
+    if detalles_actuales:
+        primer_prod = get_producto_by_id(db, detalles_actuales[0].id_producto)
+        if primer_prod is not None and primer_prod.id_veterinaria != producto.id_veterinaria:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="El carrito solo puede contener productos de una misma veterinaria",
+            )
     existente = get_detalle_del_producto_en_carrito(
         db, carrito.id_carrito, producto.id_producto
     )

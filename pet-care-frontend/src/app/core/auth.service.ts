@@ -2,6 +2,7 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 import { Usuario, RegistroPayload, TokenResponse } from './auth.models';
+import { ReferenciasService } from './referencias.service';
 
 const TOKEN_KEY = 'peludos_token';
 
@@ -15,7 +16,8 @@ const TOKEN_KEY = 'peludos_token';
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private http = inject(HttpClient);
-  private readonly api = ''; // misma origin en dev: el proxy manda a :8000
+  private refs = inject(ReferenciasService);
+  private readonly api = ''; // apiPrefixInterceptor antepone /api
 
   private tokenSignal = signal<string | null>(localStorage.getItem(TOKEN_KEY));
   private usuarioSignal = signal<Usuario | null>(null);
@@ -67,6 +69,7 @@ export class AuthService {
     localStorage.removeItem(TOKEN_KEY);
     this.tokenSignal.set(null);
     this.usuarioSignal.set(null);
+    this.refs.limpiar();
   }
 
   private guardarToken(token: string): void {

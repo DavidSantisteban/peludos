@@ -1,4 +1,4 @@
-import { Component, inject, input, signal } from '@angular/core';
+import { Component, OnInit, inject, input, output, signal } from '@angular/core';
 import { FormControl, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
 import { SaludService } from '../salud.service';
 import { Medicamento } from '../salud.models';
@@ -10,10 +10,11 @@ import { mensajeDeError } from '../../../core/api-error';
   templateUrl: './medicamentos-section.html',
   styleUrl: './medicamentos-section.css',
 })
-export class MedicamentosSection {
+export class MedicamentosSection implements OnInit {
   private saludService = inject(SaludService);
 
   idMascota = input.required<number>();
+  cambio = output<void>();
 
   cargando = signal(true);
   error = signal<string | null>(null);
@@ -34,7 +35,7 @@ export class MedicamentosSection {
     observaciones: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(200)] }),
   });
 
-  constructor() {
+  ngOnInit(): void {
     void this.cargar();
   }
 
@@ -42,8 +43,7 @@ export class MedicamentosSection {
     this.cargando.set(true);
     this.error.set(null);
     try {
-      const todas = await this.saludService.medicamentos();
-      // El backend ya trae solo activos; filtramos por mascota client-side.
+      const todas = await this.saludService.medicamentos(this.idMascota());
       this.lista.set(todas.filter((m) => m.id_mascota === this.idMascota()));
     } catch (err) {
       this.error.set(mensajeDeError(err, 'No se pudieron cargar los medicamentos'));
@@ -110,6 +110,7 @@ export class MedicamentosSection {
       }
       this.cerrarForm();
       await this.cargar();
+      this.cambio.emit();
     } catch (err) {
       this.errorForm.set(mensajeDeError(err, 'No se pudo guardar el medicamento'));
     } finally {
@@ -123,6 +124,7 @@ export class MedicamentosSection {
     try {
       await this.saludService.borrarMedicamento(m.id_medicamento);
       await this.cargar();
+      this.cambio.emit();
     } catch (err) {
       alert(mensajeDeError(err, 'No se pudo borrar el medicamento'));
     }

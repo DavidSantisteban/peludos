@@ -15,8 +15,8 @@
 
   <div class="mt-6 space-y-6">
     <app-timeline-salud [idMascota]="idMascota()" />
-    <app-vacunas-section [idMascota]="idMascota()" />
-    <app-medicamentos-section [idMascota]="idMascota()" />
-    <app-recordatorios-section [idMascota]="idMascota()" />
+    <app-vacunas-section [idMascota]="idMascota()" (cambio)="refrescarTimeline()" />
+    <app-medicamentos-section [idMascota]="idMascota()" (cambio)="refrescarTimeline()" />
+    <app-recordatorios-section [idMascota]="idMascota()" (cambio)="refrescarTimeline()" />
   </div>
 }

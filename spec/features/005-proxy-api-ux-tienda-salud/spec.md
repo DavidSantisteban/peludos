@@ -1,6 +1,6 @@
 # 005 · Proxy `/api`, buscador y UX de tienda y salud
 
-**Estado:** propuesta
+**Estado:** implementado ✅
 
 ## Qué hace
 
@@ -22,15 +22,15 @@ Hoy pulsar F5 en `/mascotas`, `/mascotas/:id/salud` o `/pedidos` devuelve JSON c
 
 ## Criterios de aceptación
 
-- [ ] Todas las peticiones de `HttpClient` en Angular pasan por el prefijo `/api` y tanto `nginx.conf.template` como `proxy.conf.json` reescriben `/api/*` hacia FastAPI; recargar `/mascotas`, `/mascotas/1/salud` y `/pedidos` devuelve `index.html`.
-- [ ] En `Tienda`, escribir en el buscador filtra `visibles()` en tiempo real (`busqueda = signal('')`), cada tarjeta indica el nombre de la veterinaria y existe filtro por veterinaria.
-- [ ] `POST /carritos/{id}/detalles` rechaza con `400` agregar un producto de una veterinaria distinta a la que ya está en el carrito activo; `carrito.html` renderiza `<img>` cuando existe `imagen_url` y enseña el nombre de la veterinaria en lugar de `#N`.
-- [ ] `Shell` solo consulta el carrito si `auth.esCliente()`, `Tienda` elimina su `setInterval` duplicado, el contador del carrito vive en un `signal` de `TiendaService` y el polling de mensajes se pausa si `document.hidden === true`.
-- [ ] Backend acepta `?id_mascota=` opcional en `GET /vacunas`, `GET /medicamentos` y `GET /recordatorios`; `/mascotas/:id/salud` realiza una sola carga por recurso, `RecordatoriosSection` carga en `ngOnInit()` (no en `constructor()`), y cualquier alta/edición/baja refresca `TimelineSalud`.
-- [ ] `GET /pedidos/todos`, `GET /productos` y `GET /citas-veterinarias/clinica` soportan `skip`/`limit` acotados y `/admin/usuarios` incluye controles de paginación (Anterior / Siguiente).
-- [ ] `ReferenciasService.limpiar()` se invoca en `AuthService.logout()` y tras crear/editar/desactivar clínicas o personal.
-- [ ] Se actualiza el pie de página en `shell.html:91` quitando el texto obsoleto `"Fase F1 (base)"`.
-- [ ] `pytest`, `ng test --watch=false` y `ng build` pasan en verde.
+- [x] Todas las peticiones de `HttpClient` en Angular pasan por el prefijo `/api` y tanto `nginx.conf.template` como `proxy.conf.json` reescriben `/api/*` hacia FastAPI; recargar `/mascotas`, `/mascotas/1/salud` y `/pedidos` devuelve `index.html`.
+- [x] En `Tienda`, escribir en el buscador filtra `visibles()` en tiempo real (`busqueda = signal('')`), cada tarjeta indica el nombre de la veterinaria y existe filtro por veterinaria.
+- [x] `POST /carritos/{id}/detalles` rechaza con `400` agregar un producto de una veterinaria distinta a la que ya está en el carrito activo; `carrito.html` renderiza `<img>` cuando existe `imagen_url` y enseña el nombre de la veterinaria en lugar de `#N`.
+- [x] `Shell` solo consulta el carrito si `auth.esCliente()`, `Tienda` elimina su `setInterval` duplicado, el contador del carrito vive en un `signal` de `TiendaService` y el polling de mensajes se pausa si `document.hidden === true`.
+- [x] Backend acepta `?id_mascota=` opcional en `GET /vacunas`, `GET /medicamentos` y `GET /recordatorios`; `/mascotas/:id/salud` realiza una sola carga por recurso, `RecordatoriosSection` carga en `ngOnInit()` (no en `constructor()`), y cualquier alta/edición/baja refresca `TimelineSalud`.
+- [x] `GET /pedidos/todos`, `GET /productos` y `GET /citas-veterinarias/clinica` soportan `skip`/`limit` acotados y `/admin/usuarios` incluye controles de paginación (Anterior / Siguiente).
+- [x] `ReferenciasService.limpiar()` se invoca en `AuthService.logout()` y tras crear/editar/desactivar clínicas o personal.
+- [x] Se actualiza el pie de página en `shell.html:91` quitando el texto obsoleto `"Fase F1 (base)"`.
+- [x] `pytest`, `ng test --watch=false` y `ng build` pasan en verde.
 
 ## Fuera de alcance
 

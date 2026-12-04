@@ -22,14 +22,18 @@
     <div class="lg:col-span-2 space-y-3">
       @for (l of lineas(); track l.detalle.id_detalle_carrito) {
         <div class="flex items-center gap-4 rounded-2xl bg-white p-4 shadow-sm">
-          <div class="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-slate-50 text-3xl">
-            {{ l.producto?.imagen_url ? '' : '📦' }}
+          <div class="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-slate-50 text-3xl">
+            @if (l.producto?.imagen_url) {
+              <img [src]="l.producto!.imagen_url!" [alt]="l.producto!.nombre_producto" class="h-full w-full object-cover" />
+            } @else {
+              📦
+            }
           </div>
           <div class="min-w-0 flex-1">
             <p class="font-semibold text-slate-800">{{ l.producto?.nombre_producto ?? 'Producto ?' }}</p>
             <p class="text-sm text-slate-500">
               $ {{ dinero(l.detalle.precio_unitario) }} / unidad
-              @if (l.producto) { · vet #{{ l.producto.id_veterinaria }} }
+              @if (l.producto) { · {{ refs.nombreVeterinaria(l.producto.id_veterinaria) }} }
             </p>
           </div>
           <div class="flex items-center gap-1">
@@ -56,7 +60,7 @@
         </p>
       } @else {
         <p class="mt-3 text-sm text-slate-500">
-          Entrega a cargo de la veterinaria <strong>#{{ vetUnica() }}</strong>
+          Entrega a cargo de <strong>{{ refs.nombreVeterinaria(vetUnica()!) }}</strong>
         </p>
 
         <div class="mt-4 space-y-3">

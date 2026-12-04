@@ -1,4 +1,6 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from typing import Optional
+
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
 from app.core.security import get_current_user
@@ -104,11 +106,14 @@ def create_medicamento_for_current_user(
 
 @router.get("", response_model=list[MedicamentoResponse])
 def list_my_medicamentos(
+    id_mascota: Optional[int] = Query(None),
     usuario_actual: Usuario = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
     """Lista los medicamentos activos de las mascotas del usuario."""
-    return get_medicamentos_activos_by_usuario(db, usuario_actual.id_usuario)
+    return get_medicamentos_activos_by_usuario(
+        db, usuario_actual.id_usuario, id_mascota=id_mascota
+    )
 
 
 @router.get("/{id_medicamento}", response_model=MedicamentoResponse)

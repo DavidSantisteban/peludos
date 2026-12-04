@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 from decimal import Decimal
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -261,12 +261,14 @@ def list_my_pedidos(
 
 @router.get("/todos", response_model=list[PedidoResponse])
 def list_todos_pedidos(
+    skip: int = Query(0, ge=0),
+    limit: int = Query(100, ge=1, le=200),
     _administrador: Usuario = Depends(require_roles("administrador")),
     db: Session = Depends(get_db),
 ):
     """Listado global de pedidos. Solo administradores (supervision)."""
     del _administrador
-    return detallar_pedidos(db, get_pedidos_todos(db))
+    return detallar_pedidos(db, get_pedidos_todos(db, skip=skip, limit=limit))
 
 
 @router.get("/mi-veterinaria", response_model=list[PedidoResponse])

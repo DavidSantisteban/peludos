@@ -113,6 +113,7 @@ export class PersonalClinica implements OnInit {
         const { id_veterinaria: _vet, ...cambios } = datos;
         await this.service.editar(modo, cambios);
       }
+      this.refs.limpiar();
       this.cerrarModal();
       await this.cargar();
     } catch (err) {
@@ -151,6 +152,7 @@ export class PersonalClinica implements OnInit {
     if (!confirm(`¿Desactivar la ficha de ${f.nombre_completo}? Su cuenta de login también quedará inactiva.`)) return;
     try {
       await this.service.desactivar(f.id_profesional);
+      this.refs.limpiar();
       await this.cargar();
     } catch (err) {
       this.error.set(mensajeDeError(err, 'No se pudo desactivar la ficha'));

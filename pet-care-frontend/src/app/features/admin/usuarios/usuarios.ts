@@ -22,6 +22,9 @@ export class AdminUsuarios implements OnInit {
 
   filtroRol = signal<'todos' | 'cliente' | 'profesional' | 'gestor' | 'administrador'>('todos');
   filtroActivo = signal<'todos' | 'activos' | 'inactivos'>('todos');
+  pagina = signal(0);
+  readonly porPagina = 50;
+  hayMas = signal(false);
 
   /** Roles que el backend deja asignar desde aqui (schemas/usuario.py):
    * profesional y gestor nacen con su ficha, no se cambian a mano. */
@@ -51,12 +54,23 @@ export class AdminUsuarios implements OnInit {
     this.cargando.set(true);
     this.error.set(null);
     try {
-      this.lista.set(await this.service.listar());
+      const filas = await this.service.listar({
+        skip: this.pagina() * this.porPagina,
+        limit: this.porPagina,
+      });
+      this.lista.set(filas);
+      this.hayMas.set(filas.length === this.porPagina);
     } catch (err) {
       this.error.set(mensajeDeError(err, 'No se pudieron cargar los usuarios'));
     } finally {
       this.cargando.set(false);
     }
+  }
+
+  irAPagina(nueva: number): void {
+    if (nueva < 0) return;
+    this.pagina.set(nueva);
+    void this.cargar();
   }
 
   async cambiarActivo(u: Usuario): Promise<void> {

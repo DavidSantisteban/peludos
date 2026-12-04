@@ -237,3 +237,45 @@ def test_update_con_rango_de_fechas_invalido_es_rechazado():
         headers=auth(token),
     )
     assert response.status_code == 422
+
+
+def test_filtra_vacunas_por_id_mascota():
+    reset_db()
+    usuario, token = create_user_and_token("filtro-vac@test.com")
+    db = TestingSessionLocal()
+    m1 = create_mascota(
+        db,
+        usuario.id_usuario,
+        MascotaCreate(
+            nombre="Luna",
+            especie="perro",
+            raza="labrador",
+            sexo="hembra",
+            fecha_nacimiento=date(2020, 1, 15),
+            peso_kg="18.50",
+            color_mascota="dorado",
+        ),
+    )
+    m2 = create_mascota(
+        db,
+        usuario.id_usuario,
+        MascotaCreate(
+            nombre="Mishi",
+            especie="gato",
+            raza="siames",
+            sexo="hembra",
+            fecha_nacimiento=date(2021, 3, 10),
+            peso_kg="4.20",
+            color_mascota="crema",
+        ),
+    )
+    id_m1, id_m2 = m1.id_mascota, m2.id_mascota
+    db.close()
+
+    assert client.post("/vacunas", json=vaccine_payload(id_m1), headers=auth(token)).status_code == 201
+    assert client.post("/vacunas", json=vaccine_payload(id_m2, nombre_vacuna="Triple Felina"), headers=auth(token)).status_code == 201
+
+    filtradas = client.get(f"/vacunas?id_mascota={id_m1}", headers=auth(token))
+    assert filtradas.status_code == 200
+    assert len(filtradas.json()) == 1
+    assert filtradas.json()[0]["id_mascota"] == id_m1
