@@ -133,7 +133,8 @@ describe('CitaNueva - boton de pedir cita', () => {
     const datos = crearSpy.mock.calls[0][0];
     expect(datos.id_mascota).toBe(7);
     expect(datos.id_profesional).toBe(1);
-    expect(datos.fecha_cita).toContain('2026-12-01T');
+    expect(datos.fecha_cita).toBe(new Date('2026-12-01T10:00').toISOString());
+    expect(datos.fecha_cita.endsWith('Z')).toBe(true);
   });
 
   it('con el formulario incompleto el click muestra que revisar (no se queda callado)', async () => {

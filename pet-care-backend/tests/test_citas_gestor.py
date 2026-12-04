@@ -347,3 +347,69 @@ def test_cliente_sigue_actualizando_sus_propias_citas():
     assert ajena.status_code == 200
     ids_propias = {c["id_cita"] for c in ajena.json()}
     assert id_cita1 in ids_propias
+
+
+def test_gestor_transiciones_invalidas_de_estado_devuelven_400():
+    reset_db()
+    token_gestor, _, _, _, _, id_cita1, *_ = crear_mundo()
+
+    # programada -> completada (debe pasar por confirmada) -> 400
+    salto = client.patch(
+        f"/citas-veterinarias/{id_cita1}/estado",
+        json={"estado": "completada"},
+        headers=auth(token_gestor),
+    )
+    assert salto.status_code == 400
+
+    # programada -> confirmada -> completada -> cancelada (terminal) -> 400
+    assert (
+        client.patch(
+            f"/citas-veterinarias/{id_cita1}/estado",
+            json={"estado": "confirmada"},
+            headers=auth(token_gestor),
+        ).status_code
+        == 200
+    )
+    assert (
+        client.patch(
+            f"/citas-veterinarias/{id_cita1}/estado",
+            json={"estado": "completada"},
+            headers=auth(token_gestor),
+        ).status_code
+        == 200
+    )
+    reabrir = client.patch(
+        f"/citas-veterinarias/{id_cita1}/estado",
+        json={"estado": "cancelada"},
+        headers=auth(token_gestor),
+    )
+    assert reabrir.status_code == 400
+
+
+def test_gestor_reasignar_a_profesional_ocupado_devuelve_409():
+    reset_db()
+    token_gestor, token_cliente, _, id_vet1, _, id_cita1, _, id_prof2, *_ = crear_mundo()
+
+    # Consultar la fecha de cita1 y crear otra cita para prof2 en el mismo horario
+    agenda = client.get("/citas-veterinarias/clinica", headers=auth(token_gestor)).json()
+    cita1 = next(c for c in agenda if c["id_cita"] == id_cita1)
+
+    segunda = client.post(
+        "/citas-veterinarias",
+        json={
+            "id_mascota": cita1["id_mascota"],
+            "id_profesional": id_prof2,
+            "id_veterinaria": id_vet1,
+            "fecha_cita": cita1["fecha_cita"],
+            "motivo": "Otra consulta",
+        },
+        headers=auth(token_cliente),
+    )
+    assert segunda.status_code == 201
+
+    choque = client.patch(
+        f"/citas-veterinarias/{id_cita1}",
+        json={"id_profesional": id_prof2},
+        headers=auth(token_gestor),
+    )
+    assert choque.status_code == 409

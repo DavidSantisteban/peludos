@@ -1,6 +1,6 @@
 # 002 · Seguridad y reglas de citas veterinarias
 
-**Estado:** propuesta
+**Estado:** implementado ✅
 
 ## Qué hace
 
@@ -25,13 +25,13 @@ Hoy un cliente puede crear una cita ya `"confirmada"` o `"completada"`, cambiar 
 
 ## Criterios de aceptación
 
-- [ ] `POST /citas-veterinarias` ignora o rechaza `estado` en el payload y siempre crea la cita en `"programada"`.
-- [ ] `PATCH /citas-veterinarias/{id}` rechaza con `400` o `422` si un cliente intenta modificar `estado` o editar una cita ya `"completada"` o `"cancelada"`.
-- [ ] `DELETE /citas-veterinarias/{id}` rechaza con `400` si la cita ya está `"completada"` o `"cancelada"`.
-- [ ] `PATCH /citas-veterinarias/{id}/estado` rechaza transiciones inválidas (ej. `cancelada -> completada` o `completada -> programada`) con `400`.
-- [ ] Crear, reprogramar o reasignar una cita a un profesional que ya tiene otra cita activa en el mismo horario responde `409 Conflict`.
-- [ ] Un usuario en zona horaria UTC-5 puede agendar y reprogramar una cita para 1 hora en el futuro sin recibir `422 "no puede estar en el pasado"`.
-- [ ] Tests de regresión en `pytest` y `vitest` cubren todos los casos anteriores.
+- [x] `POST /citas-veterinarias` ignora o rechaza `estado` en el payload y siempre crea la cita en `"programada"`.
+- [x] `PATCH /citas-veterinarias/{id}` rechaza con `400` o `422` si un cliente intenta modificar `estado` o editar una cita ya `"completada"` o `"cancelada"`.
+- [x] `DELETE /citas-veterinarias/{id}` rechaza con `400` si la cita ya está `"completada"` o `"cancelada"`.
+- [x] `PATCH /citas-veterinarias/{id}/estado` rechaza transiciones inválidas (ej. `cancelada -> completada` o `completada -> programada`) con `400`.
+- [x] Crear, reprogramar o reasignar una cita a un profesional que ya tiene otra cita activa en el mismo horario responde `409 Conflict`.
+- [x] Un usuario en zona horaria UTC-5 puede agendar y reprogramar una cita para 1 hora en el futuro sin recibir `422 "no puede estar en el pasado"`.
+- [x] Tests de regresión en `pytest` y `vitest` cubren todos los casos anteriores.
 
 ## Fuera de alcance
 

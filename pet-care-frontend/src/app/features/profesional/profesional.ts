@@ -6,6 +6,7 @@ import { Cita } from '../citas/cita.models';
 import { Chat } from '../citas/chat/chat';
 import { ReferenciasService } from '../../core/referencias.service';
 import { mensajeDeError } from '../../core/api-error';
+import { formatearFechaLocal, formatearHoraLocal } from '../citas/fecha';
 
 /** Acciones visibles por estado de cita (PATCH /{id}/estado permite cualquiera). */
 const ACCIONES: Record<string, { label: string; destino: string; clase: string }[]> = {
@@ -120,12 +121,12 @@ export class ProfesionalPortal implements OnInit {
   }
 
   fechaCita(iso: string): string {
-    return iso.slice(0, 16).replace('T', ' ');
+    return formatearFechaLocal(iso);
   }
 
   /** hora grande para la agenda: "09:30". */
   horaCita(iso: string): string {
-    return iso.slice(11, 16);
+    return formatearHoraLocal(iso);
   }
 
   /** nombre de la mascota; fallback para respuestas sin el campo nuevo. */

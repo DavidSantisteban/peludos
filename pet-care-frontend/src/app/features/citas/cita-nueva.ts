@@ -6,7 +6,7 @@ import { ProfesionalPublico, Veterinaria } from './cita.models';
 import { Cita } from './cita.models';
 import { Mascota } from '../mascotas/mascota.models';
 import { mensajeDeError } from '../../core/api-error';
-import { toISOlokal } from './fecha';
+import { toISOlokal, toUtcIso } from './fecha';
 
 @Component({
   selector: 'app-cita-nueva',
@@ -115,7 +115,7 @@ export class CitaNueva implements OnInit {
         id_mascota: Number(v.id_mascota.value),
         id_veterinaria: Number(v.id_veterinaria.value),
         id_profesional: Number(v.id_profesional.value),
-        fecha_cita: toISOlokal(new Date(v.fecha_cita.value)),
+        fecha_cita: toUtcIso(v.fecha_cita.value),
         motivo: v.motivo.value,
         ...(v.notas.value ? { notas: v.notas.value } : {}),
       } as Omit<Cita, 'id_cita' | 'estado' | 'fecha_creacion'>);
