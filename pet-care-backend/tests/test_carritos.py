@@ -143,3 +143,55 @@ def test_usuario_no_puede_ver_carrito_ajeno_y_se_valida_stock():
         headers=auth(owner_token),
     )
     assert response.status_code == 400
+
+
+def test_actualizar_o_sumar_en_carrito_sincroniza_precio_vigente():
+    reset_db()
+    _, token = create_user("precio-carrito@test.com")
+    id_producto = create_product()
+    id_carrito = client.post("/carritos", json={}, headers=auth(token)).json()[
+        "id_carrito"
+    ]
+
+    primera = client.post(
+        f"/carritos/{id_carrito}/detalles",
+        json={"id_producto": id_producto, "cantidad": 2},
+        headers=auth(token),
+    )
+    assert primera.status_code == 201
+    id_detalle = primera.json()["id_detalle_carrito"]
+
+    # La clinica sube el precio del producto de 15.90 a 25.00
+    from app.models.producto import Producto
+
+    db = TestingSessionLocal()
+    prod = db.query(Producto).filter_by(id_producto=id_producto).one()
+    prod.precio_venta = Decimal("25.00")
+    db.commit()
+    db.close()
+
+    editado = client.patch(
+        f"/carritos/{id_carrito}/detalles/{id_detalle}",
+        json={"cantidad": 3},
+        headers=auth(token),
+    )
+    assert editado.status_code == 200
+    assert Decimal(editado.json()["precio_unitario"]) == Decimal("25.00")
+    assert Decimal(editado.json()["subtotal"]) == Decimal("75.00")
+
+    # Sube otra vez a 30.00 y el cliente suma 1 unidad con POST
+    db = TestingSessionLocal()
+    prod = db.query(Producto).filter_by(id_producto=id_producto).one()
+    prod.precio_venta = Decimal("30.00")
+    db.commit()
+    db.close()
+
+    sumado = client.post(
+        f"/carritos/{id_carrito}/detalles",
+        json={"id_producto": id_producto, "cantidad": 1},
+        headers=auth(token),
+    )
+    assert sumado.status_code == 200
+    assert sumado.json()["cantidad"] == 4
+    assert Decimal(sumado.json()["precio_unitario"]) == Decimal("30.00")
+    assert Decimal(sumado.json()["subtotal"]) == Decimal("120.00")

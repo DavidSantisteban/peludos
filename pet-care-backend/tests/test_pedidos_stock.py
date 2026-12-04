@@ -304,8 +304,30 @@ def test_transiciones_de_estado_del_pedido():
     response = cambiar("entregado", token_cliente)
     assert response.status_code == 200, response.json()
     assert response.json()["estado_pedido"] == "entregado"
+    assert response.json()["fecha_entrega"] is not None
 
     assert cambiar("cancelado").status_code == 400
+
+
+def test_checkout_recalcula_total_con_precio_vigente_del_catalogo():
+    reset_db()
+    _, token_cliente = create_user("precio-checkout@test.com")
+    id_vet, id_prod = crear_vet_y_producto(stock=8)
+    id_carrito = crear_carrito_con_linea(1, id_prod, cantidad=2)
+
+    # La clinica sube el precio de 15.90 a 25.00 antes del checkout
+    db = TestingSessionLocal()
+    prod = db.query(Producto).filter_by(id_producto=id_prod).one()
+    prod.precio_venta = Decimal("25.00")
+    db.commit()
+    db.close()
+
+    response = crear_pedido(token_cliente, id_carrito, id_vet)
+    assert response.status_code == 201
+    data = response.json()
+    assert Decimal(data["total"]) == Decimal("50.00")
+    assert Decimal(data["items"][0]["precio_unitario"]) == Decimal("25.00")
+    assert Decimal(data["items"][0]["subtotal"]) == Decimal("50.00")
 
 
 def test_cancelado_no_acepta_nuevas_transiciones():

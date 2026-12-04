@@ -1,4 +1,3 @@
-from decimal import Decimal
 from typing import Optional
 
 from sqlalchemy.orm import Session
@@ -33,31 +32,6 @@ def get_pedidos_by_veterinaria(db: Session, id_veterinaria: int) -> list[Pedido]
         .order_by(Pedido.fecha_pedido.desc())
         .all()
     )
-
-
-def create_pedido(
-    db: Session,
-    id_usuario: int,
-    id_veterinaria: int,
-    id_carrito: int,
-    total: Decimal,
-    metodo_pago: Optional[str],
-    direccion_entrega: str,
-    notas: Optional[str],
-) -> Pedido:
-    nuevo_pedido = Pedido(
-        id_usuario=id_usuario,
-        id_veterinaria=id_veterinaria,
-        id_carrito=id_carrito,
-        total=total,
-        metodo_pago=metodo_pago,
-        direccion_entrega=direccion_entrega,
-        notas=notas,
-    )
-    db.add(nuevo_pedido)
-    db.commit()
-    db.refresh(nuevo_pedido)
-    return nuevo_pedido
 
 
 def update_pedido(

@@ -64,8 +64,11 @@ def update_detalle(
     db: Session,
     detalle: DetalleCarrito,
     detalle_data: DetalleCarritoUpdate,
+    precio_unitario: Optional[Decimal] = None,
 ) -> DetalleCarrito:
     detalle.cantidad = detalle_data.cantidad
+    if precio_unitario is not None:
+        detalle.precio_unitario = precio_unitario
     detalle.subtotal = detalle.precio_unitario * detalle.cantidad
     db.commit()
     db.refresh(detalle)

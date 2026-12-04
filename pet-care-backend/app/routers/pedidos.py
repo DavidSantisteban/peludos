@@ -1,10 +1,11 @@
+from datetime import datetime, timezone
 from decimal import Decimal
 
 from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.security import get_current_user, require_roles
-from app.crud.carrito_compra import get_carrito_by_id
 from app.crud.detalle_carrito import get_detalles_by_carrito
 from app.crud.pedido import (
     get_pedido_by_id,
@@ -18,6 +19,7 @@ from app.crud.profesional import get_profesional_by_id_usuario
 from app.crud.gestor_veterinaria import get_gestor_by_id_usuario
 from app.crud.veterinaria import get_veterinaria_by_id
 from app.database import get_db
+from app.models.carrito_compra import CarritoCompra
 from app.models.detalle_carrito import DetalleCarrito
 from app.models.pedido import Pedido
 from app.models.producto import Producto
@@ -111,7 +113,12 @@ def validar_carrito_para_pedido(
 
     Devuelve (carrito, detalles).
     """
-    carrito = get_carrito_by_id(db, carrito_id)
+    carrito = (
+        db.query(CarritoCompra)
+        .filter(CarritoCompra.id_carrito == carrito_id)
+        .with_for_update()
+        .first()
+    )
     if carrito is None or carrito.id_usuario != id_usuario:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Carrito no encontrado"
@@ -156,7 +163,8 @@ def validar_productos_del_carrito(
 
     productos = (
         db.query(Producto)
-        .filter(Producto.id_producto.in_(list(cantidades.keys())))
+        .filter(Producto.id_producto.in_(sorted(cantidades.keys())))
+        .order_by(Producto.id_producto)
         .with_for_update()
         .all()
     )
@@ -165,6 +173,8 @@ def validar_productos_del_carrito(
     resultado: dict = {}
     for detalle in detalles:
         producto = productos_por_id[detalle.id_producto]
+        detalle.precio_unitario = producto.precio_venta
+        detalle.subtotal = producto.precio_venta * detalle.cantidad
         resultado.setdefault(
             detalle.id_producto,
             {
@@ -229,7 +239,14 @@ def create_my_pedido(
         producto: Producto = entrada["producto"]
         producto.stock -= entrada["cantidad"]
     carrito.estado = "comprado"
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="El carrito ya fue utilizado para crear un pedido",
+        )
     db.refresh(pedido)
     return detallar_pedidos(db, [pedido])[0]
 
@@ -313,8 +330,20 @@ def update_my_pedido(
 
 def reponer_stock_de_pedido(db: Session, pedido: Pedido) -> None:
     """Devuelve al inventario las cantidades del carrito del pedido cancelado."""
-    for detalle in get_detalles_by_carrito(db, pedido.id_carrito):
-        producto = get_producto_by_id(db, detalle.id_producto)
+    detalles = get_detalles_by_carrito(db, pedido.id_carrito)
+    if not detalles:
+        return
+    ids_producto = sorted({d.id_producto for d in detalles})
+    productos = (
+        db.query(Producto)
+        .filter(Producto.id_producto.in_(ids_producto))
+        .order_by(Producto.id_producto)
+        .with_for_update()
+        .all()
+    )
+    productos_por_id = {p.id_producto: p for p in productos}
+    for detalle in detalles:
+        producto = productos_por_id.get(detalle.id_producto)
         if producto is not None:
             producto.stock += detalle.cantidad
 
@@ -339,7 +368,12 @@ def update_pedido_estado(
       pedidos de su veterinaria (es la recepcion de la clinica).
     El administrador del sistema no despacha: ve con GET /pedidos/todos.
     """
-    pedido = get_pedido_by_id(db, id_pedido)
+    pedido = (
+        db.query(Pedido)
+        .filter(Pedido.id_pedido == id_pedido)
+        .with_for_update()
+        .first()
+    )
     if pedido is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Pedido no encontrado"
@@ -392,6 +426,8 @@ def update_pedido_estado(
         )
     if nuevo == "cancelado":
         reponer_stock_de_pedido(db, pedido)
+    if nuevo == "entregado":
+        pedido.fecha_entrega = datetime.now(timezone.utc)
     pedido.estado_pedido = nuevo
     db.commit()
     db.refresh(pedido)
